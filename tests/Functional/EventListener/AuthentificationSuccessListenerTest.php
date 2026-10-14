@@ -2,12 +2,16 @@
 
 namespace App\Tests\Functional\EventListener;
 
+use App\Entity\Enum\HistoryEntryEvent;
+use App\Entity\ServiceSecoursRoute;
 use App\EventListener\AuthentificationSuccessListener;
 use App\Manager\HistoryEntryManager;
 use App\Manager\SuiviManager;
 use App\Repository\HistoryEntryRepository;
+use App\Repository\ServiceSecoursRouteRepository;
 use App\Repository\SignalementRepository;
 use App\Repository\UserRepository;
+use App\Security\User\ServiceSecoursUser;
 use App\Service\History\HistoryEntryBuffer;
 use App\Service\Security\NewLoginNotifier;
 use App\Tests\UserHelper;
@@ -162,11 +166,67 @@ class AuthentificationSuccessListenerTest extends WebTestCase
             static::getContainer()->get(HistoryEntryManager::class),
             $this->logger,
             static::getContainer()->get(SignalementRepository::class),
+            static::getContainer()->get(ServiceSecoursRouteRepository::class),
             static::getContainer()->get(EntityManagerInterface::class),
             '1',
             static::getContainer()->get(HistoryEntryBuffer::class),
             static::getContainer()->get(SuiviManager::class),
             static::getContainer()->get(NewLoginNotifier::class),
         );
+    }
+
+    public function testInteractiveLoginServiceSecoursUser(): void
+    {
+        $historyEntryManager = static::getContainer()->get(HistoryEntryManager::class);
+        /** @var SignalementRepository $signalementRepository */
+        $signalementRepository = static::getContainer()->get(SignalementRepository::class);
+        /** @var ServiceSecoursRouteRepository $serviceSecoursRouteRepository */
+        $serviceSecoursRouteRepository = static::getContainer()->get(ServiceSecoursRouteRepository::class);
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        /** @var HistoryEntryBuffer $historyEntryBuffer */
+        $historyEntryBuffer = static::getContainer()->get(HistoryEntryBuffer::class);
+        /** @var SuiviManager $suiviManager */
+        $suiviManager = static::getContainer()->get(SuiviManager::class);
+
+        $authentificationSuccessListener = $this->createListener();
+
+        $serviceSecoursRoute = $serviceSecoursRouteRepository->findOneBy(['name' => 'SDIS 13']);
+        $this->assertNotNull($serviceSecoursRoute);
+
+        $serviceSecoursUser = new ServiceSecoursUser(
+            userIdentifier: 'agent@sdis13.fr',
+            email: 'agent@sdis13.fr',
+            serviceSecoursRouteUuid: (string) $serviceSecoursRoute->getUuid(),
+            matricule: 'MAT-123',
+            fullname: 'Jean Dupont'
+        );
+
+        $token = $this->createStub(TokenInterface::class);
+        $token
+            ->method('getUser')
+            ->willReturn($serviceSecoursUser);
+
+        $event = new InteractiveLoginEvent(
+            Request::create('/services-secours/sdis-13/connexion'),
+            $token
+        );
+
+        $authentificationSuccessListener->onSecurityInteractiveLogin($event);
+
+        $historyKey = $serviceSecoursRoute::class.'_'.$serviceSecoursRoute->getId().'_'.HistoryEntryEvent::LOGIN->value;
+        $this->assertTrue($historyEntryBuffer->exist($historyKey));
+
+        $historyEntryBuffer->flushPendingHistoryEntries();
+
+        $historyEntry = $this->historyEntryRepository->findOneBy([
+            'entityName' => ServiceSecoursRoute::class,
+            'entityId' => $serviceSecoursRoute->getId(),
+            'event' => HistoryEntryEvent::LOGIN,
+        ]);
+
+        $this->assertNotNull($historyEntry, 'L\'entrée d\'historique de connexion Service Secours doit exister en base');
+        $this->assertSame(HistoryEntryEvent::LOGIN, $historyEntry->getEvent());
+        $this->assertSame($serviceSecoursRoute->getId(), $historyEntry->getEntityId());
     }
 }
