@@ -72,30 +72,21 @@ class ClubEventRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
-
     /**
      * @return array<ClubEvent>
      */
     public function findAllFilteredForUser(
         User $user,
-        ?CalendarEventRequest $calendarEventRequest
-    ): array
-    {
+        ?CalendarEventRequest $calendarEventRequest = null,
+    ): array {
         $qb = $this->createQueryBuilder('c')
-            ->andWhere('c.dateEvent BETWEEN :start AND :end')
-            ->setParameter('start', (new \DateTimeImmutable($calendarEventRequest->getDateDebut()))->setTime(0, 0, 0))
-            ->setParameter('end', (new \DateTimeImmutable($calendarEventRequest->getDateFin()))->setTime(23, 59, 59));
+            // Fin exclue : dateFin est le lendemain du dernier jour affiché
+            ->andWhere('c.dateEvent >= :start AND c.dateEvent < :end')
+            ->setParameter('start', new \DateTimeImmutable($calendarEventRequest?->getDateDebut() ?? 'today'))
+            ->setParameter('end', new \DateTimeImmutable($calendarEventRequest?->getDateFin() ?? 'tomorrow'))
+            ->orderBy('c.dateEvent', \SortDirection::Ascending);
 
-
-        // if ($user->isSuperAdmin()) {
-        //     // pas de restrictions pour les SA
-        //     if (null !== $calendarEventRequest && !empty($calendarEventRequest->getTerritoire())) {
-        //         $qb->andWhere('c.territory IN (:territories)')
-        //             ->setParameter('territories', $calendarEventRequest->getTerritoire());
-        //     }
-        // }
-
-        $qb->orderBy('c.dateEvent', 'ASC');
+        $this->restrictToUser($qb, $user);
 
         return $qb->getQuery()->getResult();
     }
