@@ -233,6 +233,101 @@ const getListEventContent = (info: EventDisplayInfo): { domNodes: Node[] } => {
 }
 
 /**
+ * En-tête de jour : dans la popup "+ x autres", jour de la semaine puis date complète
+ */
+const getDayHeaderContent = (info: DayHeaderInfo): { html: string } | true => {
+  if (!info.inPopover) {
+    return true
+  }
+
+  const calendar = info.view.calendar
+  const weekday = calendar.formatDate(info.date, { weekday: 'long' })
+  const date = calendar.formatDate(info.date, { day: 'numeric', month: 'long', year: 'numeric' })
+  return {
+    html: `<span class="calendar-app__popover-weekday">${weekday}</span><span class="calendar-app__popover-date">${date}</span>`,
+  }
+}
+
+/**
+ * Classes de l'en-tête de jour (en-tête de la popup "+ x autres" à part)
+ */
+const getDayHeaderClass = (info: DayHeaderInfo): string => {
+  return info.inPopover ? 'calendar-app__popover-header' : ''
+}
+
+const getDayHeaderInnerClass = (info: DayHeaderInfo): string => {
+  return info.inPopover ? 'calendar-app__popover-header-inner' : 'calendar-app__day-header'
+}
+
+/**
+ * Lien de la vue mois quand une journée a trop d'événements : "+ 1 autre", "+ 3 autres"
+ */
+const getMoreLinkText = (num: number): string => {
+  return num > 1 ? `+ ${num} autres` : `+ ${num} autre`
+}
+
+/**
+ * Crée un élément HTML (texte inséré tel quel, sans interprétation HTML)
+ */
+const createElement = (tag: string, className: string, text: string = ''): HTMLElement => {
+  const element = document.createElement(tag)
+  element.className = className
+  element.textContent = text
+  return element
+}
+
+/**
+ * Événement de la vue semaine : titre sur plusieurs lignes,
+ * suivi du nom de l'occupant entre parenthèses pour une visite, puis heure à droite
+ */
+const getWeekEventContent = (info: EventDisplayInfo): { domNodes: Node[] } => {
+  const eventProps = info.event.extendedProps as CalendarEventProps
+
+  const title = createElement('span', 'calendar-app__event-title calendar-app__event-title--multiline')
+  title.append(createElement('span', '', info.event.title))
+  if (eventProps.occupant) {
+    title.append(createElement('span', '', `(${eventProps.occupant})`))
+  }
+
+  const nodes: Node[] = [title]
+  if (info.timeText) {
+    nodes.push(createElement('span', 'calendar-app__event-time', info.timeText))
+  }
+  return { domNodes: nodes }
+}
+
+/**
+ * Événement de la vue liste : heure, titre et occupant en gras, opérateur,
+ * puis lien vers le dossier (visite) ou l'inscription (club) à droite
+ */
+const getListEventContent = (info: EventDisplayInfo): { domNodes: Node[] } => {
+  const eventProps = info.event.extendedProps as CalendarEventProps
+
+  const title = createElement('p', 'calendar-app__list-event-title')
+  const occupant = eventProps.occupant ? ` (${eventProps.occupant})` : ''
+  title.append(createElement('strong', '', `${info.event.title}${occupant}`))
+  if (eventProps.operator) {
+    title.append(` ${eventProps.operator}`)
+  }
+
+  const link = createElement(
+    'a',
+    'fr-link fr-icon-arrow-right-line fr-link--icon-right calendar-app__event-link',
+    eventProps.type === 'club' ? "S'inscrire" : 'Voir le dossier'
+  ) as HTMLAnchorElement
+  link.href = eventProps.link
+  if (eventProps.type === 'club') {
+    link.target = '_blank'
+    link.rel = 'noopener'
+    link.title = "S'inscrire - nouvelle fenêtre"
+  }
+
+  return {
+    domNodes: [createElement('span', 'calendar-app__list-event-time', info.timeText), title, link],
+  }
+}
+
+/**
  * Numéro de jour : mois abrégé pour les jours des mois voisins ("1 déc.")
  */
 const getDayCellTopContent = (info: DayCellInfo): string | true => {
