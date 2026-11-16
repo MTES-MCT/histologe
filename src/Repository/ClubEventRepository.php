@@ -72,6 +72,34 @@ class ClubEventRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
+
+    /**
+     * @return array<ClubEvent>
+     */
+    public function findAllFilteredForUser(
+        User $user,
+        ?CalendarEventRequest $calendarEventRequest
+    ): array
+    {
+        $qb = $this->createQueryBuilder('c')
+            ->andWhere('c.dateEvent BETWEEN :start AND :end')
+            ->setParameter('start', (new \DateTimeImmutable($calendarEventRequest->getDateDebut()))->setTime(0, 0, 0))
+            ->setParameter('end', (new \DateTimeImmutable($calendarEventRequest->getDateFin()))->setTime(23, 59, 59));
+
+
+        // if ($user->isSuperAdmin()) {
+        //     // pas de restrictions pour les SA
+        //     if (null !== $calendarEventRequest && !empty($calendarEventRequest->getTerritoire())) {
+        //         $qb->andWhere('c.territory IN (:territories)')
+        //             ->setParameter('territories', $calendarEventRequest->getTerritoire());
+        //     }
+        // }
+
+        $qb->orderBy('c.dateEvent', 'ASC');
+
+        return $qb->getQuery()->getResult();
+    }
+
     /**
      * Limite aux événements auxquels l'utilisateur est invité :
      * - SA : tous les événements
