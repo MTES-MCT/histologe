@@ -110,6 +110,9 @@ const calendarOptions: CalendarOptions = reactive({
   },
   // Surcharge du libellé "Planning" de la locale fr
   listText: 'Liste',
+  // Textes accessibles absents de la locale fr (sinon en anglais : "Close", "Events")
+  closeHint: 'Fermer',
+  eventsHint: 'Événements',
   datesSet: onDatesSet,
   eventClick: onEventClick,
 })

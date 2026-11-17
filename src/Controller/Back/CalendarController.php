@@ -71,7 +71,6 @@ class CalendarController extends AbstractController
     ): JsonResponse {
         /** @var User $user */
         $user = $this->getUser();
-        // TODO : ajouter un Voter ?
 
         $clubEvents = $clubEventRepository->findAllFilteredForUser($user, $calendarEventRequest);
         $interventions = $interventionRepository->findAllFilteredForUser($user, $calendarEventRequest);

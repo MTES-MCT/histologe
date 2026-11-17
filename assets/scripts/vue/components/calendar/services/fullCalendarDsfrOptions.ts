@@ -310,16 +310,19 @@ const getListEventContent = (info: EventDisplayInfo): { domNodes: Node[] } => {
     title.append(` ${eventProps.operator}`)
   }
 
+  // Intitulé complété par le titre de l'événement pour les lecteurs d'écran (liens identiques sur la page)
+  const linkText = eventProps.type === 'club' ? "S'inscrire" : 'Voir le dossier'
   const link = createElement(
     'a',
     'fr-link fr-icon-arrow-right-line fr-link--icon-right calendar-app__event-link',
-    eventProps.type === 'club' ? "S'inscrire" : 'Voir le dossier'
+    linkText
   ) as HTMLAnchorElement
+  link.append(createElement('span', 'fr-sr-only', ` ${info.event.title}`))
   link.href = eventProps.link
   if (eventProps.type === 'club') {
     link.target = '_blank'
     link.rel = 'noopener'
-    link.title = "S'inscrire - nouvelle fenêtre"
+    link.title = `${linkText} ${info.event.title} - ouvre une nouvelle fenêtre`
   }
 
   return {
