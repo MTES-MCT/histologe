@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Tests\Unit\Manager;
+
+use App\Dto\RelanceAuto\RelanceSuiviEntry;
+use App\Entity\Enum\SignalementStatus;
+use App\Entity\Signalement;
+use App\Entity\SignalementRelanceState;
+use App\Manager\RelanceStateRecalculator;
+use App\Repository\Query\RelanceAuto\RelanceSuiviQuery;
+use App\Repository\SignalementRelanceStateRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+class RelanceStateRecalculatorEligibilityTest extends TestCase
+{
+    #[DataProvider('provideEligibility')]
+    public function testRecalculationIgnoresEligibility(SignalementStatus $status, ?bool $imported, ?bool $vacant, ?bool $abandon): void
+    {
+        $signalement = $this->createMock(Signalement::class);
+        $signalement->method('getStatut')->willReturn($status);
+        $signalement->method('getIsImported')->willReturn($imported);
+        $signalement->method('getIsLogementVacant')->willReturn($vacant);
+        $signalement->method('getIsUsagerAbandonProcedure')->willReturn($abandon);
+        $signalement->method('getId')->willReturn(42);
+
+        $history = $this->createMock(RelanceSuiviQuery::class);
+        $history->expects(self::once())->method('findForSignalement')
+            ->willReturn([new RelanceSuiviEntry(new \DateTimeImmutable('2025-01-01'), null, null, null)]);
+        $repository = $this->createMock(SignalementRelanceStateRepository::class);
+        $repository->expects(self::once())->method('findOneBy')->willReturn(null);
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::once())->method('persist');
+        $entityManager->expects(self::never())->method('flush');
+
+        $result = (new RelanceStateRecalculator($entityManager, $repository, $history))->recalculate($signalement);
+        self::assertInstanceOf(SignalementRelanceState::class, $result);
+    }
+
+    /** @return iterable<string, array{SignalementStatus, ?bool, ?bool, ?bool}> */
+    public static function provideEligibility(): iterable
+    {
+        foreach (SignalementStatus::cases() as $status) {
+            yield 'statut '.$status->value => [$status, false, false, false];
+        }
+        yield 'importé' => [SignalementStatus::ACTIVE, true, false, false];
+        yield 'import inconnu' => [SignalementStatus::ACTIVE, null, false, false];
+        yield 'vacant' => [SignalementStatus::ACTIVE, false, true, false];
+        yield 'vacance inconnue' => [SignalementStatus::ACTIVE, false, null, false];
+        yield 'abandon' => [SignalementStatus::ACTIVE, false, false, true];
+        yield 'abandon inconnu' => [SignalementStatus::ACTIVE, false, false, null];
+        yield 'vacance et abandon inconnus' => [SignalementStatus::ACTIVE, false, null, null];
+        yield 'plusieurs critères défavorables' => [SignalementStatus::ACTIVE, true, true, true];
+    }
+}

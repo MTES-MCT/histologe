@@ -14,6 +14,7 @@ use App\Service\Gouv\Ban\AddressService;
 use App\Service\Gouv\Ban\Response\BanAddress;
 use App\Service\MessageHelper;
 use App\Tests\SessionHelper;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -304,6 +305,35 @@ class SignalementEditControllerTest extends WebTestCase
         $this->assertTrue($flashBag->has('success'));
         $successMessages = $flashBag->get('success');
         $this->assertEquals(['title' => 'Modifications enregistrées', 'message' => 'Le statut d\'occupation du logement a bien été modifié.'], $successMessages[0]);
+    }
+
+    #[DataProvider('provideLogementVacantChanges')]
+    public function testEditLogementVacantChanges(?bool $previous, bool $requested, bool $validToken, bool $changed): void
+    {
+        $this->client->disableReboot();
+        $signalement = $this->signalementRepository->findOneBy(['uuid' => '00000000-0000-0000-2025-000000000009']);
+        $signalement->setIsLogementVacant($previous);
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->flush();
+        $id = $signalement->getId();
+        $route = $this->router->generate('back_signalement_edit_logement_vacant', ['uuid' => $signalement->getUuid()]);
+        $token = $validToken ? $this->generateCsrfToken($this->client, 'signalement_switch_logement_vacant') : 'invalid';
+
+        $this->client->request('POST', $route, ['logementVacant' => $requested ? '1' : '0', '_token' => $token]);
+
+        $this->assertResponseRedirects();
+        $entityManager->clear();
+        $this->assertSame($changed ? $requested : $previous, $entityManager->find(Signalement::class, $id)->getIsLogementVacant());
+    }
+
+    /** @return iterable<string, array{?bool, bool, bool, bool}> */
+    public static function provideLogementVacantChanges(): iterable
+    {
+        yield 'devient vacant' => [false, true, true, true];
+        yield 'devient occupé' => [true, false, true, true];
+        yield 'valeur initiale inconnue' => [null, false, true, true];
+        yield 'valeur inchangée' => [false, false, true, false];
+        yield 'csrf invalide' => [false, true, false, false];
     }
 
     public function testEditConsommationEnergetiqueBefore2023(): void

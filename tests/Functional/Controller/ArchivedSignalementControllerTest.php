@@ -63,4 +63,15 @@ class ArchivedSignalementControllerTest extends WebTestCase
         $this->assertResponseRedirects('/bo/signalements/'.$signalement->getUuid());
         $this->assertEquals(SignalementStatus::ACTIVE, $signalement->getStatut());
     }
+
+    public function testInvalidTokenDoesNotReactivate(): void
+    {
+        $signalement = $this->signalementRepository->findOneBy(['statut' => SignalementStatus::ARCHIVED->value]);
+        $route = $this->router->generate('back_archived_signalements_reactiver', ['uuid' => $signalement->getUuid()]);
+
+        $this->client->request('POST', $route, ['_token' => 'invalid']);
+
+        $this->assertResponseRedirects($this->router->generate('back_archived_signalements_index'));
+        $this->assertSame(SignalementStatus::ARCHIVED, $signalement->getStatut());
+    }
 }
