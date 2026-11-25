@@ -6,6 +6,8 @@ use App\Dto\AgentSelection;
 use App\Dto\RefusAffectation;
 use App\Dto\RefusSignalement;
 use App\Entity\Enum\DocumentType;
+use App\Entity\Enum\RelanceContext;
+use App\Entity\Enum\RelanceType;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\Enum\TiersInvitationStatus;
@@ -34,6 +36,7 @@ use App\Repository\InterventionRepository;
 use App\Repository\PersonalNoteRepository;
 use App\Repository\Query\Interconnection\JobEventQuery;
 use App\Repository\Query\Zone\ZoneSignalementQuery;
+use App\Repository\SignalementRelanceStateRepository;
 use App\Repository\SignalementRepository;
 use App\Repository\SituationRepository;
 use App\Repository\TagRepository;
@@ -56,6 +59,7 @@ use App\Service\Signalement\Suivi\SuiviMentionExtractor;
 use App\Service\Signalement\Suivi\SuiviSeenMarker;
 use App\Service\Signalement\TabOrientation\TabOrientationService;
 use App\Service\SignalementAddressContentService;
+use App\Specification\Signalement\RelanceUsagerEligibilitySpecification;
 use Doctrine\DBAL\Exception;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
@@ -101,6 +105,7 @@ class SignalementController extends AbstractController
         SuiviSeenMarker $suiviSeenMarker,
         UserSignalementSubscriptionRepository $signalementSubscriptionRepository,
         SignalementRepository $signalementRepository,
+        SignalementRelanceStateRepository $signalementRelanceStateRepository,
         TiersInvitationRepository $tiersInvitationRepository,
         UrlGeneratorInterface $urlGenerator,
         SignalementSameAddressArreteFinder $arreteFinder,
@@ -109,6 +114,7 @@ class SignalementController extends AbstractController
         SuiviMentionExtractor $suiviMentionExtractor,
         JobEventQuery $jobEventQuery,
         TabOrientationService $tabOrientationService,
+        RelanceUsagerEligibilitySpecification $relanceUsagerEligibilitySpecification,
     ): Response {
         // load desordres data to prevent n+1 queries
         $desordreCategorieRepository->findAll();
@@ -123,6 +129,17 @@ class SignalementController extends AbstractController
             return $this->redirectToRoute('back_signalements_index');
         }
         $this->denyAccessUnlessGranted(SignalementVoter::SIGN_VIEW, $signalement);
+
+        $nextRelanceTypeLabel = null;
+        if ($this->isGranted('ROLE_ADMIN') && $relanceUsagerEligibilitySpecification->isSatisfiedBy($signalement)) {
+            $relanceState = $signalementRelanceStateRepository->findOneBy([
+                'signalement' => $signalement,
+                'relanceContext' => RelanceContext::FEEDBACK_USAGER,
+            ]);
+            if (null !== $relanceState?->getLastRelanceType()) {
+                $nextRelanceTypeLabel = RelanceType::relanceTypeLabel($relanceState->getLastRelanceType());
+            }
+        }
 
         $eventDispatcher->dispatch(
             new SignalementViewedEvent($signalement, $user),
@@ -285,6 +302,7 @@ class SignalementController extends AbstractController
             'affectation' => $affectation,
             'isDanger' => $infoDesordres['isDanger'],
             'signalement' => $signalement,
+            'nextRelanceTypeLabel' => $nextRelanceTypeLabel,
             'epciOccupant' => $epciOccupant,
             'partner' => $partner,
             'partners' => $partners,
