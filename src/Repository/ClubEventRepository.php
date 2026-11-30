@@ -73,25 +73,6 @@ class ClubEventRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return array<ClubEvent>
-     */
-    public function findAllFilteredForUser(
-        User $user,
-        ?CalendarEventRequest $calendarEventRequest = null,
-    ): array {
-        $qb = $this->createQueryBuilder('c')
-            // Fin exclue : dateFin est le lendemain du dernier jour affiché
-            ->andWhere('c.dateEvent >= :start AND c.dateEvent < :end')
-            ->setParameter('start', new \DateTimeImmutable($calendarEventRequest?->getDateDebut() ?? 'today'))
-            ->setParameter('end', new \DateTimeImmutable($calendarEventRequest?->getDateFin() ?? 'tomorrow'))
-            ->orderBy('c.dateEvent', \SortDirection::Ascending);
-
-        $this->restrictToUser($qb, $user);
-
-        return $qb->getQuery()->getResult();
-    }
-
-    /**
      * Limite aux événements auxquels l'utilisateur est invité :
      * - SA : tous les événements
      * - RT : événements correspondant à son rôle
