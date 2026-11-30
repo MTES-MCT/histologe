@@ -27,12 +27,7 @@ class ArreteController extends AbstractController
         private readonly ArreteRepository $arreteRepository,
         #[Autowire(param: 'standard_max_list_pagination')]
         private readonly int $maxListPagination,
-        #[Autowire(env: 'FEATURE_HISTO_ADDRESS')]
-        private readonly bool $featureAddressesHistory,
     ) {
-        if (!$this->featureAddressesHistory) {
-            throw $this->createNotFoundException();
-        }
     }
 
     /**

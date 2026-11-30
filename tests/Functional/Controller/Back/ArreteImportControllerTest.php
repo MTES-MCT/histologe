@@ -24,7 +24,6 @@ class ArreteImportControllerTest extends WebTestCase
     protected function setUp(): void
     {
         self::ensureKernelShutdown();
-        $_ENV['FEATURE_HISTO_ADDRESS'] = '1';
     }
 
     #[DataProvider('provideArreteImportFileContraints')]

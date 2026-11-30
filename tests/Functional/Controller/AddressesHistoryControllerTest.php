@@ -17,19 +17,12 @@ class AddressesHistoryControllerTest extends WebTestCase
     protected function setUp(): void
     {
         self::ensureKernelShutdown();
-        $_ENV['FEATURE_HISTO_ADDRESS'] = '1';
         $this->client = static::createClient();
         $this->userRepository = static::getContainer()->get(UserRepository::class);
         $this->router = static::getContainer()->get(RouterInterface::class);
 
         $user = $this->userRepository->findOneBy(['email' => 'admin-territoire-13-01@signal-logement.fr']);
         $this->client->loginUser($user);
-    }
-
-    protected function tearDown(): void
-    {
-        $_ENV['FEATURE_HISTO_ADDRESS'] = '0';
-        parent::tearDown();
     }
 
     public function testExportCsv(): void

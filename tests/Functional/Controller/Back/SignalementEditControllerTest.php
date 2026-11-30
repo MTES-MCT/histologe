@@ -45,11 +45,6 @@ class SignalementEditControllerTest extends WebTestCase
         $this->signalement = $this->signalementRepository->findOneBy(['uuid' => '00000000-0000-0000-2024-000000000004']);
     }
 
-    protected function tearDown(): void
-    {
-        parent::tearDown();
-    }
-
     public function testEditCoordonneesBailleurWithBailleur(): void
     {
         $signalement = $this->signalementRepository->findOneBy(['reference' => '2022-1']);

@@ -8,7 +8,6 @@ use App\Repository\EpciRepository;
 use App\Repository\SignalementRepository;
 use App\Service\Signalement\SignalementSameAddressArreteFinder;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Environment;
 
@@ -20,8 +19,6 @@ class SignalementAddressContentService
         private readonly SignalementRepository $signalementRepository,
         private readonly EpciRepository $epciRepository,
         private readonly SignalementSameAddressArreteFinder $arreteFinder,
-        #[Autowire(env: 'FEATURE_HISTO_ADDRESS')]
-        private readonly bool $featureHistoAddress,
         private readonly Security $security,
     ) {
     }
@@ -51,7 +48,7 @@ class SignalementAddressContentService
 
     public function getRouteForListOfSignalementOnAddress(Signalement $signalement): string
     {
-        if ($this->featureHistoAddress && $this->security->isGranted('ROLE_ADMIN_TERRITORY')) {
+        if ($this->security->isGranted('ROLE_ADMIN_TERRITORY')) {
             $urlParams = [
                 'view' => 'list',
                 'adresse' => trim($signalement->getAddress()->getHousenumberAndStreet()),

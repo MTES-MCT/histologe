@@ -24,7 +24,6 @@ twig:
         rial_enable: '%env(bool:RIAL_ENABLE)%'
         document_ia_enable: '%env(bool:DOCUMENT_IA_ENABLE)%'
         s3_enable: '%env(bool:S3_ENABLE)%'
-        feature_histo_address: '%env(bool:FEATURE_HISTO_ADDRESS)%'
         feature_calendar: '%env(bool:FEATURE_CALENDAR)%'
     paths:
         # point this wherever your images live
