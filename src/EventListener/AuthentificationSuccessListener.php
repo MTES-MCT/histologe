@@ -72,7 +72,7 @@ class AuthentificationSuccessListener
     /**
      * Un usager (SignalementUser) est tracé via l'entité User qu'il encapsule.
      */
-    private function resolveLoggedUser(?UserInterface $user): User|SignalementBailleur|null
+    private function resolveLoggedUser(?UserInterface $user): User|SignalementBailleur|ServiceSecoursUser|null
     {
         if ($user instanceof User
             || $user instanceof SignalementBailleur
