@@ -207,7 +207,7 @@ class SignalementActionControllerTest extends WebTestCase
         $this->assertStringContainsString('La procédure avance bien, nous vous tiendrons informé de la suite, bon courage !', $lastSuiviPublic->getDescription());
         $this->assertEquals(3, $lastSuiviPublic->getSuiviFiles()->count());
 
-        $this->assertStringContainsString('<i>3 Fichiers joints :</i>', $lastSuiviPublic->getDescription());
+        $this->assertStringContainsString('<i>3 fichiers joints :</i>', $lastSuiviPublic->getDescription());
         $this->assertEquals(3, substr_count($lastSuiviPublic->getDescription(), '<a '));
 
         foreach ($lastSuiviPublic->getSuiviFiles() as $suiviFile) {
