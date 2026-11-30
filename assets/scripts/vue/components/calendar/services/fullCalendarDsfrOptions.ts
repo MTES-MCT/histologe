@@ -135,22 +135,6 @@ const applyEventColors = (event: EventInput): EventInput => {
 }
 
 /**
- * En-tête de jour : dans la popup "+ x autres", jour de la semaine puis date complète
- */
-const getDayHeaderContent = (info: DayHeaderInfo): { html: string } | true => {
-  if (!info.inPopover) {
-    return true
-  }
-
-  const calendar = info.view.calendar
-  const weekday = calendar.formatDate(info.date, { weekday: 'long' })
-  const date = calendar.formatDate(info.date, { day: 'numeric', month: 'long', year: 'numeric' })
-  return {
-    html: `<span class="calendar-app__popover-weekday">${weekday}</span><span class="calendar-app__popover-date">${date}</span>`,
-  }
-}
-
-/**
  * Classes de l'en-tête de jour (en-tête de la popup "+ x autres" à part)
  */
 const getDayHeaderClass = (info: DayHeaderInfo): string => {
@@ -229,6 +213,22 @@ const getListEventContent = (info: EventDisplayInfo): { domNodes: Node[] } => {
 
   return {
     domNodes: [createElement('span', 'calendar-app__list-event-time', info.timeText), title, link],
+  }
+}
+
+/**
+ * En-tête de jour : dans la popup "+ x autres", jour de la semaine puis date complète
+ */
+const getDayHeaderContent = (info: DayHeaderInfo): { html: string } | true => {
+  if (!info.inPopover) {
+    return true
+  }
+
+  const calendar = info.view.calendar
+  const weekday = calendar.formatDate(info.date, { weekday: 'long' })
+  const date = calendar.formatDate(info.date, { day: 'numeric', month: 'long', year: 'numeric' })
+  return {
+    html: `<span class="calendar-app__popover-weekday">${weekday}</span><span class="calendar-app__popover-date">${date}</span>`,
   }
 }
 
