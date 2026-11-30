@@ -200,7 +200,7 @@ class FixSignalementUsagerCommand extends Command
                 }
             } else {
                 $io->caution(array_merge(
-                    [sprintf('Le remplacement des informations du user #%d par celles du signalement est bloqué.', $linkedUser->getId(), $prenom ?? '-', $nom ?? '-', $mail)],
+                    [sprintf('Le remplacement des informations du user #%d par celles du signalement est bloqué.', $linkedUser->getId())],
                     $blockingReasons
                 ));
                 if ($emailMatches) {
