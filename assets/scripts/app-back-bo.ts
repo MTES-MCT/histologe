@@ -21,8 +21,6 @@ import './vanilla/services/ui/responsive_array.js';
 import './vanilla/services/ui/tabs_manager.js';
 
 import './vanilla/controllers/form_account.js';
-// TODO à la suppression de FEATURE_ORIENTATION : supprimer cet import
-import './vanilla/controllers/form_nde.js';
 import './vanilla/controllers/form_notification.js';
 
 import './vanilla/controllers/back_archived_signalements/back_archived_signalements_reactiver.js'

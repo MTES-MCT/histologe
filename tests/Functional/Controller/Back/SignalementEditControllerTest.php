@@ -31,14 +31,10 @@ class SignalementEditControllerTest extends WebTestCase
     private SuiviDelayedRepository $suiviDelayedRepository;
     private RouterInterface $router;
     private ?Signalement $signalement = null;
-    private ?string $featureOrientation = null;
 
     protected function setUp(): void
     {
         self::ensureKernelShutdown();
-        // TODO à la suppression de FEATURE_ORIENTATION : supprimer le forçage du flag (ici et dans tearDown)
-        $this->featureOrientation = $_ENV['FEATURE_ORIENTATION'] ?? null;
-        $_ENV['FEATURE_ORIENTATION'] = '1';
         $this->client = static::createClient();
         $this->userRepository = static::getContainer()->get(UserRepository::class);
         $this->signalementRepository = static::getContainer()->get(SignalementRepository::class);
@@ -51,48 +47,7 @@ class SignalementEditControllerTest extends WebTestCase
 
     protected function tearDown(): void
     {
-        if (null === $this->featureOrientation) {
-            unset($_ENV['FEATURE_ORIENTATION']);
-        } else {
-            $_ENV['FEATURE_ORIENTATION'] = $this->featureOrientation;
-        }
         parent::tearDown();
-    }
-
-    // TODO à la suppression de FEATURE_ORIENTATION : supprimer ce test
-    public function testEditCoordonneesBailleurOldWithBailleur(): void
-    {
-        $signalement = $this->signalementRepository->findOneBy(['reference' => '2022-1']);
-
-        $route = $this->router->generate(
-            'back_signalement_edit_coordonnees_bailleur_old',
-            ['uuid' => $signalement->getUuid()]
-        );
-
-        $payload = $this->getPayloadCoordonneesBailleurOld('13 habitat', $signalement->getId());
-        $this->client->request('POST', $route, [], [], [], (string) json_encode($payload));
-
-        $this->assertResponseIsSuccessful();
-
-        $this->assertEquals('13 HABITAT', $signalement->getBailleur()->getName());
-        $this->assertEquals('13 HABITAT', $signalement->getDenominationProprio());
-    }
-
-    // TODO à la suppression de FEATURE_ORIENTATION : supprimer ce test
-    public function testEditCoordonneesBailleurOldWithCustomBailleur(): void
-    {
-        $signalement = $this->signalementRepository->findOneBy(['uuid' => '00000000-0000-0000-2024-000000000004']);
-        $route = $this->router->generate(
-            'back_signalement_edit_coordonnees_bailleur_old',
-            ['uuid' => $signalement->getUuid()]
-        );
-
-        $payload = $this->getPayloadCoordonneesBailleurOld('Habitat Social Solidaire', $signalement->getId());
-        $this->client->request('POST', $route, [], [], [], (string) json_encode($payload));
-
-        $this->assertResponseIsSuccessful();
-        $this->assertNull($signalement->getBailleur());
-        $this->assertEquals('Habitat Social Solidaire', $signalement->getDenominationProprio());
     }
 
     public function testEditCoordonneesBailleurWithBailleur(): void
@@ -462,27 +417,6 @@ class SignalementEditControllerTest extends WebTestCase
         ];
     }
 
-    // TODO à la suppression de FEATURE_ORIENTATION : supprimer cette méthode
-    /**
-     * @return array<string>
-     */
-    private function getPayloadCoordonneesBailleurOld(string $bailleurName, int $signalementId): array
-    {
-        return [
-            'denomination' => $bailleurName,
-            'nom' => 'Bernard',
-            'prenom' => '',
-            'mail' => 'contact@13habitat.fr',
-            'telephone' => '0611000000',
-            'ville' => 'Marseille',
-            'beneficiaireRsa' => '',
-            'beneficiaireFsl' => '',
-            'revenuFiscal' => '',
-            'dateNaissance' => '',
-            '_token' => $this->getCsrfToken('signalement_edit_coordonnees_bailleur_old_', $signalementId),
-        ];
-    }
-
     /**
      * @return array<string>
      */
@@ -724,41 +658,20 @@ class SignalementEditControllerTest extends WebTestCase
             self::getStaticPayloadCoordonneesSyndic(),
             'signalement_edit_coordonnees_syndic_',
         ];
-
-        // TODO à la suppression de FEATURE_ORIENTATION : supprimer ce cas
-        yield 'Edition Informations sur le logement (ancien onglet)' => [
-            'back_signalement_edit_informations_logement',
-            self::getStaticPayloadInformationLogement(),
-            'signalement_edit_informations_logement_',
-        ];
         yield 'Edition Occupation du logement' => [
             'back_signalement_edit_occupation_logement',
             array_diff_key(self::getStaticPayloadInformationLogement(), ['bailDpeDpe' => null, 'bailDpeClasseEnergetique' => null]),
             'signalement_edit_occupation_logement_',
         ];
-
         yield 'Edition Description du logement' => [
             'back_signalement_edit_composition_logement',
             self::getStaticPayloadCompositionLogement(),
             'signalement_edit_composition_logement_',
         ];
-        // TODO à la suppression de FEATURE_ORIENTATION : supprimer ce cas
-        yield 'Edition Situation du foyer (old)' => [
-            'back_signalement_edit_situation_foyer_old',
-            self::getStaticPayloadSituationFoyer(),
-            'signalement_edit_situation_foyer_old_',
-        ];
         yield 'Edition Situation du foyer' => [
             'back_signalement_edit_situation_foyer',
             [...self::getStaticPayloadSituationFoyer(), 'infoProcedureDepartApresTravaux' => 'non'],
             'signalement_edit_situation_foyer_',
-        ];
-
-        // TODO à la suppression de FEATURE_ORIENTATION : supprimer ce cas
-        yield 'Edition Procédure et démarches (old)' => [
-            'back_signalement_edit_procedure_demarches_old',
-            self::getStaticPayloadProcedureDemarches(),
-            'signalement_edit_procedure_demarches_old_',
         ];
         yield 'Edition Procédure et démarches' => [
             'back_signalement_edit_procedure_demarches',

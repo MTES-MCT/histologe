@@ -6,18 +6,13 @@ use App\Dto\Request\Signalement\AdresseOccupantRequest;
 use App\Dto\Request\Signalement\CompositionLogementRequest;
 use App\Dto\Request\Signalement\ConsommationEnergetiqueRequest;
 use App\Dto\Request\Signalement\CoordonneesAgenceRequest;
-use App\Dto\Request\Signalement\CoordonneesBailleurOldRequest;
 use App\Dto\Request\Signalement\CoordonneesBailleurRequest;
 use App\Dto\Request\Signalement\CoordonneesFoyerRequest;
 use App\Dto\Request\Signalement\CoordonneesSyndicRequest;
 use App\Dto\Request\Signalement\CoordonneesTiersRequest;
 use App\Dto\Request\Signalement\InformationsBailleurRequest;
-use App\Dto\Request\Signalement\InformationsLogementRequest;
 use App\Dto\Request\Signalement\OccupationLogementRequest;
-use App\Dto\Request\Signalement\ProcedureDemarchesOldRequest;
 use App\Dto\Request\Signalement\ProcedureDemarchesRequest;
-use App\Dto\Request\Signalement\QualificationNDERequest;
-use App\Dto\Request\Signalement\SituationFoyerOldRequest;
 use App\Dto\Request\Signalement\SituationFoyerRequest;
 use App\Dto\SignalementAffectationListView;
 use App\Entity\Enum\AffectationStatus;
@@ -38,7 +33,6 @@ use App\Entity\Model\SituationFoyer;
 use App\Entity\Model\TypeCompositionLogement;
 use App\Entity\Partner;
 use App\Entity\Signalement;
-use App\Entity\SignalementQualification;
 use App\Entity\Territory;
 use App\Entity\TiersInvitation;
 use App\Entity\User;
@@ -58,7 +52,6 @@ use App\Repository\Query\SignalementList\QueryBuilderFactory;
 use App\Repository\SignalementRepository;
 use App\Service\Signalement\CriticiteCalculator;
 use App\Service\Signalement\DesordreTraitement\DesordreCompositionLogementLoader;
-use App\Service\Signalement\Qualification\QualificationStatusService;
 use App\Service\Signalement\Qualification\SignalementQualificationUpdater;
 use App\Service\Signalement\SignalementAddressUpdater;
 use App\Service\Signalement\SignalementInputValueMapper;
@@ -76,7 +69,6 @@ class SignalementManager
         private readonly Security $security,
         private readonly EntityManagerInterface $entityManager,
         private readonly SignalementImportFactory $signalementImportFactory,
-        private readonly QualificationStatusService $qualificationStatusService,
         private readonly SignalementAffectationListViewFactory $signalementAffectationListViewFactory,
         private readonly SignalementExportFactory $signalementExportFactory,
         private readonly SuroccupationSpecification $suroccupationSpecification,
@@ -260,61 +252,6 @@ class SignalementManager
         }
 
         return $signalement;
-    }
-
-    // TODO à la suppression de FEATURE_ORIENTATION : supprimer cette méthode (remplacée par updateFromConsommationEnergetiqueRequest)
-    /**
-     * @throws \DateMalformedStringException
-     */
-    public function updateFromSignalementQualification(
-        SignalementQualification $signalementQualification,
-        QualificationNDERequest $qualificationNDERequest,
-    ): void {
-        $signalement = $signalementQualification->getSignalement();
-        // mise à jour du signalement
-        if ($qualificationNDERequest->getDateEntree() || $qualificationNDERequest->getClasseEnergetique()) {
-            $typeCompositionLogement = new TypeCompositionLogement();
-            if (!empty($signalement->getTypeCompositionLogement())) {
-                $typeCompositionLogement = clone $signalement->getTypeCompositionLogement();
-            }
-            if ($qualificationNDERequest->getDateEntree()) {
-                $signalement->setDateEntree(new \DateTimeImmutable($qualificationNDERequest->getDateEntree()));
-            }
-            if ($qualificationNDERequest->getClasseEnergetique()) {
-                $typeCompositionLogement
-                    ->setBailDpeClasseEnergetique($qualificationNDERequest->getClasseEnergetique());
-            }
-            $signalement->setTypeCompositionLogement($typeCompositionLogement);
-        }
-
-        if (null !== $qualificationNDERequest->getSuperficie()
-            && $signalement->getSuperficie() !== $qualificationNDERequest->getSuperficie()
-        ) {
-            $signalement->setSuperficie($qualificationNDERequest->getSuperficie());
-        }
-        $this->entityManager->persist($signalement);
-
-        $signalementQualification->setDetails($qualificationNDERequest->getDetails());
-        $this->entityManager->persist($signalementQualification);
-
-        $signalementQualification->setStatus(
-            $this->qualificationStatusService->getNDEStatus($signalementQualification)
-        );
-        $this->entityManager->persist($signalementQualification);
-
-        $typeCompositionLogement = new TypeCompositionLogement();
-        if (!empty($signalement->getTypeCompositionLogement())) {
-            $typeCompositionLogement = clone $signalement->getTypeCompositionLogement();
-        }
-        $typeCompositionLogement->setBailDpeDpe(match ($qualificationNDERequest->getDPE()) {
-            true => 'oui',
-            false => 'non',
-            default => 'nsp',
-        });
-        $signalement->setTypeCompositionLogement($typeCompositionLogement);
-        $this->entityManager->persist($signalement);
-
-        $this->entityManager->flush();
     }
 
     public function updateFromAdresseOccupantRequest(
@@ -525,73 +462,6 @@ class SignalementManager
         return $subscriptionCreated;
     }
 
-    // TODO à la suppression de FEATURE_ORIENTATION : supprimer cette méthode (remplacée par updateFromCoordonneesBailleurRequest + updateFromInformationsBailleurRequest)
-    public function updateFromCoordonneesBailleurOldRequest(
-        Signalement $signalement,
-        CoordonneesBailleurOldRequest $coordonneesBailleurRequest,
-    ): bool {
-        $bailleur = null;
-        if ($signalement->getIsLogementSocial() && $coordonneesBailleurRequest->getDenomination()) {
-            $bailleur = $this->bailleurRepository->findOneBailleurBy(
-                $coordonneesBailleurRequest->getDenomination(),
-                $this->zipcodeProvider->getTerritoryByInseeCode($signalement->getAddress()->getCityCode())
-            );
-        }
-
-        $signalement->setBailleur($bailleur)
-            ->setTypeProprio(
-                $coordonneesBailleurRequest->getTypeProprio()
-                ? ProprioType::from($coordonneesBailleurRequest->getTypeProprio())
-                : null
-            )
-            ->setDenominationProprio($coordonneesBailleurRequest->getDenomination())
-            ->setNomProprio($coordonneesBailleurRequest->getNom())
-            ->setPrenomProprio($coordonneesBailleurRequest->getPrenom())
-            ->setMailProprio($coordonneesBailleurRequest->getMail())
-            ->setTelProprio($coordonneesBailleurRequest->getTelephone())
-            ->setTelProprioSecondaire($coordonneesBailleurRequest->getTelephoneBis())
-            ->setAdresseProprio($coordonneesBailleurRequest->getAdresse())
-            ->setCodePostalProprio($coordonneesBailleurRequest->getCodePostal())
-            ->setVilleProprio($coordonneesBailleurRequest->getVille());
-
-        $informationComplementaire = new InformationComplementaire();
-        if (!empty($signalement->getInformationComplementaire())) {
-            $informationComplementaire = clone $signalement->getInformationComplementaire();
-        }
-        $informationComplementaire
-            ->setInformationsComplementairesSituationBailleurBeneficiaireRsa(
-                $coordonneesBailleurRequest->getBeneficiaireRsa()
-            )
-            ->setInformationsComplementairesSituationBailleurBeneficiaireFsl(
-                $coordonneesBailleurRequest->getBeneficiaireFsl()
-            )
-            ->setInformationsComplementairesSituationBailleurRevenuFiscal(
-                $coordonneesBailleurRequest->getRevenuFiscal()
-            );
-        if ($coordonneesBailleurRequest->getDateNaissance()) {
-            $informationComplementaire->setInformationsComplementairesSituationBailleurDateNaissance(
-                $coordonneesBailleurRequest->getDateNaissance()
-            );
-        }
-        $signalement->setInformationComplementaire($informationComplementaire);
-
-        $this->entityManager->persist($signalement);
-
-        $subscriptionCreated = false;
-        /** @var User $user */
-        $user = $this->security->getUser();
-        $suiviDelayed = $this->suiviDelayedFactory->createSuiviDelayed(
-            user: $user,
-            signalement: $signalement,
-            type: SuiviDelayedType::BO_EDIT_COORDONNEES_BAILLEUR,
-            category: SuiviCategory::SIGNALEMENT_EDITED_BO,
-            subscriptionCreated: $subscriptionCreated
-        );
-        $this->entityManager->persist($suiviDelayed);
-
-        return $subscriptionCreated;
-    }
-
     public function updateFromInformationsBailleurRequest(
         Signalement $signalement,
         InformationsBailleurRequest $informationsBailleurRequest,
@@ -743,108 +613,6 @@ class SignalementManager
             ->setInformationsComplementairesSituationBailleurDateEffetBail(
                 !empty($occupationLogementRequest->getBailleurDateEffetBail())
                 ? $occupationLogementRequest->getBailleurDateEffetBail()
-                : null
-            );
-
-        $signalement->setInformationComplementaire($informationComplementaire);
-
-        $this->updateDesordresAndScoreWithSuroccupationChanges($signalement);
-        $this->signalementQualificationUpdater->updateQualificationFromScore($signalement);
-
-        $this->entityManager->persist($signalement);
-
-        $subscriptionCreated = false;
-        /** @var User $user */
-        $user = $this->security->getUser();
-        $suiviDelayed = $this->suiviDelayedFactory->createSuiviDelayed(
-            user: $user,
-            signalement: $signalement,
-            type: SuiviDelayedType::BO_EDIT_INFORMATIONS_LOGEMENT,
-            category: SuiviCategory::SIGNALEMENT_EDITED_BO,
-            subscriptionCreated: $subscriptionCreated
-        );
-        $this->entityManager->persist($suiviDelayed);
-
-        return $subscriptionCreated;
-    }
-
-    // TODO à la suppression de FEATURE_ORIENTATION : supprimer cette méthode (remplacée par updateFromOccupationLogementRequest)
-    public function updateFromInformationsLogementRequest(
-        Signalement $signalement,
-        InformationsLogementRequest $informationsLogementRequest,
-    ): bool {
-        if (is_numeric($informationsLogementRequest->getNombrePersonnes())) {
-            $signalement->setNbOccupantsLogement((int) $informationsLogementRequest->getNombrePersonnes());
-        }
-        if (is_numeric($informationsLogementRequest->getLoyer())) {
-            $signalement->setLoyer((float) $informationsLogementRequest->getLoyer());
-        }
-        if (!empty($informationsLogementRequest->getDateEntree())) {
-            $signalement->setDateEntree(new \DateTimeImmutable($informationsLogementRequest->getDateEntree()));
-        } else {
-            $signalement->setDateEntree(null);
-        }
-
-        $typeCompositionLogement = new TypeCompositionLogement();
-        if (!empty($signalement->getTypeCompositionLogement())) {
-            $typeCompositionLogement = clone $signalement->getTypeCompositionLogement();
-        }
-
-        $typeCompositionLogement
-            ->setCompositionLogementNombreEnfants($informationsLogementRequest->getCompositionLogementNombreEnfants())
-            ->setCompositionLogementEnfants($informationsLogementRequest->getCompositionLogementEnfants())
-            ->setBailDpeBail($informationsLogementRequest->getBailDpeBail())
-            ->setBailDpeEtatDesLieux($informationsLogementRequest->getBailDpeEtatDesLieux())
-            ->setBailDpeDpe($informationsLogementRequest->getBailDpeDpe())
-            ->setBailDpeClasseEnergetique($informationsLogementRequest->getBailDpeClasseEnergetique());
-
-        $signalement->setTypeCompositionLogement($typeCompositionLogement)
-            ->setNumeroInvariant($informationsLogementRequest->getBailDpeInvariant())
-            ->setAutreSituationVulnerabilite($informationsLogementRequest->getAutreSituationVulnerabilite());
-
-        if ('appartement' === $signalement->getNatureLogement()) {
-            $signalement->setAutresOccupantsDesordre($informationsLogementRequest->getAutresOccupantsDesordre());
-        }
-
-        $signalementQualificationNDE = $signalement->getSignalementQualifications()->filter(static function ($qualification) {
-            return Qualification::NON_DECENCE_ENERGETIQUE === $qualification->getQualification();
-        })->first();
-        if ($signalementQualificationNDE) {
-            $qualificationDetails = $signalementQualificationNDE->getDetails();
-            switch ($informationsLogementRequest->getBailDpeDpe()) {
-                case 'oui':
-                    $qualificationDetails['DPE'] = true;
-                    break;
-                case 'non':
-                    $qualificationDetails['DPE'] = false;
-                    break;
-                default:
-                    $qualificationDetails['DPE'] = null;
-                    break;
-            }
-            $signalementQualificationNDE->setDetails($qualificationDetails);
-            $this->entityManager->persist($signalementQualificationNDE);
-
-            $signalementQualificationNDE->setStatus(
-                $this->qualificationStatusService->getNDEStatus($signalementQualificationNDE)
-            );
-            $this->entityManager->persist($signalementQualificationNDE);
-        }
-
-        $informationComplementaire = new InformationComplementaire();
-        if (!empty($signalement->getInformationComplementaire())) {
-            $informationComplementaire = clone $signalement->getInformationComplementaire();
-        }
-        $informationComplementaire
-            ->setInformationsComplementairesSituationOccupantsLoyersPayes(
-                $informationsLogementRequest->getLoyersPayes()
-            )
-            ->setInformationsComplementairesLogementAnneeConstruction(
-                $informationsLogementRequest->getAnneeConstruction()
-            )
-            ->setInformationsComplementairesSituationBailleurDateEffetBail(
-                !empty($informationsLogementRequest->getBailleurDateEffetBail())
-                ? $informationsLogementRequest->getBailleurDateEffetBail()
                 : null
             );
 
@@ -1112,121 +880,6 @@ class SignalementManager
         return $subscriptionCreated;
     }
 
-    // TODO à la suppression de FEATURE_ORIENTATION : supprimer cette méthode (remplacée par updateFromSituationFoyerRequest)
-    public function updateFromSituationFoyerOldRequest(
-        Signalement $signalement,
-        SituationFoyerOldRequest $situationFoyerRequest,
-    ): bool {
-        $signalement
-            ->setIsLogementSocial(
-                SignalementInputValueMapper::map(
-                    $situationFoyerRequest->getIsLogementSocial()
-                )
-            )
-            ->setIsRelogement(
-                SignalementInputValueMapper::map(
-                    $situationFoyerRequest->getIsRelogement()
-                )
-            )
-            ->setIsAllocataire($situationFoyerRequest->getIsAllocataire())
-            ->setNumAllocataire($situationFoyerRequest->getNumAllocataire());
-
-        if (!empty($situationFoyerRequest->getDateNaissanceOccupant())) {
-            $dateNaissance = new \DateTimeImmutable($situationFoyerRequest->getDateNaissanceOccupant());
-            $signalement->setDateNaissanceOccupant($dateNaissance);
-        }
-
-        $situationFoyer = new SituationFoyer();
-        if (!empty($signalement->getSituationFoyer())) {
-            $situationFoyer = clone $signalement->getSituationFoyer();
-        }
-        $situationFoyer
-            ->setLogementSocialNumeroAllocataire($situationFoyerRequest->getNumAllocataire())
-            ->setLogementSocialDateNaissance($situationFoyerRequest->getDateNaissanceOccupant())
-            ->setLogementSocialMontantAllocation($situationFoyerRequest->getLogementSocialMontantAllocation())
-            ->setTravailleurSocialQuitteLogement($situationFoyerRequest->getTravailleurSocialQuitteLogement())
-            ->setTravailleurSocialPreavisDepart($situationFoyerRequest->getTravailleurSocialPreavisDepart())
-            ->setTravailleurSocialAccompagnement(
-                $situationFoyerRequest->getTravailleurSocialAccompagnement()
-            )
-            ->setLogementSocialAllocationCaisse($situationFoyerRequest->getIsAllocataire())
-            ->setTravailleurSocialAccompagnementNomStructure(
-                $situationFoyerRequest->getTravailleurSocialAccompagnementNomStructure()
-            )
-             ->setTravailleurSocialAccompagnementNomReferent(
-                 $situationFoyerRequest->getTravailleurSocialAccompagnementNomReferent()
-             )
-             ->setTravailleurSocialAccompagnementPrenomReferent(
-                 $situationFoyerRequest->getTravailleurSocialAccompagnementPrenomReferent()
-             );
-
-        if ('non' === $situationFoyerRequest->getTravailleurSocialPreavisDepart()) {
-            $signalement->setIsPreavisDepart(false);
-        } elseif ('oui' === $situationFoyerRequest->getTravailleurSocialPreavisDepart()) {
-            $signalement->setIsPreavisDepart(true);
-        } else {
-            $signalement->setIsPreavisDepart(null);
-        }
-
-        if ('non' === $situationFoyerRequest->getIsLogementSocial()) {
-            $situationFoyer->setLogementSocialAllocation('non');
-        } elseif ('nsp' === $situationFoyerRequest->getIsLogementSocial()) {
-            $situationFoyer->setLogementSocialAllocation(null);
-        } else {
-            $situationFoyer->setLogementSocialAllocation('oui');
-        }
-        if (!$signalement->getIsNotOccupant()) {
-            $situationFoyer
-                ->setLogementSocialDemandeRelogement(
-                    $situationFoyerRequest->getIsRelogement()
-                );
-        }
-        $signalement->setSituationFoyer($situationFoyer);
-
-        $informationComplementaire = new InformationComplementaire();
-        if (!empty($signalement->getInformationComplementaire())) {
-            $informationComplementaire = clone $signalement->getInformationComplementaire();
-        }
-        $informationComplementaire
-            ->setInformationsComplementairesSituationOccupantsBeneficiaireRsa(
-                $situationFoyerRequest->getBeneficiaireRsa()
-            )
-            ->setInformationsComplementairesSituationOccupantsBeneficiaireFsl(
-                $situationFoyerRequest->getBeneficiaireFsl()
-            );
-        if ($signalement->getIsNotOccupant()) {
-            $informationComplementaire
-                ->setInformationsComplementairesSituationOccupantsDemandeRelogement(
-                    $situationFoyerRequest->getIsRelogement()
-                );
-        }
-        if ($situationFoyerRequest->getRevenuFiscal()) {
-            $informationComplementaire
-                ->setInformationsComplementairesSituationOccupantsRevenuFiscal(
-                    $situationFoyerRequest->getRevenuFiscal()
-                );
-        }
-        $signalement->setInformationComplementaire($informationComplementaire);
-
-        $this->updateDesordresAndScoreWithSuroccupationChanges($signalement);
-        $this->signalementQualificationUpdater->updateQualificationFromScore($signalement);
-        $this->entityManager->persist($signalement);
-
-        $subscriptionCreated = false;
-        /** @var User $user */
-        $user = $this->security->getUser();
-        $suiviDelayed = $this->suiviDelayedFactory->createSuiviDelayed(
-            user: $user,
-            signalement: $signalement,
-            type: SuiviDelayedType::BO_EDIT_SITUATION_FOYER,
-            category: SuiviCategory::SIGNALEMENT_EDITED_BO,
-            subscriptionCreated: $subscriptionCreated
-        );
-        $this->entityManager->persist($suiviDelayed);
-
-        return $subscriptionCreated;
-    }
-
     public function updateFromProcedureDemarchesRequest(
         Signalement $signalement,
         ProcedureDemarchesRequest $procedureDemarchesRequest,
@@ -1250,70 +903,6 @@ class SignalementManager
             ->setInfoProcedureBailNumero($procedureDemarchesRequest->getInfoProcedureBailNumero())
             ->setInfoProcedureAssuranceContactee($procedureDemarchesRequest->getInfoProcedureAssuranceContactee())
             ->setInfoProcedureReponseAssurance($procedureDemarchesRequest->getInfoProcedureReponseAssurance());
-        $signalement->setInformationProcedure($informationProcedure);
-
-        if ($signalement->getServiceSecours()) {
-            if ($procedureDemarchesRequest->getDateMissionServiceSecours()) {
-                $signalement->setDateMissionServiceSecours(new \DateTimeImmutable($procedureDemarchesRequest->getDateMissionServiceSecours()));
-            }
-            $signalement->setOrigineMissionServiceSecours($procedureDemarchesRequest->getOrigineMissionServiceSecours());
-            $signalement->setOrdreMissionServiceSecours($procedureDemarchesRequest->getOrdreMissionServiceSecours());
-        }
-
-        $informationComplementaire = new InformationComplementaire();
-        if (!empty($signalement->getInformationComplementaire())) {
-            $informationComplementaire = clone $signalement->getInformationComplementaire();
-        }
-        $signalement->setInformationComplementaire($informationComplementaire);
-        $proprioAvertiAt = $procedureDemarchesRequest->getInfoProcedureBailDate() ? \DateTimeImmutable::createFromFormat('m/Y', $procedureDemarchesRequest->getInfoProcedureBailDate()) : null;
-        $proprioAvertiAt ? $signalement->setProprioAvertiAt($proprioAvertiAt) : $signalement->setProprioAvertiAt(null);
-
-        if ($assuranceContacteeUpdated) {
-            $this->signalementQualificationUpdater->updateQualificationFromScore($signalement);
-        }
-
-        $this->entityManager->persist($signalement);
-
-        $subscriptionCreated = false;
-        /** @var User $user */
-        $user = $this->security->getUser();
-        $suiviDelayed = $this->suiviDelayedFactory->createSuiviDelayed(
-            user: $user,
-            signalement: $signalement,
-            type: SuiviDelayedType::BO_EDIT_PROCEDURE_DEMARCHES,
-            category: SuiviCategory::SIGNALEMENT_EDITED_BO,
-            subscriptionCreated: $subscriptionCreated
-        );
-        $this->entityManager->persist($suiviDelayed);
-
-        return $subscriptionCreated;
-    }
-
-    // TODO à la suppression de FEATURE_ORIENTATION : supprimer cette méthode (remplacée par updateFromProcedureDemarchesRequest)
-    public function updateFromProcedureDemarchesOldRequest(
-        Signalement $signalement,
-        ProcedureDemarchesOldRequest $procedureDemarchesRequest,
-    ): bool {
-        $signalement->setIsProprioAverti('' === $procedureDemarchesRequest->getIsProprioAverti() ? null : (bool) ($procedureDemarchesRequest->getIsProprioAverti()));
-
-        $informationProcedure = new InformationProcedure();
-        if (!empty($signalement->getInformationProcedure())) {
-            $informationProcedure = clone $signalement->getInformationProcedure();
-        }
-
-        $assuranceContacteeUpdated = false;
-        if ($procedureDemarchesRequest->getInfoProcedureAssuranceContactee()
-        !== $informationProcedure->getInfoProcedureAssuranceContactee()) {
-            $assuranceContacteeUpdated = true;
-        }
-
-        $informationProcedure
-            ->setInfoProcedureBailMoyen($procedureDemarchesRequest->getInfoProcedureBailMoyen())
-            ->setInfoProcedureBailReponse($procedureDemarchesRequest->getInfoProcedureBailReponse())
-            ->setInfoProcedureBailNumero($procedureDemarchesRequest->getInfoProcedureBailNumero())
-            ->setInfoProcedureAssuranceContactee($procedureDemarchesRequest->getInfoProcedureAssuranceContactee())
-            ->setInfoProcedureReponseAssurance($procedureDemarchesRequest->getInfoProcedureReponseAssurance())
-            ->setInfoProcedureDepartApresTravaux($procedureDemarchesRequest->getInfoProcedureDepartApresTravaux());
         $signalement->setInformationProcedure($informationProcedure);
 
         if ($signalement->getServiceSecours()) {

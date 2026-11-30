@@ -5,12 +5,10 @@ namespace App\Security\Voter;
 use App\Entity\Affectation;
 use App\Entity\Enum\AffectationStatus;
 use App\Entity\Enum\Qualification;
-use App\Entity\Enum\QualificationStatus;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Signalement;
 use App\Entity\User;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -38,9 +36,6 @@ class SignalementVoter extends Voter
     public const string SIGN_SUBSCRIBE = 'SIGN_SUBSCRIBE';
     public const string SIGN_SEE_VISITE_GRID = 'SIGN_SEE_VISITE_GRID';
     public const string SIGN_ADD_VISITE = 'SIGN_ADD_VISITE';
-    // TODO à la suppression de FEATURE_ORIENTATION : supprimer SIGN_EDIT_NDE et SIGN_SEE_NDE s'ils ne sont plus utilisés
-    public const string SIGN_EDIT_NDE = 'SIGN_EDIT_NDE';
-    public const string SIGN_SEE_NDE = 'SIGN_SEE_NDE';
     public const string SIGN_CREATE_SUIVI = 'SIGN_CREATE_SUIVI';
     public const string SIGN_AFFECTATION_TOGGLE = 'SIGN_AFFECTATION_TOGGLE';
     public const string SIGN_AFFECTATION_SEE = 'SIGN_AFFECTATION_SEE';
@@ -50,8 +45,6 @@ class SignalementVoter extends Voter
 
     public function __construct(
         private readonly Security $security,
-        #[Autowire(env: 'FEATURE_ORIENTATION')]
-        private readonly bool $featureOrientation,
     ) {
     }
 
@@ -76,8 +69,6 @@ class SignalementVoter extends Voter
                 self::SIGN_REOPEN,
                 self::SIGN_SEE_VISITE_GRID,
                 self::SIGN_ADD_VISITE,
-                self::SIGN_EDIT_NDE,
-                self::SIGN_SEE_NDE,
                 self::SIGN_DELETE_DRAFT,
                 self::SIGN_CREATE_SUIVI,
                 self::SIGN_AFFECTATION_TOGGLE,
@@ -98,14 +89,6 @@ class SignalementVoter extends Voter
             $vote?->addReason('L\'utilisateur n\'est pas authentifié.');
 
             return false;
-        }
-
-        if (in_array($attribute, [self::SIGN_EDIT_NDE, self::SIGN_SEE_NDE])) {
-            if (self::SIGN_EDIT_NDE === $attribute) {
-                return $this->canEditNDE($subject, $user);
-            }
-
-            return $this->canSeeNde($subject, $user);
         }
 
         return match ($attribute) {
@@ -341,37 +324,6 @@ class SignalementVoter extends Voter
         return true;
     }
 
-    private function canEditNDE(Signalement $signalement, User $user): bool
-    {
-        $signalementQualificationNDE = $signalement->getSignalementQualifications()->filter(static function ($qualification) {
-            return Qualification::NON_DECENCE_ENERGETIQUE === $qualification->getQualification();
-        })->first();
-
-        $isSignalementNDEActif = false;
-        if (null !== $signalementQualificationNDE && false !== $signalementQualificationNDE) {
-            $isSignalementNDEActif = QualificationStatus::ARCHIVED != $signalementQualificationNDE->getStatus();
-        }
-
-        return $isSignalementNDEActif && $this->canSeeNde($signalement, $user) && $this->canEditActive($signalement, $user);
-    }
-
-    private function canSeeNde(Signalement $signalement, User $user): bool
-    {
-        if ($this->security->isGranted('ROLE_ADMIN_TERRITORY')) {
-            return true;
-        }
-        foreach ($user->getPartners() as $partner) {
-            if ($signalement->getAddress()->getTerritory() !== $partner->getTerritory()) {
-                continue;
-            }
-            if (\in_array(Qualification::NON_DECENCE_ENERGETIQUE, $partner->getCompetence())) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private function canCreateSuivi(Signalement $signalement, User $user, ?Vote $vote = null): bool
     {
         if (!$user->isSuperAdmin() && !$user->hasPartnerInTerritory($signalement->getAddress()->getTerritory())) {
@@ -443,9 +395,6 @@ class SignalementVoter extends Voter
 
     private function canManageProcedureEngagee(Signalement $signalement, User $user): bool
     {
-        if (!$this->featureOrientation) {
-            return false;
-        }
         if (!in_array($signalement->getStatut(), [SignalementStatus::ACTIVE])) {
             return false;
         }

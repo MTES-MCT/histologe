@@ -89,13 +89,9 @@ class SignalementExportSelectableColumns
      *
      * @return array<mixed>
      */
-    // TODO à la suppression de FEATURE_ORIENTATION : supprimer le paramètre $featureOrientation
-    public static function getColumns(bool $featureOrientation = true): array
+    public static function getColumns(): array
     {
         $columns = self::SELECTABLE_COLS;
-        if (!$featureOrientation) {
-            unset($columns['PROCEDURES_A_ENGAGER']);
-        }
 
         return $columns;
     }

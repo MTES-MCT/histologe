@@ -60,7 +60,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -74,8 +73,6 @@ class SignalementController extends AbstractController
 {
     public function __construct(
         private EmailAlertChecker $emailAlertChecker,
-        #[Autowire(env: 'FEATURE_ORIENTATION')]
-        private readonly bool $featureOrientation,
     ) {
     }
 
@@ -319,7 +316,7 @@ class SignalementController extends AbstractController
             'syncStatuses' => $syncStatuses,
             'adminCancelInjonctionProcedureForm' => $adminCancelInjonctionProcedureForm,
             'procedureEngageeForm' => $procedureEngageeForm,
-            'tabOrientationItems' => $this->featureOrientation ? $tabOrientationService->getTabOrientationItems($signalement) : [],
+            'tabOrientationItems' => $tabOrientationService->getTabOrientationItems($signalement),
         ];
 
         return $this->render('back/signalement/view.html.twig', $twigParams);
