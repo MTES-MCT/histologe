@@ -192,13 +192,11 @@ class InterventionRepository extends ServiceEntityRepository
             ->innerJoin('s.address', 'address')
             ->leftJoin('i.partner', 'p')
             ->addSelect('s', 'p')
-            ->andWhere('i.type IN (:visiteTypes)')
-            ->setParameter('visiteTypes', [InterventionType::VISITE->name, InterventionType::VISITE_CONTROLE->name]) // TODO enlever avec suppression ARRETE
             ->andWhere('i.status != :canceled')
             ->setParameter('canceled', Intervention::STATUS_CANCELED)
             ->andWhere('i.partner IS NOT NULL OR i.externalOperator IS NOT NULL')
             ->andWhere('s.statut IN (:includedStatus)')
-            ->setParameter('includedStatus', [SignalementStatus::ACTIVE]); // TODO : voir avec Mathilde si on élargit ?
+            ->setParameter('includedStatus', [SignalementStatus::ACTIVE, SignalementStatus::CLOSED]);
 
         if ($user->isTerritoryAdmin()) {
             // RT : toutes les visites de son territoire
