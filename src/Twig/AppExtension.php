@@ -23,6 +23,7 @@ use App\Utils\AttributeParser;
 use App\Utils\UrlHelper;
 use App\Validator\EmailFormatValidator;
 use CoopTilleuls\UrlSignerBundle\UrlSigner\UrlSignerInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Twig\Extension\AbstractExtension;
 use Twig\Extension\GlobalsInterface;
 use Twig\TwigFilter;
@@ -262,7 +263,13 @@ class AppExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('file_document_type_label', [FileDocumentTypeLabelResolver::class, 'getLabel']),
             new TwigFunction('get_communes_by_insee', [$this, 'getCommunesByInsee']),
             new TwigFunction('root_domain', [$this, 'extractRootDomain']),
+            new TwigFunction('root_url', [$this, 'generateRootUrl']),
         ];
+    }
+
+    public function generateRootUrl(string $path, ?Request $request = null): string
+    {
+        return UrlHelper::buildRootUrl($path, $request);
     }
 
     public function extractRootDomain(string $host): string
