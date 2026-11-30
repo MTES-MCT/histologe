@@ -1,6 +1,6 @@
 {% if suiviFiles|length > 0 %}
     <div class="fr-mt-2v">
-        <i>{{ suiviFiles|length > 1 ? suiviFiles|length ~ ' Fichiers joints :' : '1 Fichier joint :' }}</i>
+        <i>{{ suiviFiles|length > 1 ? suiviFiles|length ~ ' fichiers joints :' : '1 fichier joint :' }}</i>
         <ul>
             {% for suiviFile in suiviFiles %}
                 <li>
