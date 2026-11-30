@@ -5,6 +5,7 @@ namespace App\Controller\Security;
 use App\Entity\Signalement;
 use App\Entity\User;
 use App\Manager\UserManager;
+use App\Repository\FileRepository;
 use App\Repository\SignalementRepository;
 use App\Security\User\SignalementBailleur;
 use App\Security\Voter\SignalementFoVoter;
@@ -162,14 +163,25 @@ class SecurityController extends AbstractController
     public function showUploadedFile(
         LoggerInterface $logger,
         ImageVariantProvider $imageVariantProvider,
+        FileRepository $fileRepository,
         string $filename,
         ?Signalement $signalement = null,
     ): Response {
+        if (!$signalement) {
+            throw $this->createAccessDeniedException();
+        }
         $request = Request::createFromGlobals();
-        if (
-            !$this->isCsrfTokenValid('suivi_signalement_ext_file_view', $request->query->get('t'))
-            && !$this->isGranted(SignalementVoter::SIGN_VIEW, $signalement)
-        ) {
+        $isFileOfSignalement = null !== $fileRepository->findOneBy(['filename' => $filename, 'signalement' => $signalement]);
+
+        // Usager : liens des anciens suivis, token lié au signalement généré à l'affichage
+        $canViewWithToken = $isFileOfSignalement
+            && $this->isCsrfTokenValid('suivi_signalement_ext_file_view_'.$signalement->getUuid(), $request->query->get('t'));
+
+        // Partenaire : liens des anciens suivis et export PDF (sans entité File, uuid dans le nom)
+        $canViewAsPartner = ($isFileOfSignalement || str_contains($filename, $signalement->getUuid()))
+            && $this->isGranted(SignalementVoter::SIGN_VIEW, $signalement);
+
+        if (!$canViewWithToken && !$canViewAsPartner) {
             throw $this->createAccessDeniedException();
         }
         try {
