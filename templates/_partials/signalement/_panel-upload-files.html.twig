@@ -9,6 +9,7 @@
     data-edit-file-route="{{ path('back_signalement_edit_file',{uuid:signalement.uuid}) }}"
     data-edit-file-token="{{ csrf_token('signalement_edit_file_'~signalement.id) }}"
     data-delete-tmp-file-route="{{ path('back_signalement_delete_tmpfile',{id:'REPLACE'}) }}"
+    data-delete-tmp-file-token="{{ csrf_token('signalement_delete_tmpfile_'~signalement.id) }}"
     data-waiting-suivi-route="{{ path('back_signalement_file_waiting_suivi',{uuid:signalement.uuid}) }}"
     data-accepted-extensions="{{ get_accepted_extensions() }}"
     >

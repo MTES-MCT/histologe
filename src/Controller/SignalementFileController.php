@@ -53,7 +53,10 @@ class SignalementFileController extends AbstractController
 
         /** @var Signalement $signalement */
         $signalement = $signalementRepository->findOneByCodeForPublic($code);
-        if (!$this->isGranted(SignalementFoVoter::SIGN_USAGER_EDIT, $signalement) && false === !$this->isGranted(SignalementFoVoter::SIGN_USAGER_ADD_SUIVI, $signalement)) {
+        if (null === $signalement) {
+            return $this->json(['response' => 'Signalement introuvable'], Response::HTTP_NOT_FOUND);
+        }
+        if (!$this->isGranted(SignalementFoVoter::SIGN_USAGER_EDIT, $signalement) && !$this->isGranted(SignalementFoVoter::SIGN_USAGER_ADD_SUIVI, $signalement)) {
             throw $this->createAccessDeniedException();
         }
         if (!$request->isXmlHttpRequest()) {
@@ -92,7 +95,10 @@ class SignalementFileController extends AbstractController
         }
         /** @var Signalement $signalement */
         $signalement = $signalementRepository->findOneByCodeForPublic($code);
-        if (!$this->isGranted(SignalementFoVoter::SIGN_USAGER_EDIT, $signalement) && false === !$this->isGranted(SignalementFoVoter::SIGN_USAGER_ADD_SUIVI, $signalement)) {
+        if (null === $signalement) {
+            return $this->json(['response' => 'Signalement introuvable'], Response::HTTP_NOT_FOUND);
+        }
+        if (!$this->isGranted(SignalementFoVoter::SIGN_USAGER_EDIT, $signalement) && !$this->isGranted(SignalementFoVoter::SIGN_USAGER_ADD_SUIVI, $signalement)) {
             throw $this->createAccessDeniedException();
         }
         if (!$request->isXmlHttpRequest()) {
@@ -140,12 +146,19 @@ class SignalementFileController extends AbstractController
                 Response::HTTP_BAD_REQUEST
             );
         }
+        /** @var Signalement $signalement */
         $signalement = $signalementRepository->findOneByCodeForPublic($code);
-        if (!$this->isGranted(SignalementFoVoter::SIGN_USAGER_EDIT, $signalement) && false === !$this->isGranted(SignalementFoVoter::SIGN_USAGER_ADD_SUIVI, $signalement)) {
+        if (null === $signalement) {
+            return $this->json(['response' => 'Signalement introuvable'], Response::HTTP_NOT_FOUND);
+        }
+        if (!$this->isGranted(SignalementFoVoter::SIGN_USAGER_EDIT, $signalement) && !$this->isGranted(SignalementFoVoter::SIGN_USAGER_ADD_SUIVI, $signalement)) {
             throw $this->createAccessDeniedException();
         }
 
         $file = $fileRepository->findOneBy(['id' => $request->query->get('file_id'), 'signalement' => $signalement, 'isTemp' => true]);
+        if (!$this->isCsrfTokenValid('signalement_delete_tmpfile_'.$signalement->getId(), (string) $request->request->get('_token'))) {
+            return $this->json(['response' => MessageHelper::ERROR_MESSAGE_CSRF], Response::HTTP_BAD_REQUEST);
+        }
         if (!$file) {
             return $this->json(['success' => false], Response::HTTP_BAD_REQUEST);
         }
@@ -179,6 +192,9 @@ class SignalementFileController extends AbstractController
         }
         /** @var Signalement $signalement */
         $signalement = $signalementRepository->findOneByCodeForPublic($code);
+        if (null === $signalement) {
+            return $this->json(['response' => 'Signalement introuvable'], Response::HTTP_NOT_FOUND);
+        }
         $this->denyAccessUnlessGranted(SignalementFoVoter::SIGN_USAGER_EDIT, $signalement);
         /** @var SignalementUser $signalementUser */
         $signalementUser = $this->getUser();
@@ -225,6 +241,9 @@ class SignalementFileController extends AbstractController
         }
         /** @var Signalement $signalement */
         $signalement = $signalementRepository->findOneByCodeForPublic($code);
+        if (null === $signalement) {
+            return $this->json(['response' => 'Signalement introuvable'], Response::HTTP_NOT_FOUND);
+        }
         $this->denyAccessUnlessGranted(SignalementFoVoter::SIGN_USAGER_VIEW, $signalement);
         /** @var SignalementUser $signalementUser */
         $signalementUser = $this->getUser();

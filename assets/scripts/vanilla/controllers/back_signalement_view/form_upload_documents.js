@@ -19,6 +19,7 @@ function initializeUploadModal(modalSelector) {
   const addFileToken = modal.dataset.addFileToken;
   const waitingSuiviRoute = modal.dataset.waitingSuiviRoute;
   const deleteTmpFileRoute = modal.dataset.deleteTmpFileRoute;
+  const deleteTmpFileToken = modal.dataset.deleteTmpFileToken;
   const editFileRoute = modal.dataset.editFileRoute;
   const editFileToken = modal.dataset.editFileToken;
   const btnValidate = modal.querySelector('#btn-validate-modal-upload-files');
@@ -262,7 +263,10 @@ function initializeUploadModal(modalSelector) {
         button.closest('.fr-grid-row').remove();
         return true;
       }
-      fetch(button.href, { method: 'DELETE' })
+      fetch(button.href, {
+        method: 'DELETE',
+        body: new URLSearchParams({ _token: deleteTmpFileToken }),
+      })
         .then((response) => response.json())
         .then((data) => {
           if (data.success) {
