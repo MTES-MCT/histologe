@@ -21,7 +21,6 @@ use App\Utils\Address\EtageParser;
 use App\Utils\DateHelper;
 use App\Utils\HtmlCleaner;
 use Doctrine\ORM\NonUniqueResultException;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -33,21 +32,15 @@ class DossierMessageSISHFactory extends AbstractDossierMessageFactory
         private readonly ParameterBagInterface $parameterBag,
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly EsaboraTokenProvider $esaboraTokenProvider,
-        #[Autowire(env: 'FEATURE_SCHS_DISPATCH_SISH_ENABLE')]
-        private readonly bool $featureSchsDispatchSishEnable,
     ) {
         parent::__construct($this->uploadHandlerService);
     }
 
     public function supports(Affectation $affectation): bool
     {
-        if ($this->featureSchsDispatchSishEnable) {
-            return $this->isEsaboraPartnerActive($affectation)
-                && in_array($affectation->getPartner()->getType(), DossierMessageSISH::CAN_SYNC_SISH_ESABORA)
-                && $this->isConnectedToSish($affectation);
-        }
-
-        return $this->isEsaboraPartnerActive($affectation) && PartnerType::ARS === $affectation->getPartner()->getType();
+        return $this->isEsaboraPartnerActive($affectation)
+            && in_array($affectation->getPartner()->getType(), DossierMessageSISH::CAN_SYNC_SISH_ESABORA)
+            && $this->isConnectedToSish($affectation);
     }
 
     /**

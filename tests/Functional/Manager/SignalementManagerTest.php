@@ -135,7 +135,6 @@ class SignalementManagerTest extends WebTestCase
             $this->affectationManager,
             static::getContainer()->get(NotificationDeleter::class),
             $this->htmlSanitizerInterface,
-            true,
         );
         $user = $this->entityManager->getRepository(User::class)->findOneBy(['email' => 'admin-01@signal-logement.fr']);
         $client->loginUser($user);

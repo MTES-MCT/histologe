@@ -3,7 +3,6 @@
 namespace App\Command\Cron;
 
 use App\Entity\Enum\InterfacageType;
-use App\Entity\Enum\PartnerType;
 use App\Messenger\InterconnectionBus;
 use App\Messenger\Message\Esabora\DossierMessageSCHS;
 use App\Messenger\Message\Esabora\DossierMessageSISH;
@@ -19,7 +18,6 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Messenger\Exception\ExceptionInterface;
 
@@ -59,8 +57,6 @@ class RetryFailedPushCommand extends AbstractCronCommand
         private readonly InterconnectionBus $interconnectionBus,
         private readonly ParameterBagInterface $parameterBag,
         private readonly NotificationMailerRegistry $notificationMailerRegistry,
-        #[Autowire(env: 'FEATURE_SCHS_DISPATCH_SISH_ENABLE')]
-        private readonly bool $featureSchsDispatchSishEnable,
     ) {
         parent::__construct($this->parameterBag);
     }
@@ -97,10 +93,6 @@ class RetryFailedPushCommand extends AbstractCronCommand
         }
 
         $config = self::MAPPING_SERVICES[$serviceType];
-        if ('sish' === $serviceType && !$this->featureSchsDispatchSishEnable) {
-            $config['partnerTypes'] = [PartnerType::ARS];
-        }
-
         $affectations = $this->affectationRepository->findAffectationsWithFailedJobEvents(
             $config['interfacageType']->value,
             $config['actions'],

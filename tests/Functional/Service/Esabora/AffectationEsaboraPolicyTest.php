@@ -23,7 +23,7 @@ class AffectationEsaboraPolicyTest extends KernelTestCase
     #[DataProvider('providePartnerIds')]
     public function testHasUrlConflict(array $partnerIds, bool $result): void
     {
-        $affectationEsaboraPolicy = new AffectationEsaboraPolicy(true);
+        $affectationEsaboraPolicy = new AffectationEsaboraPolicy();
         $partners = $this->partnerRepository->findByIds(array_values($partnerIds));
         $this->assertSame($result, $affectationEsaboraPolicy->hasUrlConflict($partners));
     }

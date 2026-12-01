@@ -71,7 +71,6 @@ class DossierMessageSISHFactoryTest extends TestCase
             $parameterBagMock,
             $urlGeneratorMock,
             $esaboraTokenProviderMock,
-            true
         );
 
         $signalement->setNumAppartOccupant('à gauche de l\'entrée principale, appart 11');

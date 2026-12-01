@@ -125,6 +125,6 @@ class EsaboraSISHServiceTest extends KernelTestCase
             ->method('getTmpFilepath')
             ->willReturn($this->tempFilepath);
 
-        return new EsaboraSISHService($mockHttpClient, $this->logger, $this->uploadHandlerService, $this->esaboraTokenProvider, true);
+        return new EsaboraSISHService($mockHttpClient, $this->logger, $this->uploadHandlerService, $this->esaboraTokenProvider);
     }
 }
