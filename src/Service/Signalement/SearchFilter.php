@@ -115,6 +115,11 @@ class SearchFilter
                     OR (address.housenumber LIKE :housenumber AND address.street LIKE :street)
                     OR LOWER(address.city) LIKE :searchterms
                     OR LOWER(s.nomProprio) LIKE :searchterms
+                    OR LOWER(s.denominationProprio) LIKE :searchterms
+                    OR LOWER(s.nomAgence) LIKE :searchterms
+                    OR LOWER(s.denominationAgence) LIKE :searchterms
+                    OR LOWER(s.nomSyndic) LIKE :searchterms
+                    OR LOWER(s.denominationSyndic) LIKE :searchterms
                     OR LOWER(s.nomDeclarant) LIKE :searchterms');
                     $qb->setParameter('housenumber', mb_trim($houseNumber).'%');
                     $qb->setParameter('street', '%'.mb_trim($street).'%');
@@ -126,6 +131,11 @@ class SearchFilter
                     OR address.street LIKE :street
                     OR LOWER(address.city) LIKE :searchterms
                     OR LOWER(s.nomProprio) LIKE :searchterms
+                    OR LOWER(s.denominationProprio) LIKE :searchterms
+                    OR LOWER(s.nomAgence) LIKE :searchterms
+                    OR LOWER(s.denominationAgence) LIKE :searchterms
+                    OR LOWER(s.nomSyndic) LIKE :searchterms
+                    OR LOWER(s.denominationSyndic) LIKE :searchterms
                     OR LOWER(s.nomDeclarant) LIKE :searchterms');
                     $qb->setParameter('street', '%'.mb_trim($street).'%');
                 }
