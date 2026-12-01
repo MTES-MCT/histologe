@@ -243,7 +243,7 @@
           "placeholder": "Taper le nom de l'organisme ici",
           "description": "Format attendu : Tapez le nom du bailleur et sélectionnez-le dans la liste.",
           "validate": {
-            "message": "Veuillez renseigner le nom de famille ou le nom de l'organisme.",
+            "message": "Veuillez saisir et sélectionner le nom de l'organisme.",
             "maxLength": 255
           },
           "conditional": {
@@ -261,6 +261,9 @@
           "validate": {
             "required": false,
             "maxLength": 255
+          },
+          "conditional": {
+            "show": "formStore.data.signalement_concerne_logement_social_autre_tiers === 'non'"
           },
           "accessibility": {
             "name": "firstName",

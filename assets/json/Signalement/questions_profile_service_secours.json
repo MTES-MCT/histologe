@@ -267,6 +267,9 @@
             "required": false,
             "maxLength": 255
           },
+          "conditional": {
+            "show": "formStore.data.signalement_concerne_logement_social_service_secours === 'non' || formStore.data.signalement_concerne_logement_social_service_secours === 'nsp'"
+          },
           "accessibility": {
             "name": "firstName",
             "autocomplete": "given-name"
