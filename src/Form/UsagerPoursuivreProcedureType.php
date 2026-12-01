@@ -16,10 +16,13 @@ class UsagerPoursuivreProcedureType extends AbstractType
     {
         $builder
             ->add('details', TextareaType::class, [
-                'label' => 'Souhaitez-vous apporter des précisons à votre demande ?',
+                'label' => 'Dites-nous en plus sur la situation et son évolution',
                 'help' => 'Dix (10) caractères minimum',
                 'required' => false,
                 'constraints' => [
+                    new Assert\NotBlank(
+                        message: 'Veuillez préciser votre demande.',
+                    ),
                     new Assert\Length(
                         min: 10,
                         minMessage: 'Le message doit contenir au moins {{ limit }} caractères.',
