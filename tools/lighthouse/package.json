@@ -8,7 +8,7 @@
     "lighthouse:auth": "lhci autorun --config=lighthouserc.auth.json"
   },
   "devDependencies": {
-    "@lhci/cli": "0.15.1",
+    "@lhci/cli": "0.16.1",
     "lighthouse": "13.5.0"
   },
   "overrides": {
