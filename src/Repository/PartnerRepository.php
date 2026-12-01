@@ -36,7 +36,7 @@ class PartnerRepository extends ServiceEntityRepository
 
     public function getPartnersQueryBuilder(?Territory $territory): QueryBuilder
     {
-        $queryBuilder = $this->createQueryBuilder('p')->where('p.isArchive != 1');
+        $queryBuilder = $this->createQueryBuilder('p')->where('p.isArchive != true');
 
         if ($territory) {
             $queryBuilder->andWhere('p.territory = :territory')->setParameter('territory', $territory);
@@ -74,7 +74,7 @@ class PartnerRepository extends ServiceEntityRepository
 
         $queryBuilder->addSelect(
             '(CASE
-                WHEN (p.email IS NOT NULL AND p.email != \'\' AND p.emailNotifiable = 1) THEN 1
+                WHEN (p.email IS NOT NULL AND p.email != \'\' AND p.emailNotifiable = true) THEN 1
                 WHEN EXISTS (
                     SELECT 1
                     FROM '.UserPartner::class.' up2
@@ -82,7 +82,7 @@ class PartnerRepository extends ServiceEntityRepository
                     WHERE up2.partner = p
                     AND u2.email IS NOT NULL
                     AND u2.statut LIKE \''.UserStatus::ACTIVE->value.'\'
-                    AND u2.isMailingActive = 1
+                    AND u2.isMailingActive = true
                 ) THEN 1
                 ELSE 0
             END) AS isNotifiable'
@@ -96,7 +96,7 @@ class PartnerRepository extends ServiceEntityRepository
         if ($searchPartner->getIsNotNotifiable()) {
             $queryBuilder->andWhere(
                 '(CASE
-                    WHEN (p.email IS NOT NULL AND p.email != \'\' AND p.emailNotifiable = 1) THEN 1
+                    WHEN (p.email IS NOT NULL AND p.email != \'\' AND p.emailNotifiable = true) THEN 1
                     WHEN EXISTS (
                         SELECT 1
                         FROM '.UserPartner::class.' upNotif
@@ -104,7 +104,7 @@ class PartnerRepository extends ServiceEntityRepository
                         WHERE upNotif.partner = p
                         AND uNotif.email IS NOT NULL
                         AND uNotif.statut LIKE \''.UserStatus::ACTIVE->value.'\'
-                        AND uNotif.isMailingActive = 1
+                        AND uNotif.isMailingActive = true
                     ) THEN 1
                     ELSE 0
                 END) = 0'
@@ -112,9 +112,9 @@ class PartnerRepository extends ServiceEntityRepository
         }
 
         if ($searchPartner->getIsOnlyInterconnected()) {
-            $queryBuilder->andWhere('p.isEsaboraActive = 1 or p.isIdossActive = 1');
+            $queryBuilder->andWhere('p.isEsaboraActive = true or p.isIdossActive = true');
         } elseif (false === $searchPartner->getIsOnlyInterconnected()) {
-            $queryBuilder->andWhere('p.isEsaboraActive = 0  and p.isIdossActive = 0');
+            $queryBuilder->andWhere('p.isEsaboraActive = false  and p.isIdossActive = false');
         }
 
         if (!empty($searchPartner->getPartnerType())) {
@@ -152,7 +152,7 @@ class PartnerRepository extends ServiceEntityRepository
     public function findAllList(?Territory $territory = null, ?User $user = null): array
     {
         $qb = $this->createQueryBuilder('p')
-            ->where('p.isArchive != 1')
+            ->where('p.isArchive != true')
             ->orderBy('p.nom', \SortDirection::Ascending);
         if ($user && !$user->isSuperAdmin()) {
             $qb->andWhere('p.territory IN (:territories)')->setParameter('territories', $user->getPartnersTerritories());
@@ -172,7 +172,7 @@ class PartnerRepository extends ServiceEntityRepository
     public function findAllWithoutTerritory(): array
     {
         $qb = $this->createQueryBuilder('p')
-            ->where('p.isArchive != 1')
+            ->where('p.isArchive != true')
             ->andWhere('p.territory IS NULL');
 
         return $qb->indexBy('p', 'p.id')
@@ -194,7 +194,7 @@ class PartnerRepository extends ServiceEntityRepository
         }
 
         $queryBuilder
-            ->where('p.isArchive = 1'.$builtOrCondition);
+            ->where('p.isArchive = true'.$builtOrCondition);
 
         if (!empty($territory)) {
             $queryBuilder

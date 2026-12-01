@@ -506,13 +506,14 @@ class DossiersQuery
             CONCAT_WS(', ', CONCAT_WS(' ', address.housenumber, address.street), CONCAT_WS(' ', address.postCode, address.city)) AS fullAddress,
             MAX(su.createdAt) AS demandeFermetureUsagerAt,
             DATEDIFF(CURRENT_DATE(), MAX(su.createdAt)) AS demandeFermetureUsagerDaysAgo,
-            CASE WHEN s.isNotOccupant = 1 THEN 'TIERS DÉCLARANT' ELSE 'OCCUPANT' END AS demandeFermetureUsagerProfileDeclarant
+            CASE WHEN s.isNotOccupant = true THEN 'TIERS DÉCLARANT' ELSE 'OCCUPANT' END AS demandeFermetureUsagerProfileDeclarant
         ")
             ->innerJoin('s.suivis', 'su', 'WITH', 'su.category = :suivi_category_abandon_procedure')
-            ->andWhere('s.isUsagerAbandonProcedure = 1')
+            ->andWhere('s.isUsagerAbandonProcedure = :isUsagerAbandonProcedure')
             ->groupBy('s.uuid, s.nomOccupant, s.prenomOccupant, s.reference, address.housenumber, address.street, address.postCode, address.city, s.isNotOccupant')
             ->orderBy('MAX(su.createdAt)', 'DESC')
-            ->setParameter('suivi_category_abandon_procedure', SuiviCategory::DEMANDE_ABANDON_PROCEDURE);
+            ->setParameter('suivi_category_abandon_procedure', SuiviCategory::DEMANDE_ABANDON_PROCEDURE)
+            ->setParameter('isUsagerAbandonProcedure', true);
 
         if (null !== $tabQueryParameters
             && 'demandeFermetureUsagerAt' === $tabQueryParameters->sortBy
@@ -560,8 +561,9 @@ class DossiersQuery
         $qb
             ->select('COUNT(DISTINCT s.uuid)')
             ->innerJoin('s.suivis', 'su', 'WITH', 'su.category = :suivi_category_abandon_procedure')
-            ->andWhere('s.isUsagerAbandonProcedure = 1')
-            ->setParameter('suivi_category_abandon_procedure', SuiviCategory::DEMANDE_ABANDON_PROCEDURE);
+            ->andWhere('s.isUsagerAbandonProcedure = :isUsagerAbandonProcedure')
+            ->setParameter('suivi_category_abandon_procedure', SuiviCategory::DEMANDE_ABANDON_PROCEDURE)
+            ->setParameter('isUsagerAbandonProcedure', true);
 
         return (int) $qb->getQuery()->getSingleScalarResult();
     }

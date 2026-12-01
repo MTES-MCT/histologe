@@ -31,7 +31,7 @@ class TagRepository extends ServiceEntityRepository
         ?User $user = null,
     ): mixed {
         $qb = $this->createQueryBuilder('t');
-        $qb->andWhere('t.isArchive != 1')
+        $qb->andWhere('t.isArchive != true')
             ->orderBy('t.label', \SortDirection::Ascending)
             ->indexBy('t', 't.id');
         if ($user && !$user->isSuperAdmin()) {
@@ -55,7 +55,7 @@ class TagRepository extends ServiceEntityRepository
         $qb->select('t', 's')
             ->leftJoin('t.signalements', 's', 'WITH', 's.statut NOT IN (:signalement_status_list)')
             ->setParameter('signalement_status_list', SignalementStatus::excludedStatuses())
-            ->andWhere('t.isArchive != 1');
+            ->andWhere('t.isArchive != true');
 
         if (!empty($searchTag->getOrderType())) {
             [$orderField, $orderDirection] = explode('-', $searchTag->getOrderType());

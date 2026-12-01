@@ -32,7 +32,7 @@ class TerritoryRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('t');
 
         if ($onlyActive) {
-            $qb->where('t.isActive = 1');
+            $qb->where('t.isActive = true');
         }
 
         $qb->orderBy('t.zip', \SortDirection::Ascending);

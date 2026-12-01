@@ -29,7 +29,7 @@ class CriticiteRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('c')
             ->where('c.label LIKE :label')
             ->setParameter('label', "%{$label}%")
-            ->andWhere('c.isArchive = 0')
+            ->andWhere('c.isArchive = false')
             ->getQuery()
             ->getResult();
     }

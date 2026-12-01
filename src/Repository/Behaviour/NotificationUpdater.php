@@ -20,7 +20,7 @@ class NotificationUpdater
     {
         $qb = $this->entityManager->createQueryBuilder();
         $qb->update(Notification::class, 'n')
-            ->set('n.isSeen', 1)
+            ->set('n.isSeen', true)
             ->where('n.user = :user')
             ->setParameter('user', $user)
             ->andWhere('n.type IN (:nouveau_suivi, :nouvelle_mention, :cloture_signalement, :nouvel_abonnement, :demande_abandon_procedure)')

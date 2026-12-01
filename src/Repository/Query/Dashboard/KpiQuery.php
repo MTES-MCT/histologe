@@ -135,7 +135,7 @@ class KpiQuery
         // Filtre sur les partenaires non notifiables
         $queryBuilder->andWhere(
             '(CASE
-                WHEN (p.email IS NOT NULL AND p.email != \'\' AND p.emailNotifiable = 1) THEN 1
+                WHEN (p.email IS NOT NULL AND p.email != \'\' AND p.emailNotifiable = true) THEN 1
                 WHEN EXISTS (
                     SELECT 1
                     FROM '.UserPartner::class.' up2
@@ -143,7 +143,7 @@ class KpiQuery
                     WHERE up2.partner = p
                     AND u2.email IS NOT NULL
                     AND u2.statut LIKE \''.UserStatus::ACTIVE->value.'\'
-                    AND u2.isMailingActive = 1
+                    AND u2.isMailingActive = true
                 ) THEN 1
                 ELSE 0
             END) = 0'
@@ -175,8 +175,8 @@ class KpiQuery
             ->from(Partner::class, 'p')
             ->select('COUNT(p.id)');
 
-        $queryBuilder->andWhere('p.isArchive = 0');
-        $queryBuilder->andWhere('p.isEsaboraActive = 1 or p.isIdossActive = 1');
+        $queryBuilder->andWhere('p.isArchive = false');
+        $queryBuilder->andWhere('p.isEsaboraActive = true or p.isIdossActive = true');
 
         if (!empty($territories)) {
             $queryBuilder

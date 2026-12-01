@@ -28,7 +28,7 @@ class CritereRepository extends ServiceEntityRepository
     public function findAllList(): array
     {
         return $this->createQueryBuilder('c')
-            ->where('c.isArchive != 1')
+            ->where('c.isArchive != true')
             ->indexBy('c', 'c.id')
             ->getQuery()
             ->getResult();
@@ -42,7 +42,7 @@ class CritereRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('c')
             ->where('c.label LIKE :label')
             ->setParameter('label', "%{$label}%")
-            ->andWhere('c.isArchive = 0')
+            ->andWhere('c.isArchive = false')
             ->getQuery()
             ->getOneOrNullResult();
     }

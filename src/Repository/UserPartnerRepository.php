@@ -50,7 +50,7 @@ class UserPartnerRepository extends ServiceEntityRepository
             ->leftJoin('up.user', 'u')
             ->leftJoin('up.partner', 'p')
             ->leftJoin('p.territory', 't')
-            ->where('p.isArchive != 1')
+            ->where('p.isArchive != true')
             ->andWhere('u.statut = :statut')
             ->setParameter('statut', UserStatus::ACTIVE)
             ->addOrderBy('t.zip', 'ASC')

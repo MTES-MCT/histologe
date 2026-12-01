@@ -26,7 +26,7 @@ class MotifClotureStatisticsQuery
             ->where('s.statut = :statut')
             ->setParameter('statut', SignalementStatus::CLOSED)
             ->andWhere('s.closedAt IS NOT NULL')
-            ->andWhere('s.isImported IS NULL OR s.isImported = 0')
+            ->andWhere('s.isImported IS NULL OR s.isImported = false')
             // Soit motif v1 (donc pas de travaux mise en conformité, car il n'y avait pas la question à ce moment-là)
             // Soit motif v2 (donc il faut que travaux mise en conformité soit OUI ou EN_COURS, et que travaux mise en conformité usager soit différent de NON)
             ->andWhere('
@@ -69,7 +69,7 @@ class MotifClotureStatisticsQuery
             ->setParameter('statut', SignalementStatus::CLOSED);
 
         if ($removeImported) {
-            $qb->andWhere('s.isImported IS NULL OR s.isImported = 0');
+            $qb->andWhere('s.isImported IS NULL OR s.isImported = false');
         }
 
         if ($territory) {
