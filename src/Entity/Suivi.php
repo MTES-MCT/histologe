@@ -196,7 +196,7 @@ class Suivi implements EntityHistoryInterface
         if ($this->isCreatedByOccupant()) {
             return $this->getSignalement()->getMailOccupant();
         } elseif ($this->isCreatedByDeclarant()) {
-            return $this->getSignalement()->getMailOccupant();
+            return $this->getSignalement()->getMailDeclarant();
         }
 
         return $this->getCreatedBy()?->getEmail();
