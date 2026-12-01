@@ -58,7 +58,7 @@ class AffectationRepository extends ServiceEntityRepository
             ->innerJoin('a.signalement', 's')
             ->innerJoin('s.address', 'address')
             ->where('p.esaboraUrl IS NOT NULL')
-            ->andWhere('p.isEsaboraActive = 1')
+            ->andWhere('p.isEsaboraActive = true')
             ->andWhere(
                 $qb->expr()->orX(
                     $qb->expr()->andX(
@@ -159,7 +159,7 @@ class AffectationRepository extends ServiceEntityRepository
         $qb->select('a')
             ->innerJoin('a.partner', 'p')
             ->innerJoin('a.signalement', 's')
-            ->where('p.isIdossActive = 1')
+            ->where('p.isIdossActive = true')
             ->andWhere('p.idossUrl IS NOT NULL')
             ->andWhere('s.statut NOT IN (:signalement_status_list)')
             ->setParameter('signalement_status_list', SignalementStatus::excludedStatuses())

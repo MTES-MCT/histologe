@@ -21,7 +21,7 @@ class NotificationDeleter
     {
         $qb = $this->entityManager->createQueryBuilder();
         $qb->update(Notification::class, 'n')
-            ->set('n.deleted', 1)
+            ->set('n.deleted', true)
             ->where('n.user = :user')
             ->setParameter('user', $user)
             ->andWhere('n.deleted = :deleted')

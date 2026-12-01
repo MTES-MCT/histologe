@@ -31,7 +31,7 @@ class CountStatisticsQuery
             ->innerJoin('s.address', 'address')
             ->andWhere('s.statut NOT IN (:statutList)')
             ->setParameter('statutList', SignalementStatus::excludedStatuses())
-            ->andWhere('s.isImported = 1');
+            ->andWhere('s.isImported = true');
 
         if (null !== $territory) {
             $qb->andWhere('address.territory = :territory')->setParameter('territory', $territory);
@@ -61,7 +61,7 @@ class CountStatisticsQuery
             ->setParameter('notStatus', $notStatus);
 
         if ($removeImported) {
-            $qb->andWhere('s.isImported IS NULL OR s.isImported = 0');
+            $qb->andWhere('s.isImported IS NULL OR s.isImported = false');
         }
 
         return (int) $qb->getQuery()->getSingleScalarResult();
@@ -80,7 +80,7 @@ class CountStatisticsQuery
             ->setParameter('status', $status);
 
         if ($removeImported) {
-            $qb->andWhere('s.isImported IS NULL OR s.isImported = 0');
+            $qb->andWhere('s.isImported IS NULL OR s.isImported = false');
         }
 
         return (int) $qb->getQuery()->getSingleScalarResult();
@@ -110,7 +110,7 @@ class CountStatisticsQuery
             ->setParameter('statutList', SignalementStatus::excludedStatuses());
 
         if ($removeImported) {
-            $qb->andWhere('s.isImported IS NULL OR s.isImported = 0');
+            $qb->andWhere('s.isImported IS NULL OR s.isImported = false');
         }
 
         $qb->groupBy('t.id');
@@ -139,7 +139,7 @@ class CountStatisticsQuery
             ->setParameter('batimentString', 'BATIMENT')
             ->setParameter('logementString', 'LOGEMENT');
 
-        $qb->andWhere('s.isImported IS NULL OR s.isImported = 0');
+        $qb->andWhere('s.isImported IS NULL OR s.isImported = false');
 
         if ($territory) {
             $qb->andWhere('address.territory = :territory')->setParameter('territory', $territory);

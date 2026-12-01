@@ -46,7 +46,7 @@ class AskFeedbackUsagerQuery
         JOIN (
             SELECT signalement_id, MAX(created_at) AS last_public
             FROM suivi
-            WHERE suivi.is_visible_for_usager = 1
+            WHERE suivi.is_visible_for_usager = true
             GROUP BY signalement_id
         ) pub ON pub.signalement_id = s.id
         LEFT JOIN (
@@ -59,9 +59,9 @@ class AskFeedbackUsagerQuery
         AND (af.last_af IS NULL OR af.last_af < pub.last_public)
         AND NOT EXISTS '.$this->getHasReachedLoopThresholdSql().'
         AND s.statut = :status_active
-        AND s.is_imported != 1
-        AND (s.is_logement_vacant IS NULL OR s.is_logement_vacant = 0)
-        AND (s.is_usager_abandon_procedure != 1 OR s.is_usager_abandon_procedure IS NULL)
+        AND s.is_imported != true
+        AND (s.is_logement_vacant IS NULL OR s.is_logement_vacant = false)
+        AND (s.is_usager_abandon_procedure != true OR s.is_usager_abandon_procedure IS NULL)
         LIMIT '.$this->limitDailyRelancesByRequest;
 
         return $connection->executeQuery($sql, $parameters)->fetchFirstColumn();
@@ -96,7 +96,7 @@ class AskFeedbackUsagerQuery
                     -- dernier suivi public
                     SELECT signalement_id, MAX(created_at) AS last_public
                     FROM suivi
-                    WHERE suivi.is_visible_for_usager = 1
+                    WHERE suivi.is_visible_for_usager = true
                     GROUP BY signalement_id
                 ) pub ON pub.signalement_id = s.id
                 JOIN (
@@ -106,7 +106,7 @@ class AskFeedbackUsagerQuery
                     JOIN (
                         SELECT signalement_id, MAX(created_at) AS last_public
                         FROM suivi
-                        WHERE suivi.is_visible_for_usager = 1
+                        WHERE suivi.is_visible_for_usager = true
                         GROUP BY signalement_id
                     ) pub2 ON pub2.signalement_id = su.signalement_id
                     WHERE su.category = :category_ask_feedback
@@ -115,10 +115,10 @@ class AskFeedbackUsagerQuery
                     HAVING nb_af = 1 AND last_af < DATE_SUB(NOW(), INTERVAL :day_period DAY)
                 ) af ON af.signalement_id = s.id
                 WHERE s.statut = :status_active
-                AND s.is_imported != 1
+                AND s.is_imported != true
                 AND NOT EXISTS '.$this->getHasReachedLoopThresholdSql().'
-                AND (s.is_logement_vacant IS NULL OR s.is_logement_vacant = 0)
-                AND (s.is_usager_abandon_procedure != 1 OR s.is_usager_abandon_procedure IS NULL)
+                AND (s.is_logement_vacant IS NULL OR s.is_logement_vacant = false)
+                AND (s.is_usager_abandon_procedure != true OR s.is_usager_abandon_procedure IS NULL)
                 LIMIT '.$this->limitDailyRelancesByRequest;
 
         return $connection->executeQuery($sql, $parameters)->fetchFirstColumn();
@@ -159,7 +159,7 @@ class AskFeedbackUsagerQuery
                     INNER JOIN signalement s2 ON s2.id = su.signalement_id
                     WHERE su.category = :category_ask_feedback
                     AND su.created_at > COALESCE(
-                        (SELECT MAX(created_at) FROM suivi WHERE signalement_id = su.signalement_id AND suivi.is_visible_for_usager = 1),
+                        (SELECT MAX(created_at) FROM suivi WHERE signalement_id = su.signalement_id AND suivi.is_visible_for_usager = true),
                         s2.created_at
                     )
                     GROUP BY su.signalement_id
@@ -177,9 +177,9 @@ class AskFeedbackUsagerQuery
                 WHERE su2.signalement_id IS NULL
                 AND NOT EXISTS '.$this->getHasReachedLoopThresholdSql().'
                 AND s.statut = :status_active
-                AND s.is_imported != 1 
-                AND (s.is_logement_vacant IS NULL OR s.is_logement_vacant = 0)
-                AND (s.is_usager_abandon_procedure != 1 OR s.is_usager_abandon_procedure IS NULL)
+                AND s.is_imported != true
+                AND (s.is_logement_vacant IS NULL OR s.is_logement_vacant = false)
+                AND (s.is_usager_abandon_procedure != true OR s.is_usager_abandon_procedure IS NULL)
                 AND su.max_date_suivi < DATE_SUB(NOW(), INTERVAL '.$dayPeriod.' DAY) ';
 
         $sql .= ' LIMIT '.$this->limitDailyRelancesByRequest;
@@ -214,15 +214,15 @@ class AskFeedbackUsagerQuery
                 INNER JOIN (
                     SELECT signalement_id, MAX(created_at) AS max_date_suivi
                     FROM suivi
-                    WHERE is_visible_for_usager = 1 OR category = :category_ask_feedback
+                    WHERE is_visible_for_usager = true OR category = :category_ask_feedback
                     GROUP BY signalement_id
                 ) su ON su.signalement_id = s.id
                 WHERE su.max_date_suivi < DATE_SUB(NOW(), INTERVAL '.$loopDelay.' DAY)
                 AND EXISTS '.$this->getHasReachedLoopThresholdSql().'
                 AND s.statut = :status_active
-                AND s.is_imported != 1
-                AND (s.is_logement_vacant IS NULL OR s.is_logement_vacant = 0)
-                AND (s.is_usager_abandon_procedure != 1 OR s.is_usager_abandon_procedure IS NULL)';
+                AND s.is_imported != true
+                AND (s.is_logement_vacant IS NULL OR s.is_logement_vacant = false)
+                AND (s.is_usager_abandon_procedure != true OR s.is_usager_abandon_procedure IS NULL)';
 
         $sql .= ' LIMIT '.$this->limitDailyRelancesByRequest;
 
@@ -243,11 +243,11 @@ class AskFeedbackUsagerQuery
             FROM (
                 SELECT
                     category,
-                    SUM(CASE WHEN is_visible_for_usager = 1 THEN 1 ELSE 0 END)
+                    SUM(CASE WHEN is_visible_for_usager = true THEN 1 ELSE 0 END)
                         OVER (ORDER BY created_at) AS cycle_number
                 FROM suivi
                 WHERE signalement_id = s.id
-                AND (is_visible_for_usager = 1 OR category = :category_ask_feedback)
+                AND (is_visible_for_usager = true OR category = :category_ask_feedback)
             ) cycles
             WHERE category = :category_ask_feedback
             GROUP BY cycle_number

@@ -260,7 +260,7 @@ class DossiersSuivisUsagerQuery
                   SELECT 1
                   FROM '.Suivi::class.' s_pub_before
                   WHERE s_pub_before.signalement = signalement
-                    AND s_pub_before.isVisibleForUsager = 1
+                    AND s_pub_before.isVisibleForUsager = true
                     AND s_pub_before.createdAt > s_ask.createdAt
                     AND s_pub_before.createdAt < s.createdAt
               )

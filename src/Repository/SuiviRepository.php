@@ -96,12 +96,12 @@ class SuiviRepository extends ServiceEntityRepository
     {
         $qb = $this->createQueryBuilder('s');
         $qb->where('s.signalement = :signalement')
-            ->andWhere('s.isVisibleForUsager = 1')
+            ->andWhere('s.isVisibleForUsager = true')
             ->andWhere('s.deletedBy IS NULL')
             ->setParameter('signalement', $signalement)
             ->andWhere('s.category NOT IN (:excludedCategories)')// ignore suivi usager
             ->setParameter('excludedCategories', [SuiviCategory::MESSAGE_USAGER, SuiviCategory::MESSAGE_USAGER_TRAVAUX_MISE_EN_CONFORMITE, SuiviCategory::MESSAGE_USAGER_POST_CLOTURE, SuiviCategory::SIGNALEMENT_EDITED_FO])
-            ->andWhere('s.waitingNotification = 0')
+            ->andWhere('s.waitingNotification = false')
         ;
 
         $qb->orderBy('s.createdAt', \SortDirection::Descending)->setMaxResults(1);
@@ -118,7 +118,7 @@ class SuiviRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('s');
         $qb->where('s.createdAt < :limit')
             ->setParameter('limit', $limit)
-            ->andWhere('s.waitingNotification = 1');
+            ->andWhere('s.waitingNotification = true');
 
         return $qb->getQuery()->getResult();
     }

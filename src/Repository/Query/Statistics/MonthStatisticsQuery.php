@@ -30,7 +30,7 @@ class MonthStatisticsQuery
             ->setParameter('statutList', SignalementStatus::excludedStatuses());
 
         if ($removeImported) {
-            $qb->andWhere('s.isImported IS NULL OR s.isImported = 0');
+            $qb->andWhere('s.isImported IS NULL OR s.isImported = false');
         }
         if ($territory && ZipcodeProvider::RHONE_CODE_DEPARTMENT_69 === $territory->getZip()) {
             $qb->innerJoin('address.territory', 't')

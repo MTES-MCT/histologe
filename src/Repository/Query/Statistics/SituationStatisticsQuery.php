@@ -32,7 +32,7 @@ class SituationStatisticsQuery
             ->setParameter('statutList', SignalementStatus::excludedStatuses());
 
         if ($removeImported) {
-            $qb->andWhere('s.isImported IS NULL OR s.isImported = 0');
+            $qb->andWhere('s.isImported IS NULL OR s.isImported = false');
         }
 
         $qb->andWhere('sit.isActive = :isActive')->setParameter('isActive', true);

@@ -58,7 +58,7 @@ class DossiersAvecRelanceSansReponseQuery
                     MAX(s.created_at) AS shared_usager_at,
                     MAX(s.type) AS type
                 FROM suivi s
-                WHERE s.is_visible_for_usager = 1
+                WHERE s.is_visible_for_usager = true
                   AND EXISTS (
                     SELECT 1 FROM signalement si3
                     INNER JOIN address address3 ON address3.id = si3.address_id

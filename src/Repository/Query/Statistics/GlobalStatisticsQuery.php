@@ -36,7 +36,7 @@ class GlobalStatisticsQuery
         $qb->andWhere('s.statut NOT IN (:excludedStatuses)')
             ->setParameter('excludedStatuses', SignalementStatus::excludedStatuses());
 
-        $qb->andWhere('s.isImported IS NULL OR s.isImported = 0');
+        $qb->andWhere('s.isImported IS NULL OR s.isImported = false');
 
         if ($territory) {
             $qb->andWhere('address.territory = :territory')->setParameter('territory', $territory);
@@ -60,7 +60,7 @@ class GlobalStatisticsQuery
         $qb = $this->entityManager->createQueryBuilder()
             ->from(Territory::class, 't');
         $qb->select('COUNT(t.id)')
-            ->where('t.isActive = 1');
+            ->where('t.isActive = true');
 
         return (int) $qb->getQuery()->getSingleScalarResult();
     }
@@ -98,7 +98,7 @@ class GlobalStatisticsQuery
         }
 
         if ($removeImported) {
-            $qb->andWhere('s.isImported IS NULL OR s.isImported = 0');
+            $qb->andWhere('s.isImported IS NULL OR s.isImported = false');
         }
 
         if (\count($territories)) {
@@ -142,7 +142,7 @@ class GlobalStatisticsQuery
             ->select('AVG(s.score)')
             ->innerJoin('s.address', 'address');
 
-        $qb->andWhere('s.isImported IS NULL OR s.isImported = 0');
+        $qb->andWhere('s.isImported IS NULL OR s.isImported = false');
         $qb->andWhere('s.statut NOT IN (:excludedStatuses)')->setParameter('excludedStatuses', SignalementStatus::excludedStatuses());
 
         if ($territory) {
@@ -202,7 +202,7 @@ class GlobalStatisticsQuery
 
         $qb->andWhere('s.'.$field.' IS NOT NULL');
         $qb->andWhere('s.statut NOT IN (:excludedStatuses)')->setParameter('excludedStatuses', SignalementStatus::excludedStatuses());
-        $qb->andWhere('s.isImported IS NULL OR s.isImported = 0');
+        $qb->andWhere('s.isImported IS NULL OR s.isImported = false');
 
         if ($territory) {
             $qb->andWhere('address.territory = :territory')->setParameter('territory', $territory);

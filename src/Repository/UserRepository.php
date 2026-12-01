@@ -414,11 +414,11 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             $qb->andWhere('JSON_CONTAINS(u.roles, :role) = 1 ')->setParameter('role', '"'.$searchUser->getRole().'"');
         }
         if ('Oui' == $searchUser->getPermissionAffectation()) {
-            $qb->andWhere('u.hasPermissionAffectation = 1 OR JSON_CONTAINS(u.roles, :roleAdmin) = 1 OR JSON_CONTAINS(u.roles, :roleAdminTerritory) = 1')
+            $qb->andWhere('u.hasPermissionAffectation = true OR JSON_CONTAINS(u.roles, :roleAdmin) = 1 OR JSON_CONTAINS(u.roles, :roleAdminTerritory) = 1')
                 ->setParameter('roleAdmin', '"ROLE_ADMIN"')
                 ->setParameter('roleAdminTerritory', '"ROLE_ADMIN_TERRITORY"');
         } elseif ('Non' == $searchUser->getPermissionAffectation()) {
-            $qb->andWhere('u.hasPermissionAffectation = 0 AND JSON_CONTAINS(u.roles, :roleAdmin) = 0 AND JSON_CONTAINS(u.roles, :roleAdminTerritory) = 0')
+            $qb->andWhere('u.hasPermissionAffectation = false AND JSON_CONTAINS(u.roles, :roleAdmin) = 0 AND JSON_CONTAINS(u.roles, :roleAdminTerritory) = 0')
                 ->setParameter('roleAdmin', '"ROLE_ADMIN"')
                 ->setParameter('roleAdminTerritory', '"ROLE_ADMIN_TERRITORY"');
         }
@@ -524,7 +524,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     {
         $queryBuilder = $this->createQueryBuilder('u')
             ->innerJoin('u.notifications', 'n')
-            ->where('n.waitMailingSummary = 1')
+            ->where('n.waitMailingSummary = true')
             ->andWhere('u.statut = :active')
             ->setParameter('active', UserStatus::ACTIVE);
 
@@ -588,7 +588,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $qb->where($whereClause)
             ->andWhere('u.statut = :active')
             ->setParameter('active', UserStatus::ACTIVE)
-            ->andWhere('u.isMailingClubEvent = 1');
+            ->andWhere('u.isMailingClubEvent = true');
 
         return $qb->getQuery()->getResult();
     }

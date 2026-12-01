@@ -90,7 +90,7 @@ class PartnerLocalizationQuery
                 LEFT JOIN zone ez ON pez.zone_id = ez.id
                 LEFT JOIN partner_epci pe ON p.id = pe.partner_id
                 LEFT JOIN commune c ON c.epci_id = pe.epci_id
-                WHERE p.is_archive = 0
+                WHERE p.is_archive = false
                 AND p.territory_id = :territory
                 AND (
                     (

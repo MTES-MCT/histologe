@@ -102,7 +102,7 @@ class JobEventQuery
         }
 
         if ($searchInterconnexion->showOnlyDataErrors()) {
-            $qb->andWhere('j.isOperationalError = 1 OR j.status = :status_success')
+            $qb->andWhere('j.isOperationalError = true OR j.status = :status_success')
                 ->setParameter('status_success', JobEvent::STATUS_SUCCESS);
         }
 
