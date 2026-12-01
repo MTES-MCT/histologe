@@ -75,9 +75,11 @@
         <div data-ajax-form>
             {% include 'back/signalement/view/panels/_panel-edit-procedure-demarches.html.twig' %}
         </div>
-        <div data-ajax-form>
-            {% include 'back/signalement/view/panels/_panel-edit-invariant-fiscal.html.twig' %}
-        </div>
+        {% if is_granted('ROLE_ADMIN') %}
+            <div data-ajax-form>
+                {% include 'back/signalement/view/panels/_panel-edit-invariant-fiscal.html.twig' %}
+            </div>
+        {% endif %}
     {% endif %}
     {% if signalementsOnSameAddress|length > 0 %}
         {% if is_granted('ROLE_ADMIN_TERRITORY') or app.user.isDuplicateModalDismissed %}
