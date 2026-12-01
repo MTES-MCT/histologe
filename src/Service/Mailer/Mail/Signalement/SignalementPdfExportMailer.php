@@ -12,9 +12,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class SignalementPdfExportMailer extends AbstractNotificationMailer
 {
+    public const MAILER_SUBJECT = '[%s] Voici l\'export pdf du signalement !';
     public const FILE_404 = 'blank.pdf';
     protected ?NotificationMailerType $mailerType = NotificationMailerType::TYPE_PDF_EXPORT;
-    protected ?string $mailerSubject = 'Voici l\'export pdf du signalement !';
     protected ?string $mailerButtonText = 'Afficher le PDF';
     protected ?string $mailerTemplate = 'signalement_pdf_export';
 
@@ -50,5 +50,11 @@ class SignalementPdfExportMailer extends AbstractNotificationMailer
             'signalement_reference' => $signalement->getReference(),
             'link' => $link,
         ];
+    }
+
+    public function updateMailerSubjectFromNotification(NotificationMail $notificationMail): void
+    {
+        $signalement = $notificationMail->getSignalement();
+        $this->mailerSubject = \sprintf(self::MAILER_SUBJECT, $signalement->getReference());
     }
 }
