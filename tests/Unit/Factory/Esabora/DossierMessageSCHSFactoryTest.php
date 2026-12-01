@@ -31,7 +31,7 @@ class DossierMessageSCHSFactoryTest extends TestCase
             ->method('getToken')
             ->willReturn('test-token');
 
-        $dossierMessageFactory = new DossierMessageSCHSFactory($uploadHandlerServiceMock, $esaboraTokenProviderMock, true);
+        $dossierMessageFactory = new DossierMessageSCHSFactory($uploadHandlerServiceMock, $esaboraTokenProviderMock);
         $dossierMessage = $dossierMessageFactory->createInstance(
             $this->getSignalementAffectation(PartnerType::COMMUNE_SCHS)
         );
@@ -55,7 +55,7 @@ class DossierMessageSCHSFactoryTest extends TestCase
             ->willReturn(self::FILE);
 
         $esaboraTokenProviderStub = $this->createStub(EsaboraTokenProvider::class);
-        $dossierMessageFactory = new DossierMessageSCHSFactory($uploadHandlerServiceMock, $esaboraTokenProviderStub, true);
+        $dossierMessageFactory = new DossierMessageSCHSFactory($uploadHandlerServiceMock, $esaboraTokenProviderStub);
         $signalement = (new Signalement())->setNbEnfantsM6($nbEnfantsM6)->setNbEnfantsP6($nbEnfantsP6);
 
         $buildNbEnfantsMethod = new \ReflectionMethod(DossierMessageSCHSFactory::class, 'buildNbEnfants');
@@ -82,7 +82,7 @@ class DossierMessageSCHSFactoryTest extends TestCase
         $uploadHandlerServiceStub = $this->createStub(UploadHandlerService::class);
 
         $esaboraTokenProviderStub = $this->createStub(EsaboraTokenProvider::class);
-        $dossierMessageFactory = new DossierMessageSCHSFactory($uploadHandlerServiceStub, $esaboraTokenProviderStub, true);
+        $dossierMessageFactory = new DossierMessageSCHSFactory($uploadHandlerServiceStub, $esaboraTokenProviderStub);
 
         $affectation = $this->getSignalementAffectation(PartnerType::COMMUNE_SCHS);
         $signalement = $affectation->getSignalement();

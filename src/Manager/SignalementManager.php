@@ -99,8 +99,6 @@ class SignalementManager
         private readonly NotificationDeleter $notificationDeleter,
         #[Autowire(service: 'html_sanitizer.sanitizer.app.message_sanitizer')]
         private readonly HtmlSanitizerInterface $htmlSanitizer,
-        #[Autowire(env: 'FEATURE_SCHS_DISPATCH_SISH_ENABLE')]
-        private readonly bool $featureSchsDispatchSishEnable,
     ) {
     }
 
@@ -223,19 +221,17 @@ class SignalementManager
             filterInjonctionBailleur: $filterInjonctionBailleur,
         );
 
-        if ($this->featureSchsDispatchSishEnable) {
-            $partnerIds = array_column($partners['not_affected'], 'id');
-            $notAffectedPartners = $this->partnerRepository->findByIds($partnerIds, DossierMessageSISH::CAN_SYNC_SISH_ESABORA);
+        $partnerIds = array_column($partners['not_affected'], 'id');
+        $notAffectedPartners = $this->partnerRepository->findByIds($partnerIds, DossierMessageSISH::CAN_SYNC_SISH_ESABORA);
 
-            foreach ($partners['not_affected'] as $key => $partnerNotAffectedItem) {
-                if (!isset($notAffectedPartners[$partnerNotAffectedItem['id']])) {
-                    continue;
-                }
-                $partnerNotAffected = $notAffectedPartners[$partnerNotAffectedItem['id']];
-                $affectation = $signalement->getRelatedAffectationsConnectedToSish();
-                if ($affectation && $partnerNotAffected->isConnectedToSanteHabitat()) {
-                    $partners['not_affected'][$key]['is_disabled'] = true;
-                }
+        foreach ($partners['not_affected'] as $key => $partnerNotAffectedItem) {
+            if (!isset($notAffectedPartners[$partnerNotAffectedItem['id']])) {
+                continue;
+            }
+            $partnerNotAffected = $notAffectedPartners[$partnerNotAffectedItem['id']];
+            $affectation = $signalement->getRelatedAffectationsConnectedToSish();
+            if ($affectation && $partnerNotAffected->isConnectedToSanteHabitat()) {
+                $partners['not_affected'][$key]['is_disabled'] = true;
             }
         }
 
