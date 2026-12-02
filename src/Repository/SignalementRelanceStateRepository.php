@@ -2,8 +2,11 @@
 
 namespace App\Repository;
 
+use App\Entity\Enum\RelanceType;
+use App\Entity\Enum\SignalementStatus;
 use App\Entity\SignalementRelanceState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -16,6 +19,38 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class SignalementRelanceStateRepository extends ServiceEntityRepository
 {
+    /**
+     * @return list<int>
+     */
+    public function findSignalementIdsToRelance(
+        RelanceType $relanceType,
+        \DateTimeImmutable $referenceAt,
+        int $limit,
+    ): array {
+        $signalementIds = $this->createQueryBuilder('relanceState')
+            ->select('signalement.id')
+            ->innerJoin('relanceState.signalement', 'signalement')
+            ->where('relanceState.nextRelanceType = :relanceType')
+            ->andWhere('relanceState.nextRelanceAt < :referenceAt')
+            ->andWhere('signalement.statut = :activeStatus')
+            ->andWhere('signalement.isImported = :isImported')
+            ->andWhere('(signalement.isLogementVacant IS NULL OR signalement.isLogementVacant = :isNotVacant)')
+            ->andWhere('(signalement.isUsagerAbandonProcedure IS NULL OR signalement.isUsagerAbandonProcedure = :hasNoAbandonRequest)')
+            ->setParameter('relanceType', $relanceType->value)
+            ->setParameter('referenceAt', $referenceAt, Types::DATETIME_IMMUTABLE)
+            ->setParameter('activeStatus', SignalementStatus::ACTIVE->value)
+            ->setParameter('isImported', false, Types::BOOLEAN)
+            ->setParameter('isNotVacant', false, Types::BOOLEAN)
+            ->setParameter('hasNoAbandonRequest', false, Types::BOOLEAN)
+            ->orderBy('relanceState.nextRelanceAt', 'ASC')
+            ->addOrderBy('signalement.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        return array_map('intval', $signalementIds);
+    }
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, SignalementRelanceState::class);

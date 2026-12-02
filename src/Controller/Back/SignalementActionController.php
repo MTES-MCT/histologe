@@ -22,6 +22,7 @@ use App\Form\CloseSignalementType;
 use App\Form\ProcedureEngageeType;
 use App\Form\RefusSignalementType;
 use App\Manager\AffectationManager;
+use App\Manager\RelanceStateRecalculator;
 use App\Manager\SignalementManager;
 use App\Manager\SuiviManager;
 use App\Manager\UserSignalementSubscriptionManager;
@@ -59,6 +60,7 @@ class SignalementActionController extends AbstractController
 {
     public function __construct(
         private readonly SuiviManager $suiviManager,
+        private readonly RelanceStateRecalculator $relanceStateRecalculator,
         #[Autowire(service: 'html_sanitizer.sanitizer.app.message_sanitizer')]
         private readonly HtmlSanitizerInterface $htmlSanitizer,
         #[Autowire(env: 'EDITION_SUIVI_ENABLE')]
@@ -373,9 +375,13 @@ class SignalementActionController extends AbstractController
             throw $this->createNotFoundException();
         }
         $this->denyAccessUnlessGranted(SuiviVoter::SUIVI_DELETE, $suivi);
+        $suiviSignalement = $suivi->getSignalement();
+        $isRelevantForRelance = $suivi->getIsVisibleForUsager()
+            || SuiviCategory::ASK_FEEDBACK_SENT === $suivi->getCategory();
         if ($this->isCsrfTokenValid('signalement_delete_suivi_'.$signalement->getId(), (string) $request->request->get('_token'))) {
             $limit = new \DateTimeImmutable('-'.$this->delaySuiviEditableInMinutes.' minutes');
-            if ($suivi->getCreatedAt() > $limit && $this->editionSuiviEnable) {
+            $isPhysicalDeletion = $suivi->getCreatedAt() > $limit && $this->editionSuiviEnable;
+            if ($isPhysicalDeletion) {
                 $entityManager->remove($suivi);
             } else {
                 /** @var User $user */
@@ -384,6 +390,10 @@ class SignalementActionController extends AbstractController
                 $suivi->setDeletedBy($user);
             }
             $entityManager->flush();
+            if ($isPhysicalDeletion && $isRelevantForRelance && $this->isRelanceStateRecalculationInScope($suiviSignalement)) {
+                $this->relanceStateRecalculator->recalculate($suiviSignalement);
+                $entityManager->flush();
+            }
             $flashMessages[] = ['type' => 'success', 'title' => 'Suivi supprimé', 'message' => 'Le suivi a été supprimé.'];
             $htmlTargetContents = [['target' => '#list-suivis', 'content' => $this->renderView('back/signalement/view/suivis.html.twig', ['signalement' => $signalement])]];
             $functions = [['name' => 'applyFilter']];
@@ -403,6 +413,7 @@ class SignalementActionController extends AbstractController
         FormFactoryInterface $formFactory,
     ): JsonResponse {
         $this->denyAccessUnlessGranted(SuiviVoter::SUIVI_EDIT, $suivi);
+        $isVisibleForUsagerBeforeEdit = $suivi->getIsVisibleForUsager();
         $suivi->setSuiviTransformerService(null); // bloque la génération du html des suivi liées dans la description du suivi a editer (textarea)
         $form = $formFactory->createNamed('edit_suivi', AddSuiviType::class, $suivi, [
             'action' => $this->generateUrl('back_signalement_edit_suivi', ['suivi' => $suivi->getId()]),
@@ -420,6 +431,10 @@ class SignalementActionController extends AbstractController
                 $entityManager->remove($suiviFile);
             }
             $entityManager->flush();
+            if ($isVisibleForUsagerBeforeEdit !== $suivi->getIsVisibleForUsager()
+                && $this->isRelanceStateRecalculationInScope($suivi->getSignalement())) {
+                $this->relanceStateRecalculator->recalculate($suivi->getSignalement());
+            }
             foreach ($form->get('files')->getData() as $file) {
                 $suiviFile = (new SuiviFile())->setFile($file)->setSuivi($suivi)->setTitle($file->getTitle());
                 $entityManager->persist($suiviFile);
@@ -442,6 +457,13 @@ class SignalementActionController extends AbstractController
         ]);
 
         return $this->json(['content' => $html]);
+    }
+
+    private function isRelanceStateRecalculationInScope(Signalement $signalement): bool
+    {
+        return null !== $signalement->getId()
+            && SignalementStatus::ACTIVE === $signalement->getStatut()
+            && false === $signalement->getIsImported();
     }
 
     #[Route('/{uuid:signalement}/reopen', name: 'back_signalement_reopen')]

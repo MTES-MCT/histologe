@@ -5,6 +5,7 @@ namespace App\Tests\Functional\Controller\Back;
 use App\Entity\Address;
 use App\Entity\Affectation;
 use App\Entity\Enum\AffectationStatus;
+use App\Entity\Enum\DocumentType;
 use App\Entity\Enum\MotifClotureUsager;
 use App\Entity\Enum\ProfileDeclarant;
 use App\Entity\Enum\ProcedureCategory;
@@ -18,7 +19,9 @@ use App\Entity\Signalement;
 use App\Entity\SignalementRelanceState;
 use App\Entity\SignalementProcedure;
 use App\Entity\Suivi;
+use App\Entity\SuiviFile;
 use App\Entity\Territory;
+use App\Entity\User;
 use App\Entity\UserSignalementSubscription;
 use App\Repository\SignalementRepository;
 use App\Repository\SignalementRelanceStateRepository;
@@ -460,6 +463,293 @@ class SignalementActionControllerTest extends WebTestCase
             ]
         );
         $this->assertResponseStatusCodeSame(403);
+    }
+
+    public function testEditSuiviRecalculatesAndPersistsStateWhenVisibilityChanges(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $user = $this->userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+        $this->client->loginUser($user);
+        $signalement = $this->createSignalementForRelanceMutation();
+        $suiviCreatedAt = $this->dateAtSecondPrecision('-2 minutes');
+        $suivi = $this->createEditableSuivi($signalement, $user, $suiviCreatedAt, false);
+        $this->entityManager->persist($suivi);
+        $this->entityManager->flush();
+        $signalementId = $signalement->getId();
+        $suiviId = $suivi->getId();
+
+        $this->editSuivi($suiviId, true, 'Visibilité activée pour le suivi.');
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+        $state = $this->findRelanceState($signalementId);
+        self::assertInstanceOf(SignalementRelanceState::class, $state);
+        self::assertSame(RelanceType::RELANCE_1, $state->getNextRelanceType());
+        self::assertEquals($suiviCreatedAt->modify('+45 days'), $state->getNextRelanceAt());
+        self::assertNull($state->getLastRelanceAt());
+        $stateId = $state->getId();
+
+        $this->editSuivi($suiviId, false, 'Visibilité désactivée pour le suivi.');
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+        $this->entityManager->clear();
+        $persistedSuivi = $this->suiviRepository->find($suiviId);
+        self::assertInstanceOf(Suivi::class, $persistedSuivi);
+        self::assertFalse($persistedSuivi->getIsVisibleForUsager());
+        $state = $this->findRelanceState($signalementId);
+        self::assertInstanceOf(SignalementRelanceState::class, $state);
+        self::assertSame($stateId, $state->getId());
+        self::assertSame(RelanceType::RELANCE_1, $state->getNextRelanceType());
+        self::assertNull($state->getNextRelanceAt());
+        self::assertNull($state->getLastRelanceAt());
+    }
+
+    public function testEditSuiviDoesNotRecalculateWhenOnlyDescriptionAndFilesChange(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $user = $this->userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+        $this->client->loginUser($user);
+        $signalement = $this->createSignalementForRelanceMutation();
+        $existingFile = $this->createRelanceDocument($signalement, 'document-initial');
+        $replacementFile = $this->createRelanceDocument($signalement, 'document-remplacement');
+        $suivi = $this->createEditableSuivi($signalement, $user, $this->dateAtSecondPrecision('-2 minutes'), true);
+        $suiviFile = (new SuiviFile())->setFile($existingFile)->setTitle($existingFile->getTitle());
+        $suivi->addSuiviFile($suiviFile);
+        $staleDate = new \DateTimeImmutable('2024-01-01 12:00:00');
+        $state = (new SignalementRelanceState($signalement, RelanceType::RELANCE_2))
+            ->setNextRelanceAt($staleDate)
+            ->setLastRelanceAt($staleDate->modify('-30 days'));
+        $this->entityManager->persist($suivi);
+        $this->entityManager->persist($suiviFile);
+        $this->entityManager->persist($state);
+        $this->entityManager->flush();
+        $signalementId = $signalement->getId();
+        $suiviId = $suivi->getId();
+        $stateId = $state->getId();
+        $existingFileId = $existingFile->getId();
+        $replacementFileId = $replacementFile->getId();
+
+        $this->entityManager->clear();
+        $persistedSuivi = $this->suiviRepository->find($suiviId);
+        self::assertInstanceOf(Suivi::class, $persistedSuivi);
+        self::assertCount(1, $persistedSuivi->getSuiviFiles());
+        $persistedSuiviFile = $persistedSuivi->getSuiviFiles()->first();
+        self::assertInstanceOf(SuiviFile::class, $persistedSuiviFile);
+        self::assertInstanceOf(File::class, $persistedSuiviFile->getFile());
+        self::assertSame($existingFileId, $persistedSuiviFile->getFile()->getId());
+
+        $this->editSuivi($suiviId, true, 'Description modifiée sans changer la visibilité.', [$replacementFileId]);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+        $this->entityManager->clear();
+        $persistedSuivi = $this->suiviRepository->find($suiviId);
+        self::assertInstanceOf(Suivi::class, $persistedSuivi);
+        self::assertCount(1, $persistedSuivi->getSuiviFiles());
+        $persistedSuiviFile = $persistedSuivi->getSuiviFiles()->first();
+        self::assertInstanceOf(SuiviFile::class, $persistedSuiviFile);
+        self::assertInstanceOf(File::class, $persistedSuiviFile->getFile());
+        self::assertSame($replacementFileId, $persistedSuiviFile->getFile()->getId());
+        $persistedState = $this->findRelanceState($signalementId);
+        self::assertInstanceOf(SignalementRelanceState::class, $persistedState);
+        self::assertSame($stateId, $persistedState->getId());
+        self::assertSame(RelanceType::RELANCE_2, $persistedState->getNextRelanceType());
+        self::assertEquals($staleDate, $persistedState->getNextRelanceAt());
+        self::assertEquals($staleDate->modify('-30 days'), $persistedState->getLastRelanceAt());
+    }
+
+    public function testPhysicalDeletionOfLastVisibleSuiviCreatesUnscheduledState(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $signalement = $this->createSignalementForRelanceMutation();
+        $suivi = $this->createRelevantSuivi($signalement, SuiviCategory::MESSAGE_USAGER, new \DateTimeImmutable('-2 minutes'), true);
+        $this->entityManager->persist($suivi);
+        $this->entityManager->flush();
+        $signalementId = $signalement->getId();
+        $suiviId = $suivi->getId();
+        $persistedSuivis = $this->suiviRepository->findBy(['signalement' => $signalement]);
+        self::assertCount(1, $persistedSuivis);
+        self::assertSame($suiviId, $persistedSuivis[0]->getId());
+
+        $this->deleteSuivi($signalement, $suiviId);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+        $this->entityManager->clear();
+        self::assertNull($this->entityManager->find(Suivi::class, $suiviId));
+        $state = $this->findRelanceState($signalementId);
+        self::assertInstanceOf(SignalementRelanceState::class, $state);
+        self::assertSame(RelanceType::RELANCE_1, $state->getNextRelanceType());
+        self::assertNull($state->getNextRelanceAt());
+        self::assertNull($state->getLastRelanceAt());
+    }
+
+    public function testPhysicalDeletionOfFeedbackRecalculatesExistingState(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $signalement = $this->createSignalementForRelanceMutation();
+        $lastVisibleSuiviAt = new \DateTimeImmutable('2025-01-01 12:00:00');
+        $this->entityManager->persist($this->createRelevantSuivi($signalement, SuiviCategory::MESSAGE_USAGER, $lastVisibleSuiviAt, true));
+        $feedbackCreatedAt = $this->dateAtSecondPrecision('-2 minutes');
+        $feedback = $this->createRelevantSuivi($signalement, SuiviCategory::ASK_FEEDBACK_SENT, $feedbackCreatedAt);
+        $state = (new SignalementRelanceState($signalement, RelanceType::RELANCE_2))
+            ->setNextRelanceAt($feedbackCreatedAt->modify('+30 days'))
+            ->setLastRelanceAt($feedbackCreatedAt);
+        $this->entityManager->persist($feedback);
+        $this->entityManager->persist($state);
+        $this->entityManager->flush();
+        $signalementId = $signalement->getId();
+        $feedbackId = $feedback->getId();
+
+        $this->deleteSuivi($signalement, $feedbackId);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+        $this->entityManager->clear();
+        self::assertNull($this->entityManager->find(Suivi::class, $feedbackId));
+        $state = $this->findRelanceState($signalementId);
+        self::assertInstanceOf(SignalementRelanceState::class, $state);
+        self::assertSame(RelanceType::RELANCE_1, $state->getNextRelanceType());
+        self::assertEquals($lastVisibleSuiviAt->modify('+45 days'), $state->getNextRelanceAt());
+        self::assertNull($state->getLastRelanceAt());
+    }
+
+    public function testPhysicalDeletionOfInternalSuiviDoesNotRecalculate(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $signalement = $this->createSignalementForRelanceMutation();
+        $suivi = $this->createRelevantSuivi($signalement, SuiviCategory::INTERVENTION_PLANNED_REMINDER, new \DateTimeImmutable('-2 minutes'));
+        $staleDate = new \DateTimeImmutable('2024-01-01 12:00:00');
+        $state = (new SignalementRelanceState($signalement, RelanceType::RELANCE_LOOP))
+            ->setNextRelanceAt($staleDate)
+            ->setLastRelanceAt($staleDate);
+        $this->entityManager->persist($suivi);
+        $this->entityManager->persist($state);
+        $this->entityManager->flush();
+        $signalementId = $signalement->getId();
+        $suiviId = $suivi->getId();
+        $stateId = $state->getId();
+
+        $this->deleteSuivi($signalement, $suiviId);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+        $this->entityManager->clear();
+        self::assertNull($this->entityManager->find(Suivi::class, $suiviId));
+        $state = $this->findRelanceState($signalementId);
+        self::assertInstanceOf(SignalementRelanceState::class, $state);
+        self::assertSame($stateId, $state->getId());
+        self::assertSame(RelanceType::RELANCE_LOOP, $state->getNextRelanceType());
+        self::assertEquals($staleDate, $state->getNextRelanceAt());
+        self::assertEquals($staleDate, $state->getLastRelanceAt());
+    }
+
+    public function testLogicalDeletionDoesNotRecalculate(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $signalement = $this->createSignalementForRelanceMutation();
+        $suivi = $this->createRelevantSuivi($signalement, SuiviCategory::MESSAGE_USAGER, new \DateTimeImmutable('-2 hours'), true);
+        $staleDate = new \DateTimeImmutable('2024-01-01 12:00:00');
+        $state = (new SignalementRelanceState($signalement, RelanceType::RELANCE_LOOP))
+            ->setNextRelanceAt($staleDate)
+            ->setLastRelanceAt($staleDate);
+        $this->entityManager->persist($suivi);
+        $this->entityManager->persist($state);
+        $this->entityManager->flush();
+        $signalementId = $signalement->getId();
+        $suiviId = $suivi->getId();
+        $stateId = $state->getId();
+
+        $this->deleteSuivi($signalement, $suiviId);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+        $persistedSuivi = $this->entityManager->find(Suivi::class, $suiviId);
+        self::assertInstanceOf(Suivi::class, $persistedSuivi);
+        self::assertNotNull($persistedSuivi->getDeletedAt());
+        $state = $this->findRelanceState($signalementId);
+        self::assertInstanceOf(SignalementRelanceState::class, $state);
+        self::assertSame($stateId, $state->getId());
+        self::assertSame(RelanceType::RELANCE_LOOP, $state->getNextRelanceType());
+        self::assertEquals($staleDate, $state->getNextRelanceAt());
+        self::assertEquals($staleDate, $state->getLastRelanceAt());
+    }
+
+    public function testPhysicalDeletionCanRemoveTheFeedbackThatEstablishedLoop(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $signalement = $this->createSignalementForRelanceMutation();
+        $this->entityManager->persist($this->createRelevantSuivi($signalement, SuiviCategory::MESSAGE_USAGER, new \DateTimeImmutable('-1 day'), true));
+        $this->entityManager->persist($this->createRelevantSuivi($signalement, SuiviCategory::ASK_FEEDBACK_SENT, $this->dateAtSecondPrecision('-3 minutes')));
+        $secondFeedback = $this->createRelevantSuivi($signalement, SuiviCategory::ASK_FEEDBACK_SENT, $this->dateAtSecondPrecision('-2 minutes'));
+        $lastFeedbackAt = $this->dateAtSecondPrecision('-1 minute');
+        $lastFeedback = $this->createRelevantSuivi($signalement, SuiviCategory::ASK_FEEDBACK_SENT, $lastFeedbackAt);
+        $staleDate = new \DateTimeImmutable('2024-01-01 12:00:00');
+        $state = (new SignalementRelanceState($signalement, RelanceType::RELANCE_LOOP))
+            ->setNextRelanceAt($staleDate)
+            ->setLastRelanceAt($staleDate);
+        $this->entityManager->persist($secondFeedback);
+        $this->entityManager->persist($lastFeedback);
+        $this->entityManager->persist($state);
+        $this->entityManager->flush();
+        $signalementId = $signalement->getId();
+        $lastFeedbackId = $lastFeedback->getId();
+        $secondFeedbackAt = $secondFeedback->getCreatedAt();
+
+        $this->deleteSuivi($signalement, $lastFeedbackId);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+        $this->entityManager->clear();
+        self::assertNull($this->entityManager->find(Suivi::class, $lastFeedbackId));
+        $state = $this->findRelanceState($signalementId);
+        self::assertInstanceOf(SignalementRelanceState::class, $state);
+        self::assertSame(RelanceType::RELANCE_3, $state->getNextRelanceType());
+        self::assertEquals($secondFeedbackAt->modify('+30 days'), $state->getNextRelanceAt());
+        self::assertEquals($secondFeedbackAt, $state->getLastRelanceAt());
+    }
+
+    public function testEditAndPhysicalDeletionDoNotRecalculateOutsideTheDefinedScope(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $user = $this->userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+        self::assertInstanceOf(User::class, $user);
+        $this->client->loginUser($user);
+
+        foreach ([
+            [SignalementStatus::CLOSED, false],
+            [SignalementStatus::ACTIVE, true],
+            [SignalementStatus::ACTIVE, null],
+        ] as [$status, $isImported]) {
+            $createdBy = $this->userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+            self::assertInstanceOf(User::class, $createdBy);
+            $signalement = $this->createSignalementForRelanceMutation($status, $isImported);
+            $editSuivi = $this->createEditableSuivi($signalement, $createdBy, new \DateTimeImmutable('-2 minutes'), false);
+            $deleteSuivi = $this->createRelevantSuivi($signalement, SuiviCategory::MESSAGE_USAGER, new \DateTimeImmutable('-2 minutes'), true);
+            $staleDate = new \DateTimeImmutable('2024-01-01 12:00:00');
+            $state = (new SignalementRelanceState($signalement, RelanceType::RELANCE_LOOP))
+                ->setNextRelanceAt($staleDate)
+                ->setLastRelanceAt($staleDate);
+            $this->entityManager->persist($editSuivi);
+            $this->entityManager->persist($deleteSuivi);
+            $this->entityManager->persist($state);
+            $this->entityManager->flush();
+            $signalementId = $signalement->getId();
+            $editSuiviId = $editSuivi->getId();
+            $deleteSuiviId = $deleteSuivi->getId();
+            $stateId = $state->getId();
+
+            $this->editSuivi($editSuiviId, true, 'Visibilité changée hors périmètre.');
+            $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+            $state = $this->findRelanceState($signalementId);
+            self::assertInstanceOf(SignalementRelanceState::class, $state);
+            self::assertSame($stateId, $state->getId());
+            self::assertSame(RelanceType::RELANCE_LOOP, $state->getNextRelanceType());
+            self::assertEquals($staleDate, $state->getNextRelanceAt());
+
+            $signalement = $this->entityManager->find(Signalement::class, $signalementId);
+            $this->deleteSuivi($signalement, $deleteSuiviId);
+            $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+            $state = $this->findRelanceState($signalementId);
+            self::assertInstanceOf(SignalementRelanceState::class, $state);
+            self::assertSame($stateId, $state->getId());
+            self::assertSame(RelanceType::RELANCE_LOOP, $state->getNextRelanceType());
+            self::assertEquals($staleDate, $state->getNextRelanceAt());
+            self::assertEquals($staleDate, $state->getLastRelanceAt());
+        }
     }
 
     #[DataProvider('provideSignalementToSetRnbId')]
@@ -1016,6 +1306,95 @@ class SignalementActionControllerTest extends WebTestCase
             ->setType(SuiviCategory::getSuiviTypeForSuiviCategory($category))
             ->setIsVisibleForUsager($visible)
             ->setCreatedAt($createdAt);
+    }
+
+    private function createSignalementForRelanceMutation(
+        SignalementStatus $status = SignalementStatus::ACTIVE,
+        ?bool $isImported = false,
+    ): Signalement {
+        $territory = $this->entityManager->getRepository(Territory::class)->findOneBy(['zip' => '13']);
+        self::assertInstanceOf(Territory::class, $territory);
+        $address = (new Address())->setStreet('1 rue de la paix')->setCity('Marseille')
+            ->setCityCode('13201')->setPostCode('13001')->setTerritory($territory);
+        $signalement = (new Signalement())
+            ->setProfileDeclarant(ProfileDeclarant::LOCATAIRE)
+            ->setIsCguAccepted(true)
+            ->setStatut($status)
+            ->setIsImported($isImported)
+            ->setIsLogementVacant(false)
+            ->setMailDeclarant('relance-test@example.org')
+            ->setCreatedAt(new \DateTimeImmutable('2024-01-01 12:00:00'))
+            ->setAddress($address);
+        $this->entityManager->persist($address);
+        $this->entityManager->persist($signalement);
+        $this->entityManager->flush();
+
+        return $signalement;
+    }
+
+    private function createEditableSuivi(
+        Signalement $signalement,
+        User $createdBy,
+        \DateTimeImmutable $createdAt,
+        bool $isVisibleForUsager,
+    ): Suivi {
+        return $this->createRelevantSuivi($signalement, SuiviCategory::MESSAGE_PARTNER, $createdAt, $isVisibleForUsager)
+            ->setCreatedBy($createdBy)
+            ->setWaitingNotification(true);
+    }
+
+    private function createRelanceDocument(Signalement $signalement, string $title): File
+    {
+        $file = (new File())
+            ->setFilename($title.'.pdf')
+            ->setTitle($title)
+            ->setExtension('pdf')
+            ->setDocumentType(DocumentType::SITUATION_FOYER_BAIL);
+        $signalement->addFile($file);
+        $this->entityManager->persist($file);
+
+        return $file;
+    }
+
+    /** @param list<int> $files */
+    private function editSuivi(int $suiviId, bool $isVisibleForUsager, string $description, array $files = []): void
+    {
+        $route = $this->router->generate('back_signalement_edit_suivi', ['suivi' => $suiviId]);
+        $formData = [
+            'description' => $description,
+            'files' => $files,
+            '_token' => $this->generateCsrfToken($this->client, 'edit_suivi'),
+        ];
+        if ($isVisibleForUsager) {
+            $formData['isVisibleForUsager'] = '1';
+        }
+        $this->client->request('POST', $route, [
+            'edit_suivi' => $formData,
+        ]);
+    }
+
+    private function deleteSuivi(Signalement $signalement, int $suiviId): void
+    {
+        $route = $this->router->generate('back_signalement_delete_suivi', ['uuid' => $signalement->getUuid()]);
+        $this->client->request('POST', $route.'?suivi='.$suiviId, [
+            '_token' => $this->generateCsrfToken($this->client, 'signalement_delete_suivi_'.$signalement->getId()),
+        ]);
+    }
+
+    private function findRelanceState(int $signalementId): ?SignalementRelanceState
+    {
+        $this->entityManager->clear();
+        $signalement = $this->entityManager->find(Signalement::class, $signalementId);
+        self::assertInstanceOf(Signalement::class, $signalement);
+
+        return $this->entityManager->getRepository(SignalementRelanceState::class)->findOneBy(['signalement' => $signalement]);
+    }
+
+    private function dateAtSecondPrecision(string $relativeDate): \DateTimeImmutable
+    {
+        $date = new \DateTimeImmutable($relativeDate);
+
+        return $date->setTimestamp($date->getTimestamp());
     }
 
     private function reopen(Signalement $signalement, bool $publicSuivi): void
