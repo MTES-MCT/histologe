@@ -18,7 +18,8 @@ use Symfony\Component\Uid\Uuid;
 class SignalementDraft
 {
     use TimestampableTrait;
-    public const string EXPIRATION_PERIOD = '- 1 month';
+    public const string BAILLEUR_PREVENU_PERIOD = '- 2 months';
+    public const string EXPIRATION_PERIOD = '- 3 months';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

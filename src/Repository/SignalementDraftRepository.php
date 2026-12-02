@@ -53,7 +53,7 @@ class SignalementDraftRepository extends ServiceEntityRepository
     public function findPendingBlockedBailleurPrevenuPeriodPassed(): array
     {
         $limitDate = $this->now()
-            ->modify('-2 months')
+            ->modify(SignalementDraft::BAILLEUR_PREVENU_PERIOD)
             ->format('Y-m-d');
 
         $queryBuilder = $this->createQueryBuilder('s')
