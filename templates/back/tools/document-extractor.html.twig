@@ -1,0 +1,33 @@
+{% extends 'back/base_bo.html.twig' %}
+
+{% block title %}Outil OCR (Tesseract){% endblock %}
+
+{% block content %}
+    <section class="fr-p-5v">
+        {% include 'back/breadcrumb_bo.html.twig' with {
+            'level2Title': 'Outils SA',
+            'level2Link': '',
+            'level2Label': '',
+            'level3Title': 'Outil OCR (Tesseract)',
+            'level3Link': '',
+        } %}
+        <header>
+            <div class="fr-grid-row">
+                <div class="fr-col-12">
+                    <h1>Outil OCR (Tesseract)</h1>
+                </div>
+            </div>
+        </header>
+    </section>
+
+    <section class="fr-col-12 fr-p-5v">
+        <div class="fr-mb-4v">
+            {{form(form)}}
+        </div>
+        {% if text is not null %}
+            <h2>Texte extrait</h2>
+            <pre class="fr-p-2v" style="white-space: pre-wrap;">{{ text }}</pre>
+        {% endif %}
+    </section>
+
+{% endblock %}

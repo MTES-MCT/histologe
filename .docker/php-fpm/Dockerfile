@@ -14,6 +14,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libxslt1-dev \
         libicu-dev \
         libpq-dev \
+        tesseract-ocr \
+        tesseract-ocr-fra \
+        poppler-utils \
         && curl -fsSL https://deb.nodesource.com/setup_24.x | bash \
         && apt-get install -y  nodejs \
          # Install intl
