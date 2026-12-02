@@ -62,10 +62,10 @@ const getDayCellClass = (info: DayCellInfo): string => {
 }
 
 /**
- * Classes du numéro de jour (pastille pour le jour courant)
+ * Classes du numéro de jour (pastille pour le jour courant, sauf s'il est grisé dans la vue d'un autre mois : contraste insuffisant)
  */
 const getDayNumberClass = (info: DayCellInfo): string => {
-  if (info.isToday) {
+  if (info.isToday && !info.isOther) {
     return 'calendar-app__day-number calendar-app__today-pill'
   }
   return 'calendar-app__day-number'
@@ -256,6 +256,9 @@ export const dsfrOptions: CalendarOptions = {
       weekNumbers: true,
       // Au-delà, lien "+ x autres" qui ouvre une popup avec tous les événements du jour
       dayMaxEvents: 3,
+      listItemEventClass: 'calendar-app__month-event',
+      // Heure en gras
+      eventTimeClass: 'calendar-app__event-time calendar-app__event-time--bold',
     },
     // En-têtes avec la date : "Lundi 2"
     dayGridWeek: {
