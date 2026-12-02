@@ -18,7 +18,7 @@ use Symfony\Component\Uid\Uuid;
 class SignalementDraft
 {
     use TimestampableTrait;
-    public const string EXPIRATION_PERIOD = '- 6 months';
+    public const string EXPIRATION_PERIOD = '- 1 month';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
