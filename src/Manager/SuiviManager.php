@@ -6,6 +6,7 @@ use App\Dto\Request\Signalement\InviteTiersRequest;
 use App\Entity\Enum\DocumentType;
 use App\Entity\Enum\MotifCloture;
 use App\Entity\Enum\MotifRefus;
+use App\Entity\Enum\SignalementStatus;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\Enum\SuiviDelayedType;
 use App\Entity\Enum\TravauxMiseEnConformite;
@@ -19,6 +20,8 @@ use App\Entity\SuiviDelayed;
 use App\Entity\SuiviFile;
 use App\Entity\User;
 use App\Event\SuiviCreatedEvent;
+use App\Repository\Query\RelanceAuto\RelanceSuiviQuery;
+use App\Repository\SignalementRelanceStateRepository;
 use App\Service\Signalement\Suivi\SuiviDescriptionHelper;
 use App\Service\Signalement\Suivi\SuiviDescriptionVariant;
 use App\Service\Signalement\Suivi\SuiviHelper;
@@ -49,6 +52,9 @@ class SuiviManager
         private readonly ClockInterface $clock,
         private readonly DictionaryProvider $dictionaryProvider,
         private readonly SuiviDescriptionHelper $suiviDescriptionHelper,
+        private readonly RelanceStateRecalculator $relanceStateRecalculator,
+        private readonly SignalementRelanceStateRepository $signalementRelanceStateRepository,
+        private readonly RelanceSuiviQuery $relanceSuiviQuery,
     ) {
     }
 
@@ -68,6 +74,7 @@ class SuiviManager
         iterable $files = [],
         bool $createSubscription = true,
         bool &$subscriptionCreated = false,
+        bool $recalculateRelanceState = true,
     ): Suivi {
         // ticket #5252 Bloquer les emails aux usagers quand logement vacant
         if ($signalement->getIsLogementVacant() && $isVisibleForUsager) {
@@ -113,7 +120,40 @@ class SuiviManager
         $this->entityManager->persist($suivi);
         $this->eventDispatcher->dispatch(new SuiviCreatedEvent($suivi), SuiviCreatedEvent::NAME);
 
+        if ($recalculateRelanceState && $this->shouldRecalculateRelanceState($suivi)) {
+            $this->relanceStateRecalculator->recalculate($signalement, [$suivi]);
+        }
+
         return $suivi;
+    }
+
+    public function shouldRecalculateRelanceState(Suivi $suivi): bool
+    {
+        $signalement = $suivi->getSignalement();
+
+        return null !== $signalement->getId()
+            && false === $signalement->getIsImported()
+            && SignalementStatus::ACTIVE === $signalement->getStatut()
+            && ($suivi->getIsVisibleForUsager() || SuiviCategory::ASK_FEEDBACK_SENT === $suivi->getCategory());
+    }
+
+    public function recalculateRelanceStateAfterActivationIfNeeded(Signalement $signalement, ?Suivi $activationSuivi = null): void
+    {
+        $signalementId = $signalement->getId();
+        if (null === $signalementId || false !== $signalement->getIsImported() || SignalementStatus::ACTIVE !== $signalement->getStatut()) {
+            return;
+        }
+
+        if (null !== $activationSuivi && $activationSuivi->getSignalement() === $signalement && $this->shouldRecalculateRelanceState($activationSuivi)) {
+            return;
+        }
+
+        if (null === $this->signalementRelanceStateRepository->findOneBy(['signalement' => $signalement])
+            && !$this->relanceSuiviQuery->hasRelevantSuivis($signalementId)) {
+            return;
+        }
+
+        $this->relanceStateRecalculator->recalculate($signalement);
     }
 
     public function addInviteSuiviFromBo(
@@ -291,7 +331,7 @@ class SuiviManager
     /**
      * @param array<SuiviDelayed> $suivisDelayed
      */
-    public function createSuiviFromSuiviDelayedList(array $suivisDelayed): void
+    public function createSuiviFromSuiviDelayedList(array $suivisDelayed): Suivi
     {
         $signalement = $suivisDelayed[0]->getSignalement();
         $user = $suivisDelayed[0]->getUser();
@@ -354,14 +394,15 @@ class SuiviManager
             $isVisibleForUsager = false;
         }
 
-        $this->createSuivi(
+        return $this->createSuivi(
             signalement: $signalement,
             description: $description,
             category: $category,
             partner: $partner,
             user: $user,
             isVisibleForUsager: $isVisibleForUsager,
-            files: $filesToAttach
+            files: $filesToAttach,
+            recalculateRelanceState: false,
         );
     }
 

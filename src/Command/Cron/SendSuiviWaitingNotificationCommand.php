@@ -2,7 +2,10 @@
 
 namespace App\Command\Cron;
 
+use App\Entity\Signalement;
+use App\Entity\Suivi;
 use App\Event\SuiviCreatedEvent;
+use App\Manager\RelanceStateRecalculator;
 use App\Manager\SuiviManager;
 use App\Repository\SuiviDelayedRepository;
 use App\Repository\SuiviRepository;
@@ -28,6 +31,7 @@ class SendSuiviWaitingNotificationCommand extends AbstractCronCommand
         private readonly EntityManagerInterface $entityManager,
         private readonly ParameterBagInterface $parameterBag,
         private readonly EventDispatcherInterface $eventDispatcher,
+        private readonly RelanceStateRecalculator $relanceStateRecalculator,
     ) {
         parent::__construct($this->parameterBag);
     }
@@ -62,8 +66,26 @@ class SendSuiviWaitingNotificationCommand extends AbstractCronCommand
             $this->entityManager->remove($suiviDelayed);
         }
 
+        /** @var array<int, array{signalement: Signalement, suivis: list<Suivi>}> $pendingRelanceSuivis */
+        $pendingRelanceSuivis = [];
         foreach ($groups as $list) {
-            $this->suiviManager->createSuiviFromSuiviDelayedList($list);
+            $suivi = $this->suiviManager->createSuiviFromSuiviDelayedList($list);
+            if (!$this->suiviManager->shouldRecalculateRelanceState($suivi)) {
+                continue;
+            }
+
+            $signalement = $suivi->getSignalement();
+            $signalementId = $signalement->getId();
+            if (null === $signalementId) {
+                continue;
+            }
+
+            $pendingRelanceSuivis[$signalementId] ??= ['signalement' => $signalement, 'suivis' => []];
+            $pendingRelanceSuivis[$signalementId]['suivis'][] = $suivi;
+        }
+
+        foreach ($pendingRelanceSuivis as $group) {
+            $this->relanceStateRecalculator->recalculate($group['signalement'], $group['suivis']);
         }
 
         $this->entityManager->flush();

@@ -1508,10 +1508,11 @@ class SignalementManager
 
     public function activateSignalementAndCreateFirstSuivi(Signalement $signalement, ?User $adminUser, ?Partner $partner = null, bool $createSubscription = true): void
     {
+        $wasActive = SignalementStatus::ACTIVE === $signalement->getStatut();
         $signalement->setStatut(SignalementStatus::ACTIVE);
         $signalement->setValidatedAt(new \DateTimeImmutable());
         $this->entityManager->persist($signalement);
-        $this->suiviManager->createSuivi(
+        $suivi = $this->suiviManager->createSuivi(
             signalement: $signalement,
             description: 'Signalement validé',
             category: SuiviCategory::SIGNALEMENT_IS_ACTIVE,
@@ -1520,6 +1521,9 @@ class SignalementManager
             isVisibleForUsager: true,
             createSubscription: $createSubscription,
         );
+        if (!$wasActive) {
+            $this->suiviManager->recalculateRelanceStateAfterActivationIfNeeded($signalement, $suivi);
+        }
 
         $this->entityManager->flush();
     }

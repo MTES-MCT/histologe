@@ -2,19 +2,29 @@
 
 namespace App\Tests\Functional\Manager;
 
+use App\Entity\Address;
 use App\Entity\Enum\DocumentType;
 use App\Entity\Enum\MotifCloture;
+use App\Entity\Enum\ProfileDeclarant;
+use App\Entity\Enum\RelanceType;
+use App\Entity\Enum\SignalementStatus;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\Enum\SuiviDelayedType;
 use App\Entity\File;
 use App\Entity\Intervention;
 use App\Entity\Signalement;
+use App\Entity\SignalementRelanceState;
 use App\Entity\Suivi;
 use App\Entity\SuiviDelayed;
+use App\Entity\Territory;
 use App\Entity\User;
+use App\Manager\RelanceStateRecalculator;
+use App\Manager\SignalementManager;
 use App\Manager\SuiviManager;
 use App\Manager\UserManager;
 use App\Manager\UserSignalementSubscriptionManager;
+use App\Repository\Query\RelanceAuto\RelanceSuiviQuery;
+use App\Repository\SignalementRelanceStateRepository;
 use App\Repository\UserRepository;
 use App\Repository\UserSignalementSubscriptionRepository;
 use App\Service\Signalement\Suivi\SuiviDescriptionHelper;
@@ -41,6 +51,30 @@ class SuiviManagerTest extends KernelTestCase
     private DictionaryProvider $dictionaryProvider;
     private EntityManagerInterface $entityManager;
 
+    private function createTestSignalement(
+        SignalementStatus $status = SignalementStatus::CLOSED,
+        bool $isImported = false,
+        bool $isLogementVacant = false,
+    ): Signalement {
+        $territory = $this->entityManager->getRepository(Territory::class)->findOneBy(['zip' => '13']);
+        self::assertInstanceOf(Territory::class, $territory);
+        $address = (new Address())->setStreet('1 rue de la paix')->setCity('Marseille')
+            ->setCityCode('13201')->setPostCode('13001')->setTerritory($territory);
+        $signalement = (new Signalement())
+            ->setProfileDeclarant(ProfileDeclarant::LOCATAIRE)
+            ->setIsCguAccepted(true)
+            ->setStatut($status)
+            ->setIsImported($isImported)
+            ->setIsLogementVacant($isLogementVacant)
+            ->setCreatedAt(new \DateTimeImmutable('2024-01-01 12:00:00'))
+            ->setAddress($address);
+        $this->entityManager->persist($address);
+        $this->entityManager->persist($signalement);
+        $this->entityManager->flush();
+
+        return $signalement;
+    }
+
     protected function setUp(): void
     {
         self::bootKernel();
@@ -53,7 +87,21 @@ class SuiviManagerTest extends KernelTestCase
         $this->userManager = static::getContainer()->get(UserManager::class);
         $this->dictionaryProvider = static::getContainer()->get(DictionaryProvider::class);
         $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $this->suiviManager = new SuiviManager(
+        $this->suiviManager = $this->createSuiviManager($this->createRelanceStateRecalculator());
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->entityManager) && $this->entityManager->getConnection()->isTransactionActive()) {
+            $this->entityManager->getConnection()->rollBack();
+        }
+
+        parent::tearDown();
+    }
+
+    private function createSuiviManager(RelanceStateRecalculator $relanceStateRecalculator): SuiviManager
+    {
+        return new SuiviManager(
             $this->eventDispatcherInterface,
             $this->entityManager,
             $this->security,
@@ -64,6 +112,18 @@ class SuiviManagerTest extends KernelTestCase
             static::getContainer()->get(ClockInterface::class),
             $this->dictionaryProvider,
             static::getContainer()->get(SuiviDescriptionHelper::class),
+            $relanceStateRecalculator,
+            static::getContainer()->get(SignalementRelanceStateRepository::class),
+            new RelanceSuiviQuery($this->entityManager),
+        );
+    }
+
+    private function createRelanceStateRecalculator(): RelanceStateRecalculator
+    {
+        return new RelanceStateRecalculator(
+            $this->entityManager,
+            $this->entityManager->getRepository(SignalementRelanceState::class),
+            new RelanceSuiviQuery($this->entityManager),
         );
     }
 
@@ -105,6 +165,321 @@ class SuiviManagerTest extends KernelTestCase
         $this->assertTrue($suivi->getIsVisibleForUsager());
         $this->assertTrue($suivi->getIsSanitized());
         $this->assertInstanceOf(UserInterface::class, $suivi->getCreatedBy());
+    }
+
+    public function testCreateSuiviRecalculatesStateForVisibleAndFeedbackSuivis(): void
+    {
+        $territory = $this->entityManager->getRepository(Territory::class)->findOneBy(['zip' => '13']);
+        self::assertInstanceOf(Territory::class, $territory);
+        $address = (new Address())->setStreet('1 rue de la paix')->setCity('Marseille')
+            ->setCityCode('13201')->setPostCode('13001')->setTerritory($territory);
+        $signalement = (new Signalement())
+            ->setProfileDeclarant(ProfileDeclarant::LOCATAIRE)
+            ->setIsCguAccepted(true)
+            ->setStatut(SignalementStatus::ACTIVE)
+            ->setIsImported(false)
+            ->setIsLogementVacant(false)
+            ->setCreatedAt(new \DateTimeImmutable('2024-01-01 12:00:00'))
+            ->setAddress($address);
+        $this->entityManager->persist($address);
+        $this->entityManager->persist($signalement);
+        $this->entityManager->flush();
+
+        $stateRepository = $this->entityManager->getRepository(SignalementRelanceState::class);
+        self::assertSame(0, $signalement->getSuivis()->count());
+        self::assertNull($stateRepository->findOneBy(['signalement' => $signalement]));
+
+        $firstVisibleAt = new \DateTimeImmutable('2099-01-01 12:00:00');
+        $this->suiviManager->createSuivi(
+            signalement: $signalement,
+            description: 'Suivi visible',
+            category: SuiviCategory::MESSAGE_USAGER,
+            isVisibleForUsager: true,
+            createdAt: $firstVisibleAt,
+            createSubscription: false,
+        );
+        $this->entityManager->flush();
+
+        $state = $stateRepository->findOneBy(['signalement' => $signalement]);
+
+        self::assertInstanceOf(SignalementRelanceState::class, $state);
+        self::assertSame(RelanceType::RELANCE_1, $state->getNextRelanceType());
+        self::assertEquals($firstVisibleAt->modify('+45 days'), $state->getNextRelanceAt());
+
+        $secondVisibleAt = new \DateTimeImmutable('2099-03-01 12:00:00');
+        $this->suiviManager->createSuivi(
+            signalement: $signalement,
+            description: 'Nouveau suivi visible',
+            category: SuiviCategory::MESSAGE_USAGER,
+            isVisibleForUsager: true,
+            createdAt: $secondVisibleAt,
+            createSubscription: false,
+        );
+        $this->entityManager->flush();
+        $updatedState = $stateRepository->findOneBy(['signalement' => $signalement]);
+
+        self::assertInstanceOf(SignalementRelanceState::class, $updatedState);
+        self::assertSame($state->getId(), $updatedState->getId());
+        self::assertSame(RelanceType::RELANCE_1, $updatedState->getNextRelanceType());
+        self::assertEquals($secondVisibleAt->modify('+45 days'), $updatedState->getNextRelanceAt());
+
+        $feedbackAt = new \DateTimeImmutable('2099-04-20 12:00:00');
+        $this->suiviManager->createSuivi(
+            signalement: $signalement,
+            description: '',
+            category: SuiviCategory::ASK_FEEDBACK_SENT,
+            createdAt: $feedbackAt,
+            createSubscription: false,
+            sendMail: false,
+        );
+        $this->entityManager->flush();
+        $updatedState = $stateRepository->findOneBy(['signalement' => $signalement]);
+
+        self::assertInstanceOf(SignalementRelanceState::class, $updatedState);
+        self::assertSame(RelanceType::RELANCE_2, $updatedState->getNextRelanceType());
+        self::assertEquals($feedbackAt->modify('+30 days'), $updatedState->getNextRelanceAt());
+        self::assertEquals($feedbackAt, $updatedState->getLastRelanceAt());
+    }
+
+    public function testActivationFallbackRebuildsStateWhenActivationSuiviIsHiddenByVacancy(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $signalement = $this->createTestSignalement(isLogementVacant: true);
+        $historyDate = new \DateTimeImmutable('2025-01-01 12:00:00');
+        $historySuivi = (new Suivi())
+            ->setSignalement($signalement)
+            ->setDescription('Historique public')
+            ->setCategory(SuiviCategory::MESSAGE_USAGER)
+            ->setType(SuiviCategory::getSuiviTypeForSuiviCategory(SuiviCategory::MESSAGE_USAGER))
+            ->setIsVisibleForUsager(true)
+            ->setCreatedAt($historyDate);
+        $staleState = (new SignalementRelanceState($signalement, RelanceType::RELANCE_LOOP))
+            ->setNextRelanceAt(new \DateTimeImmutable('2024-01-01 12:00:00'))
+            ->setLastRelanceAt(new \DateTimeImmutable('2024-01-01 12:00:00'));
+        $this->entityManager->persist($historySuivi);
+        $this->entityManager->persist($staleState);
+        $this->entityManager->flush();
+
+        $admin = $this->userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+        self::assertInstanceOf(User::class, $admin);
+        static::getContainer()->get(SignalementManager::class)
+            ->activateSignalementAndCreateFirstSuivi($signalement, $admin, createSubscription: false);
+
+        $activationSuivi = $this->entityManager->getRepository(Suivi::class)->findOneBy([
+            'signalement' => $signalement,
+            'category' => SuiviCategory::SIGNALEMENT_IS_ACTIVE,
+        ]);
+        self::assertInstanceOf(Suivi::class, $activationSuivi);
+        self::assertFalse($activationSuivi->getIsVisibleForUsager());
+
+        $state = $this->entityManager->getRepository(SignalementRelanceState::class)->findOneBy(['signalement' => $signalement]);
+        self::assertSame($staleState->getId(), $state->getId());
+        self::assertSame(RelanceType::RELANCE_1, $state->getNextRelanceType());
+        self::assertEquals($historyDate->modify('+45 days'), $state->getNextRelanceAt());
+        self::assertNull($state->getLastRelanceAt());
+    }
+
+    public function testActivationWithoutRelevantHistoryDoesNotCreateState(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $signalement = $this->createTestSignalement(isLogementVacant: true);
+        $admin = $this->userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+        self::assertInstanceOf(User::class, $admin);
+        static::getContainer()->get(SignalementManager::class)
+            ->activateSignalementAndCreateFirstSuivi($signalement, $admin, createSubscription: false);
+
+        self::assertNull($this->entityManager->getRepository(SignalementRelanceState::class)->findOneBy(['signalement' => $signalement]));
+    }
+
+    public function testActivationFallbackDoesNotRecalculateImportedOrInjonctionSignalements(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $recalculator = $this->createMock(RelanceStateRecalculator::class);
+        $recalculator->expects(self::never())->method('recalculate');
+        $suiviManager = $this->createSuiviManager($recalculator);
+        $importedSignalement = $this->createTestSignalement(SignalementStatus::ACTIVE, true);
+        $injonctionSignalement = $this->createTestSignalement(SignalementStatus::INJONCTION_BAILLEUR);
+
+        $suiviManager->recalculateRelanceStateAfterActivationIfNeeded($importedSignalement);
+        $suiviManager->recalculateRelanceStateAfterActivationIfNeeded($injonctionSignalement);
+    }
+
+    public function testActivationFallbackDoesNotRepeatRecalculationCoveredByVisibleSuivi(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $signalement = $this->createTestSignalement(SignalementStatus::ACTIVE);
+        $recalculator = $this->createMock(RelanceStateRecalculator::class);
+        $recalculator->expects(self::once())
+            ->method('recalculate')
+            ->with(
+                self::identicalTo($signalement),
+                self::callback(static fn (array $pendingSuivis): bool => 1 === count($pendingSuivis) && $pendingSuivis[0] instanceof Suivi),
+            )
+            ->willReturn(new SignalementRelanceState($signalement, RelanceType::RELANCE_1));
+        $suiviManager = $this->createSuiviManager($recalculator);
+
+        $activationSuivi = $suiviManager->createSuivi(
+            signalement: $signalement,
+            description: '',
+            category: SuiviCategory::SIGNALEMENT_IS_ACTIVE,
+            isVisibleForUsager: true,
+            createSubscription: false,
+            sendMail: false,
+        );
+        $suiviManager->recalculateRelanceStateAfterActivationIfNeeded($signalement, $activationSuivi);
+    }
+
+    public function testRecalculationPredicateExcludesIrrelevantOrOutOfScopeSuivis(): void
+    {
+        /** @var Signalement $signalement */
+        $signalement = $this->entityManager->getRepository(Signalement::class)->findOneBy(['reference' => self::REF_SIGNALEMENT]);
+        self::assertInstanceOf(Signalement::class, $signalement);
+        $signalement->setIsImported(false)->setStatut(SignalementStatus::ACTIVE);
+        $visibleSuivi = (new Suivi())
+            ->setSignalement($signalement)
+            ->setCategory(SuiviCategory::MESSAGE_USAGER)
+            ->setIsVisibleForUsager(true);
+        $feedbackSuivi = (new Suivi())
+            ->setSignalement($signalement)
+            ->setCategory(SuiviCategory::ASK_FEEDBACK_SENT)
+            ->setIsVisibleForUsager(false);
+        $internalSuivi = (new Suivi())
+            ->setSignalement($signalement)
+            ->setCategory(SuiviCategory::INTERVENTION_IS_REQUIRED)
+            ->setIsVisibleForUsager(false);
+
+        self::assertTrue($this->suiviManager->shouldRecalculateRelanceState($visibleSuivi));
+        self::assertTrue($this->suiviManager->shouldRecalculateRelanceState($feedbackSuivi));
+        self::assertFalse($this->suiviManager->shouldRecalculateRelanceState($internalSuivi));
+
+        $signalement->setStatut(SignalementStatus::CLOSED);
+        self::assertFalse($this->suiviManager->shouldRecalculateRelanceState($visibleSuivi));
+        self::assertFalse($this->suiviManager->shouldRecalculateRelanceState($feedbackSuivi));
+
+        $signalement->setStatut(SignalementStatus::ACTIVE)->setIsImported(null);
+        self::assertFalse($this->suiviManager->shouldRecalculateRelanceState($visibleSuivi));
+        $signalement->setIsImported(true);
+        self::assertFalse($this->suiviManager->shouldRecalculateRelanceState($feedbackSuivi));
+        $signalement->setIsImported(false)->setStatut(SignalementStatus::INJONCTION_BAILLEUR);
+        self::assertFalse($this->suiviManager->shouldRecalculateRelanceState($visibleSuivi));
+
+        $signalementNonPersiste = (new Signalement())
+            ->setIsImported(false)
+            ->setStatut(SignalementStatus::ACTIVE);
+        $suiviNonPersiste = (new Suivi())
+            ->setSignalement($signalementNonPersiste)
+            ->setCategory(SuiviCategory::MESSAGE_USAGER)
+            ->setIsVisibleForUsager(true);
+        self::assertFalse($this->suiviManager->shouldRecalculateRelanceState($suiviNonPersiste));
+    }
+
+    public function testCreateSuiviDoesNotCreateStateForNonActiveSignalement(): void
+    {
+        /** @var Signalement $signalement */
+        $signalement = $this->entityManager->getRepository(Signalement::class)->findOneBy(['reference' => self::REF_SIGNALEMENT]);
+        self::assertInstanceOf(Signalement::class, $signalement);
+        $signalement->setIsImported(false)->setStatut(SignalementStatus::CLOSED)->setIsLogementVacant(false);
+
+        $this->suiviManager->createSuivi(
+            signalement: $signalement,
+            description: 'Suivi visible sur dossier clôturé',
+            category: SuiviCategory::MESSAGE_USAGER,
+            isVisibleForUsager: true,
+            createdAt: new \DateTimeImmutable('2099-01-01 12:00:00'),
+            createSubscription: false,
+        );
+        $this->entityManager->flush();
+
+        self::assertNull($this->entityManager->getRepository(SignalementRelanceState::class)->findOneBy(['signalement' => $signalement]));
+    }
+
+    public function testCreateSuiviDoesNotUpdateStateForNonActiveSignalement(): void
+    {
+        /** @var Signalement $signalement */
+        $signalement = $this->entityManager->getRepository(Signalement::class)->findOneBy(['reference' => self::REF_SIGNALEMENT]);
+        self::assertInstanceOf(Signalement::class, $signalement);
+        $signalement->setIsImported(false)->setStatut(SignalementStatus::ACTIVE)->setIsLogementVacant(false);
+
+        $this->suiviManager->createSuivi(
+            signalement: $signalement,
+            description: 'Premier suivi visible',
+            category: SuiviCategory::MESSAGE_USAGER,
+            isVisibleForUsager: true,
+            createdAt: new \DateTimeImmutable('2099-01-01 12:00:00'),
+            createSubscription: false,
+        );
+        $this->entityManager->flush();
+
+        $stateRepository = $this->entityManager->getRepository(SignalementRelanceState::class);
+        $stateBefore = $stateRepository->findOneBy(['signalement' => $signalement]);
+        self::assertInstanceOf(SignalementRelanceState::class, $stateBefore);
+        $stateId = $stateBefore->getId();
+        $nextRelanceType = $stateBefore->getNextRelanceType();
+        $nextRelanceAt = $stateBefore->getNextRelanceAt();
+        $lastRelanceAt = $stateBefore->getLastRelanceAt();
+
+        $signalement->setStatut(SignalementStatus::CLOSED);
+        $recalculator = $this->createMock(RelanceStateRecalculator::class);
+        $recalculator->expects(self::never())->method('recalculate');
+        $this->suiviManager = $this->createSuiviManager($recalculator);
+        $this->suiviManager->createSuivi(
+            signalement: $signalement,
+            description: 'Nouveau suivi visible après clôture',
+            category: SuiviCategory::MESSAGE_USAGER,
+            isVisibleForUsager: true,
+            createdAt: new \DateTimeImmutable('2099-02-01 12:00:00'),
+            createSubscription: false,
+        );
+        $this->entityManager->flush();
+
+        $stateAfter = $stateRepository->findOneBy(['signalement' => $signalement]);
+        self::assertInstanceOf(SignalementRelanceState::class, $stateAfter);
+        self::assertSame($stateId, $stateAfter->getId());
+        self::assertSame($nextRelanceType, $stateAfter->getNextRelanceType());
+        self::assertEquals($nextRelanceAt, $stateAfter->getNextRelanceAt());
+        self::assertEquals($lastRelanceAt, $stateAfter->getLastRelanceAt());
+    }
+
+    public function testCreateSuiviCanDisableImmediateRecalculation(): void
+    {
+        $recalculator = $this->createMock(RelanceStateRecalculator::class);
+        $recalculator->expects(self::never())->method('recalculate');
+        $this->suiviManager = $this->createSuiviManager($recalculator);
+
+        /** @var Signalement $signalement */
+        $signalement = $this->entityManager->getRepository(Signalement::class)->findOneBy(['reference' => self::REF_SIGNALEMENT]);
+        $signalement->setIsImported(false)->setStatut(SignalementStatus::ACTIVE)->setIsLogementVacant(false);
+
+        $this->suiviManager->createSuivi(
+            signalement: $signalement,
+            description: '',
+            category: SuiviCategory::ASK_FEEDBACK_SENT,
+            createSubscription: false,
+            sendMail: false,
+            recalculateRelanceState: false,
+        );
+    }
+
+    public function testCreateSuiviRenderedInvisibleByVacancyDoesNotRecalculate(): void
+    {
+        $recalculator = $this->createMock(RelanceStateRecalculator::class);
+        $recalculator->expects(self::never())->method('recalculate');
+        $this->suiviManager = $this->createSuiviManager($recalculator);
+
+        /** @var Signalement $signalement */
+        $signalement = $this->entityManager->getRepository(Signalement::class)->findOneBy(['reference' => self::REF_SIGNALEMENT]);
+        self::assertInstanceOf(Signalement::class, $signalement);
+        $signalement->setIsImported(false)->setStatut(SignalementStatus::ACTIVE)->setIsLogementVacant(true);
+
+        $suivi = $this->suiviManager->createSuivi(
+            signalement: $signalement,
+            description: 'Suivi rendu invisible car le logement est vacant',
+            category: SuiviCategory::MESSAGE_USAGER,
+            isVisibleForUsager: true,
+            createSubscription: false,
+        );
+
+        self::assertFalse($suivi->getIsVisibleForUsager());
     }
 
     public function testCreateSuiviWithImageBase64(): void

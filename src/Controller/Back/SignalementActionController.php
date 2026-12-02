@@ -98,9 +98,10 @@ class SignalementActionController extends AbstractController
         foreach ($agentSelection->getAgents() as $agent) {
             $userSignalementSubscriptionManager->createOrGet($agent, $signalement, $user);
         }
+        $wasActive = SignalementStatus::ACTIVE === $signalement->getStatut();
         $signalement->setValidatedAt(new \DateTimeImmutable());
         $signalement->setStatut(SignalementStatus::ACTIVE);
-        $this->suiviManager->createSuivi(
+        $suivi = $this->suiviManager->createSuivi(
             signalement: $signalement,
             description: '',
             category: SuiviCategory::SIGNALEMENT_IS_ACTIVE,
@@ -109,6 +110,9 @@ class SignalementActionController extends AbstractController
             isVisibleForUsager: true,
             createSubscription: false,
         );
+        if (!$wasActive) {
+            $this->suiviManager->recalculateRelanceStateAfterActivationIfNeeded($signalement, $suivi);
+        }
 
         $entityManager->flush();
 
@@ -134,10 +138,11 @@ class SignalementActionController extends AbstractController
             return $this->redirectToRoute('back_signalement_view', ['uuid' => $signalement->getUuid()]);
         }
         if ($this->isCsrfTokenValid('signalement_validation_response_'.$signalement->getId(), (string) $request->query->get('_token'))) {
+            $wasActive = SignalementStatus::ACTIVE === $signalement->getStatut();
             $signalement->setValidatedAt(new \DateTimeImmutable());
             $signalement->setStatut(SignalementStatus::ACTIVE);
             $subscriptionCreated = false;
-            $this->suiviManager->createSuivi(
+            $suivi = $this->suiviManager->createSuivi(
                 signalement: $signalement,
                 description: '',
                 category: SuiviCategory::SIGNALEMENT_IS_ACTIVE,
@@ -146,6 +151,9 @@ class SignalementActionController extends AbstractController
                 isVisibleForUsager: true,
                 subscriptionCreated: $subscriptionCreated,
             );
+            if (!$wasActive) {
+                $this->suiviManager->recalculateRelanceStateAfterActivationIfNeeded($signalement, $suivi);
+            }
             $entityManager->flush();
             $this->addFlash('success', ['title' => 'Signalement accepté', 'message' => 'Le signalement a bien été accepté.']);
             if ($subscriptionCreated) {
@@ -446,6 +454,7 @@ class SignalementActionController extends AbstractController
     ): RedirectResponse|JsonResponse {
         /** @var User $user */
         $user = $this->getUser();
+        $wasActive = SignalementStatus::ACTIVE === $signalement->getStatut();
         $requestData = $request->query->all();
         $response = RequestDataExtractor::getArray($requestData, 'signalement-action');
         if ($this->isCsrfTokenValid('signalement_reopen_'.$signalement->getId(), (string) $request->query->get('_token')) && !empty($response)) {
@@ -473,7 +482,7 @@ class SignalementActionController extends AbstractController
                 $signalement->setStatut(SignalementStatus::ACTIVE);
             }
             $subscriptionCreated = false;
-            $this->suiviManager->createSuivi(
+            $suivi = $this->suiviManager->createSuivi(
                 signalement: $signalement,
                 description: $this->suiviDescriptionHelper->buildDescriptionForCreation(SuiviCategory::SIGNALEMENT_IS_REOPENED, ['partnerName' => $reopenFor]),
                 category: SuiviCategory::SIGNALEMENT_IS_REOPENED,
@@ -482,6 +491,9 @@ class SignalementActionController extends AbstractController
                 isVisibleForUsager: ('1' === $request->query->get('publicSuivi')),
                 subscriptionCreated: $subscriptionCreated,
             );
+            if (!$wasActive && SignalementStatus::ACTIVE === $signalement->getStatut()) {
+                $this->suiviManager->recalculateRelanceStateAfterActivationIfNeeded($signalement, $suivi);
+            }
             $entityManager->flush();
             $this->addFlash('success', ['title' => 'Réouverture enregistrée', 'message' => 'Le dossier a bien été rouvert.']);
             if ($subscriptionCreated) {

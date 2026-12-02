@@ -2,19 +2,26 @@
 
 namespace App\Tests\Functional\Controller\Back;
 
+use App\Entity\Address;
 use App\Entity\Affectation;
 use App\Entity\Enum\AffectationStatus;
 use App\Entity\Enum\MotifClotureUsager;
+use App\Entity\Enum\ProfileDeclarant;
 use App\Entity\Enum\ProcedureCategory;
 use App\Entity\Enum\ProcedureType;
+use App\Entity\Enum\RelanceType;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\Enum\TravauxMiseEnConformite;
 use App\Entity\File;
+use App\Entity\Signalement;
+use App\Entity\SignalementRelanceState;
 use App\Entity\SignalementProcedure;
 use App\Entity\Suivi;
+use App\Entity\Territory;
 use App\Entity\UserSignalementSubscription;
 use App\Repository\SignalementRepository;
+use App\Repository\SignalementRelanceStateRepository;
 use App\Repository\SuiviRepository;
 use App\Repository\UserRepository;
 use App\Repository\UserSignalementSubscriptionRepository;
@@ -55,6 +62,15 @@ class SignalementActionControllerTest extends WebTestCase
 
         $user = $this->userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
         $this->client->loginUser($user);
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->entityManager) && $this->entityManager->getConnection()->isTransactionActive()) {
+            $this->entityManager->getConnection()->rollBack();
+        }
+
+        parent::tearDown();
     }
 
     public function testValidationResponseAcceptSignalementSuccess(): void
@@ -914,5 +930,102 @@ class SignalementActionControllerTest extends WebTestCase
         $this->assertNull($signalement->getTravauxMiseEnConformiteUsager());
         $this->assertCount(0, $signalement->getSignalementProcedures(ProcedureCategory::PROCEDURE_RETENUE));
         $this->assertCount(1, $signalement->getSignalementProcedures(ProcedureCategory::PROCEDURE_ENGAGEE));
+    }
+
+    public function testReopeningWithPrivateSuiviRebuildsStateFromRelevantHistory(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $user = $this->userRepository->findOneBy(['email' => 'admin-territoire-13-01@signal-logement.fr']);
+        $this->client->loginUser($user);
+        $signalement = $this->createSignalementForRelanceReopen(SignalementStatus::CLOSED);
+        $historyDate = new \DateTimeImmutable('2025-01-01 12:00:00');
+        $this->entityManager->persist($this->createRelevantSuivi($signalement, SuiviCategory::MESSAGE_USAGER, $historyDate, true));
+        $this->entityManager->flush();
+        $signalementId = $signalement->getId();
+
+        $this->reopen($signalement, false);
+        $this->entityManager->clear();
+        $signalementReference = $this->entityManager->getReference(Signalement::class, $signalementId);
+        $state = static::getContainer()->get(SignalementRelanceStateRepository::class)->findOneBy(['signalement' => $signalementReference]);
+
+        self::assertInstanceOf(SignalementRelanceState::class, $state);
+        self::assertSame(RelanceType::RELANCE_1, $state->getNextRelanceType());
+        self::assertEquals($historyDate->modify('+45 days'), $state->getNextRelanceAt());
+        self::assertNull($state->getLastRelanceAt());
+    }
+
+    public function testReopeningWhileSignalementRemainsInInjonctionDoesNotRecalculateState(): void
+    {
+        $this->entityManager->getConnection()->beginTransaction();
+        $user = $this->userRepository->findOneBy(['email' => 'admin-territoire-13-01@signal-logement.fr']);
+        $this->client->loginUser($user);
+        $signalement = $this->createSignalementForRelanceReopen(SignalementStatus::INJONCTION_BAILLEUR);
+        $historyDate = new \DateTimeImmutable('2025-01-01 12:00:00');
+        $this->entityManager->persist($this->createRelevantSuivi($signalement, SuiviCategory::MESSAGE_USAGER, $historyDate, true));
+        $staleDate = new \DateTimeImmutable('2024-01-01 12:00:00');
+        $state = (new SignalementRelanceState($signalement, RelanceType::RELANCE_LOOP))
+            ->setNextRelanceAt($staleDate)
+            ->setLastRelanceAt($staleDate);
+        $this->entityManager->persist($state);
+        $this->entityManager->flush();
+        $signalementId = $signalement->getId();
+        $stateId = $state->getId();
+
+        $this->reopen($signalement, true);
+        $this->entityManager->clear();
+        $signalement = $this->entityManager->find(Signalement::class, $signalementId);
+        $state = $this->entityManager->find(SignalementRelanceState::class, $stateId);
+
+        self::assertSame(SignalementStatus::INJONCTION_BAILLEUR, $signalement->getStatut());
+        self::assertSame(RelanceType::RELANCE_LOOP, $state->getNextRelanceType());
+        self::assertEquals($staleDate, $state->getNextRelanceAt());
+        self::assertEquals($staleDate, $state->getLastRelanceAt());
+    }
+
+    private function createSignalementForRelanceReopen(SignalementStatus $status): Signalement
+    {
+        $territory = $this->entityManager->getRepository(Territory::class)->findOneBy(['zip' => '13']);
+        self::assertInstanceOf(Territory::class, $territory);
+        $address = (new Address())->setStreet('1 rue de la paix')->setCity('Marseille')
+            ->setCityCode('13201')->setPostCode('13001')->setTerritory($territory);
+        $signalement = (new Signalement())
+            ->setProfileDeclarant(ProfileDeclarant::LOCATAIRE)
+            ->setIsCguAccepted(true)
+            ->setStatut($status)
+            ->setIsImported(false)
+            ->setIsLogementVacant(false)
+            ->setCreatedAt(new \DateTimeImmutable('2024-01-01 12:00:00'))
+            ->setAddress($address);
+        $this->entityManager->persist($address);
+        $this->entityManager->persist($signalement);
+        $this->entityManager->flush();
+
+        return $signalement;
+    }
+
+    private function createRelevantSuivi(
+        Signalement $signalement,
+        SuiviCategory $category,
+        \DateTimeImmutable $createdAt,
+        bool $visible = false,
+    ): Suivi {
+        return (new Suivi())
+            ->setSignalement($signalement)
+            ->setDescription('')
+            ->setCategory($category)
+            ->setType(SuiviCategory::getSuiviTypeForSuiviCategory($category))
+            ->setIsVisibleForUsager($visible)
+            ->setCreatedAt($createdAt);
+    }
+
+    private function reopen(Signalement $signalement, bool $publicSuivi): void
+    {
+        $route = $this->router->generate('back_signalement_reopen', ['uuid' => $signalement->getUuid()]);
+        $this->client->request('GET', $route, [
+            'signalement-action' => ['reopenAll' => '1'],
+            'publicSuivi' => $publicSuivi ? '1' : '0',
+            '_token' => $this->generateCsrfToken($this->client, 'signalement_reopen_'.$signalement->getId()),
+        ]);
+        $this->assertResponseRedirects($this->router->generate('back_signalement_view', ['uuid' => $signalement->getUuid()]));
     }
 }

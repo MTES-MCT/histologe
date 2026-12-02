@@ -50,6 +50,7 @@ class LoadSuiviData extends Fixture implements OrderedFixtureInterface
                 partner: $user->getPartnerInTerritoryOrFirstOne($signalement->getAddress()->getTerritory()),
                 user: $user,
                 isVisibleForUsager: true,
+                recalculateRelanceState: false,
             );
             $createdAtUpdated = $signalement->getCreatedAt()->modify('+'.$second.' second');
             $suivi->setCreatedAt($createdAtUpdated);
@@ -109,6 +110,7 @@ class LoadSuiviData extends Fixture implements OrderedFixtureInterface
             isVisibleForUsager: $row['is_public'],
             isVisibleForBailleur: in_array($category, SuiviCategory::categoriesSubmittedByBailleur()),
             createdAt: $createdAt,
+            recalculateRelanceState: false,
         );
         if (isset($row['force_notifications']) && $row['force_notifications']) {
             $suivi->setWaitingNotification(false);

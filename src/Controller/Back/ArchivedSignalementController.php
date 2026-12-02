@@ -5,6 +5,7 @@ namespace App\Controller\Back;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Signalement;
 use App\Form\SearchArchivedSignalementType;
+use App\Manager\SuiviManager;
 use App\Repository\SignalementRepository;
 use App\Service\ListFilters\SearchArchivedSignalement;
 use Doctrine\Persistence\ManagerRegistry;
@@ -48,11 +49,13 @@ class ArchivedSignalementController extends AbstractController
         Signalement $signalement,
         Request $request,
         ManagerRegistry $doctrine,
+        SuiviManager $suiviManager,
     ): RedirectResponse {
         if ($this->isCsrfTokenValid('signalement_reactive_'.$signalement->getId(), (string) $request->request->get('_token'))
         && SignalementStatus::ARCHIVED === $signalement->getStatut()) {
             $signalement->setStatut(SignalementStatus::ACTIVE);
             $doctrine->getManager()->persist($signalement);
+            $suiviManager->recalculateRelanceStateAfterActivationIfNeeded($signalement);
             $doctrine->getManager()->flush();
 
             return $this->redirectToRoute('back_signalement_view', ['uuid' => $signalement->getUuid()]);

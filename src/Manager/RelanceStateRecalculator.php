@@ -22,18 +22,26 @@ class RelanceStateRecalculator
     ) {
     }
 
-    /** L'historique et le signalement doivent avoir été enregistrés par flush avant le recalcul. */
-    public function recalculate(Signalement $signalement): SignalementRelanceState
+    /**
+     * Le signalement et l'historique existant doivent être en base ; les nouvelles entrées sont fournies via $pendingSuivis.
+     *
+     * @param list<Suivi> $pendingSuivis
+     */
+    public function recalculate(Signalement $signalement, array $pendingSuivis = []): SignalementRelanceState
     {
-        $historyEntries = $this->getHistory($signalement);
+        $historyEntries = $this->getHistory($signalement, $pendingSuivis);
         $analysis = $this->analyzeHistory($historyEntries);
         [$type, $referenceAt] = $this->determineNextRelance($analysis);
 
         return $this->updateState($signalement, $type, $referenceAt, $analysis->lastRelanceAt);
     }
 
-    /** @return non-empty-list<RelanceSuiviEntry> */
-    private function getHistory(Signalement $signalement): array
+    /**
+     * @param list<Suivi> $pendingSuivis
+     *
+     * @return non-empty-list<RelanceSuiviEntry>
+     */
+    private function getHistory(Signalement $signalement, array $pendingSuivis): array
     {
         $id = $signalement->getId();
         if (null === $id) {
@@ -45,6 +53,38 @@ class RelanceStateRecalculator
             throw new \InvalidArgumentException('Le signalement doit être présent en base avant le recalcul.');
         }
 
+        $signalementCreatedAt = $historyEntries[0]->signalementCreatedAt;
+        foreach ($pendingSuivis as $suivi) {
+            if ($suivi->getSignalement() !== $signalement) {
+                throw new \InvalidArgumentException('Tous les suivis en attente doivent appartenir au signalement recalculé.');
+            }
+            if (null !== $suivi->getId()) {
+                throw new \InvalidArgumentException('Les suivis en attente ne doivent pas être persistés.');
+            }
+            if (!$suivi->getIsVisibleForUsager() && SuiviCategory::ASK_FEEDBACK_SENT !== $suivi->getCategory()) {
+                continue;
+            }
+
+            $suiviCreatedAt = $suivi->getCreatedAt();
+            $historyEntries[] = new RelanceSuiviEntry(
+                $signalementCreatedAt,
+                $suiviCreatedAt->setTimestamp($suiviCreatedAt->getTimestamp()),
+                $suivi->getIsVisibleForUsager(),
+                $suivi->getCategory()->value,
+            );
+        }
+
+        usort($historyEntries, static function (RelanceSuiviEntry $left, RelanceSuiviEntry $right): int {
+            if (null === $left->suiviCreatedAt) {
+                return null === $right->suiviCreatedAt ? 0 : -1;
+            }
+            if (null === $right->suiviCreatedAt) {
+                return 1;
+            }
+
+            return $left->suiviCreatedAt <=> $right->suiviCreatedAt;
+        });
+
         return $historyEntries;
     }
 
@@ -53,7 +93,6 @@ class RelanceStateRecalculator
     {
         $lastVisibleSuiviAt = null;
         $lastRelanceAt = null;
-        $lastSuiviAt = null;
         $lastLoopReferenceAt = null;
         // Un cycle regroupe les relances entre deux suivis visibles ; le cycle 0 précède le premier suivi visible.
         $relanceCountInCycle = 0;
@@ -77,7 +116,6 @@ class RelanceStateRecalculator
                     $hasReachedLoop = $hasReachedLoop || $relanceCountInCycle >= Suivi::NB_ASK_FEEDBACK_LOOP_THRESHOLD;
                 }
             }
-            $lastSuiviAt = $date;
         }
 
         return new RelanceSuiviAnalysis(
@@ -85,7 +123,6 @@ class RelanceStateRecalculator
             $historyEntries[0]->signalementCreatedAt,
             $lastVisibleSuiviAt,
             $lastRelanceAt,
-            $lastSuiviAt,
             $lastLoopReferenceAt,
             $hasReachedLoop,
         );
@@ -121,7 +158,7 @@ class RelanceStateRecalculator
             return [RelanceType::RELANCE_2, $relanceDates[0]];
         }
         if (2 === count($relanceDates)) {
-            return [RelanceType::RELANCE_3, $this->isThirdRelanceBlocked($analysis->suivisByDate, $relanceDates[0]) ? null : $analysis->lastSuiviAt];
+            return [RelanceType::RELANCE_3, $relanceDates[1]];
         }
         if (null !== $analysis->lastVisibleSuiviAt && (null === $analysis->lastRelanceAt || $analysis->lastRelanceAt < $analysis->lastVisibleSuiviAt)) {
             return [RelanceType::RELANCE_1, $analysis->lastVisibleSuiviAt];
@@ -153,23 +190,9 @@ class RelanceStateRecalculator
         return $relanceDates;
     }
 
-    /** @param list<list<RelanceSuiviEntry>> $suivisByDate */
-    private function isThirdRelanceBlocked(array $suivisByDate, \DateTimeImmutable $firstRelanceAt): bool
-    {
-        foreach ($suivisByDate as $suivisAtSameDate) {
-            if ($suivisAtSameDate[0]->suiviCreatedAt <= $firstRelanceAt) {
-                continue;
-            }
-            foreach ($suivisAtSameDate as $entry) {
-                if (null !== $entry->category && SuiviCategory::ASK_FEEDBACK_SENT->value !== $entry->category) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
+    /**
+     * @throws \DateMalformedStringException
+     */
     private function updateState(Signalement $signalement, RelanceType $relanceType, ?\DateTimeImmutable $referenceAt, ?\DateTimeImmutable $lastRelanceAt): SignalementRelanceState
     {
         $signalementRelanceState = $this->signalementRelanceStateRepository->findOneBy(['signalement' => $signalement]);
