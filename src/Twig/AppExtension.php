@@ -277,6 +277,7 @@ class AppExtension extends AbstractExtension implements GlobalsInterface
     public function transformSuiviDescription(Suivi $suivi): string
     {
         $content = $suivi->getDescription();
+        $content = str_replace('?folder&#61;_up&amp;t&#61;___TOKEN___', '/'.$suivi->getSignalement()->getUuid().'?variant=resize', $content);
         $content = str_replace('&amp;t&#61;___TOKEN___', '/'.$suivi->getSignalement()->getUuid(), $content);
         $content = str_replace('?t&#61;___TOKEN___', '/'.$suivi->getSignalement()->getUuid(), $content);
         $content = str_replace('?folder&#61;_up', '/'.$suivi->getSignalement()->getUuid().'?variant=resize', $content);
