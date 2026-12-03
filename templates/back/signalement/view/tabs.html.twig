@@ -1,18 +1,18 @@
-<div class="fr-tabs">
+<div class="fr-tabs {% if feature_navigation_tertiaire %}fr-tabs-silo-style{% endif %}">
     <ul class="fr-tabs__list" role="tablist" aria-label="Informations du signalement">
         <li role="presentation">
-            <button id="tabpanel-activite" class="fr-tabs__tab fr-icon-checkbox-line fr-tabs__tab--icon-left" tabindex="0" role="tab"
+            <button id="tabpanel-activite" class="fr-tabs__tab {% if not feature_navigation_tertiaire %}fr-icon-checkbox-line fr-tabs__tab--icon-left{% endif %}" tabindex="0" role="tab"
                 {% if signalement.statut is same as enum('App\\Entity\\Enum\\SignalementStatus').NEED_VALIDATION or is_granted('AFFECTATION_ACCEPT_OR_REFUSE', affectation) %}aria-selected="false"{% else %}aria-selected="true"{% endif %}
                 aria-controls="tabpanel-activite-panel">Activité PDLHI ({{ signalement.suivis|length }})</button>
         </li>
         <li role="presentation">
-            <button id="tabpanel-orientation" class="fr-tabs__tab fr-icon-checkbox-line fr-tabs__tab--icon-left" tabindex="-1" role="tab" aria-selected="false" aria-controls="tabpanel-orientation-panel">Orientation</button>
+            <button id="tabpanel-orientation" class="fr-tabs__tab {% if not feature_navigation_tertiaire %}fr-icon-checkbox-line fr-tabs__tab--icon-left{% endif %}" tabindex="-1" role="tab" aria-selected="false" aria-controls="tabpanel-orientation-panel">Orientation</button>
         </li>
         <li role="presentation">
-            <button id="tabpanel-details" class="fr-tabs__tab fr-icon-checkbox-line fr-tabs__tab--icon-left" tabindex="-1" role="tab" aria-selected="false" aria-controls="tabpanel-details-panel">Détails du dossier</button>
+            <button id="tabpanel-details" class="fr-tabs__tab {% if not feature_navigation_tertiaire %}fr-icon-checkbox-line fr-tabs__tab--icon-left{% endif %}" tabindex="-1" role="tab" aria-selected="false" aria-controls="tabpanel-details-panel">Détails du dossier</button>
         </li>
         <li role="presentation">
-            <button id="tabpanel-documents" class="fr-tabs__tab fr-icon-checkbox-line fr-tabs__tab--icon-left" tabindex="-1" role="tab" aria-selected="false" aria-controls="tabpanel-documents-panel">
+            <button id="tabpanel-documents" class="fr-tabs__tab {% if not feature_navigation_tertiaire %}fr-icon-checkbox-line fr-tabs__tab--icon-left{% endif %}" tabindex="-1" role="tab" aria-selected="false" aria-controls="tabpanel-documents-panel">
                 Documents et photos
                 {% if not s3_enable %}
                     <span class="fr-badge fr-badge--warning fr-badge--sm fr-ml-1w">Maintenance</span>
@@ -20,7 +20,7 @@
             </button>
         </li>
         <li role="presentation">
-            <button id="tabpanel-notes" class="fr-tabs__tab" tabindex="0" role="tab" aria-selected="false" aria-controls="tabpanel-notes-panel">Notes perso</button>
+            <button id="tabpanel-notes" class="fr-tabs__tab {% if not feature_navigation_tertiaire %}fr-icon-checkbox-line fr-tabs__tab--icon-left{% endif %}" tabindex="0" role="tab" aria-selected="false" aria-controls="tabpanel-notes-panel">Notes perso</button>
         </li>
     </ul>
     <div id="tabpanel-activite-panel" class="fr-tabs__panel" role="tabpanel" aria-labelledby="tabpanel-activite" tabindex="0">
