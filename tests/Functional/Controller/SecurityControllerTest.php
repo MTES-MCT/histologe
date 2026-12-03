@@ -199,7 +199,7 @@ class SecurityControllerTest extends WebTestCase
     {
         self::ensureKernelShutdown();
         $client = static::createClient();
-        $client->request('GET', '/_up/check.png');
+        $client->request('GET', '/_up/check.png/00000000-0000-0000-2022-000000000001');
 
         $this->assertResponseRedirects('/connexion');
     }

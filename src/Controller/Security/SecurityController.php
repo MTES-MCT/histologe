@@ -159,18 +159,15 @@ class SecurityController extends AbstractController
      * Use only for exporting pdf signalement and using in old description suivi
      * Use @see FileController::showFile() instead.
      */
-    #[Route('/_up/{filename}/{uuid:signalement?}', name: 'show_uploaded_file')]
+    #[Route('/_up/{filename}/{uuid:signalement}', name: 'show_uploaded_file')]
     public function showUploadedFile(
         LoggerInterface $logger,
         ImageVariantProvider $imageVariantProvider,
         FileRepository $fileRepository,
+        Request $request,
         string $filename,
-        ?Signalement $signalement = null,
+        Signalement $signalement,
     ): Response {
-        if (!$signalement) {
-            throw $this->createAccessDeniedException();
-        }
-        $request = Request::createFromGlobals();
         $isFileOfSignalement = null !== $fileRepository->findOneBy(['filename' => $filename, 'signalement' => $signalement]);
 
         // Usager : liens des anciens suivis, token lié au signalement généré à l'affichage
