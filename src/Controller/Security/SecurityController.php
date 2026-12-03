@@ -5,6 +5,7 @@ namespace App\Controller\Security;
 use App\Entity\Signalement;
 use App\Entity\User;
 use App\Manager\UserManager;
+use App\Repository\FileRepository;
 use App\Repository\SignalementRepository;
 use App\Security\User\SignalementBailleur;
 use App\Security\Voter\SignalementFoVoter;
@@ -158,18 +159,27 @@ class SecurityController extends AbstractController
      * Use only for exporting pdf signalement and using in old description suivi
      * Use @see FileController::showFile() instead.
      */
-    #[Route('/_up/{filename}/{uuid:signalement?}', name: 'show_uploaded_file')]
+    #[Route('/_up/{filename}/{uuid:signalement}', name: 'show_uploaded_file')]
     public function showUploadedFile(
         LoggerInterface $logger,
         ImageVariantProvider $imageVariantProvider,
+        FileRepository $fileRepository,
+        Request $request,
         string $filename,
-        ?Signalement $signalement = null,
+        Signalement $signalement,
     ): Response {
-        $request = Request::createFromGlobals();
-        if (
-            !$this->isCsrfTokenValid('suivi_signalement_ext_file_view', $request->query->get('t'))
-            && !$this->isGranted(SignalementVoter::SIGN_VIEW, $signalement)
-        ) {
+        $isFileOfSignalement = null !== $fileRepository->findOneBy(['filename' => $filename, 'signalement' => $signalement]);
+
+        // Usager : liens des anciens suivis, token lié au signalement généré à l'affichage
+        $canViewWithToken = $isFileOfSignalement
+            && $this->isCsrfTokenValid('suivi_signalement_ext_file_view_'.$signalement->getUuid(), $request->query->get('t'));
+
+        // Partenaire : liens des anciens suivis et export PDF (sans entité File, uuid dans le nom)
+        // TODO : Penser à simplifier quand le #6789 sera fait "Stocker dans la table file"
+        $canViewAsPartner = ($isFileOfSignalement || str_contains($filename, $signalement->getUuid()))
+            && $this->isGranted(SignalementVoter::SIGN_VIEW, $signalement);
+
+        if (!$canViewWithToken && !$canViewAsPartner) {
             throw $this->createAccessDeniedException();
         }
         try {
