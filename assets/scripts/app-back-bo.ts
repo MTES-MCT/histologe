@@ -21,8 +21,6 @@ import './vanilla/services/ui/responsive_array.js';
 import './vanilla/services/ui/tabs_manager.js';
 
 import './vanilla/controllers/form_account.js';
-// TODO à la suppression de FEATURE_ORIENTATION : supprimer cet import
-import './vanilla/controllers/form_nde.js';
 import './vanilla/controllers/form_notification.js';
 
 import './vanilla/controllers/back_archived_signalements/back_archived_signalements_reactiver.js'
@@ -53,7 +51,6 @@ import './vanilla/controllers/back_user_index/form_user.js';
 import './vanilla/controllers/back_zone_view/back_zone_index.js';
 import './vanilla/controllers/back_zone_view/back_zone_show.js';
 import './vanilla/controllers/back_config_service_secours/back_config_service_secours.js';
-import './vanilla/controllers/back_signalement_same_address/back_signalement_same_address.js';
 import './vanilla/controllers/back_signalement_without_address/back_signalement_without_address.js';
 import './vanilla/controllers/back_territory_management_arrete_index/back_territory_management_arrete_index.js';
 import './vanilla/controllers/back_arrete_import/back_arrete_import.js';

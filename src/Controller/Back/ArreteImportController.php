@@ -13,7 +13,6 @@ use App\Service\Signalement\SearchFilterOptionDataProvider;
 use App\Service\Signalement\ZipcodeProvider;
 use LongitudeOne\Spatial\Exception\InvalidValueException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -31,12 +30,7 @@ class ArreteImportController extends AbstractController
         private readonly SerializerInterface $serializer,
         private readonly ValidatorInterface $validator,
         private readonly ZipcodeProvider $zipcodeProvider,
-        #[Autowire(env: 'FEATURE_HISTO_ADDRESS')]
-        private readonly bool $featureHistoAddress,
     ) {
-        if (!$this->featureHistoAddress) {
-            throw $this->createNotFoundException();
-        }
     }
 
     #[Route('/import', name: 'back_arrete_import', methods: ['GET'])]

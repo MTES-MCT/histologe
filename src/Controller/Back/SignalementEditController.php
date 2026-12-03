@@ -6,18 +6,14 @@ use App\Dto\Request\Signalement\AdresseOccupantRequest;
 use App\Dto\Request\Signalement\CompositionLogementRequest;
 use App\Dto\Request\Signalement\ConsommationEnergetiqueRequest;
 use App\Dto\Request\Signalement\CoordonneesAgenceRequest;
-use App\Dto\Request\Signalement\CoordonneesBailleurOldRequest;
 use App\Dto\Request\Signalement\CoordonneesBailleurRequest;
 use App\Dto\Request\Signalement\CoordonneesFoyerRequest;
 use App\Dto\Request\Signalement\CoordonneesSyndicRequest;
 use App\Dto\Request\Signalement\CoordonneesTiersRequest;
 use App\Dto\Request\Signalement\InformationsBailleurRequest;
-use App\Dto\Request\Signalement\InformationsLogementRequest;
 use App\Dto\Request\Signalement\InviteTiersRequest;
 use App\Dto\Request\Signalement\OccupationLogementRequest;
-use App\Dto\Request\Signalement\ProcedureDemarchesOldRequest;
 use App\Dto\Request\Signalement\ProcedureDemarchesRequest;
-use App\Dto\Request\Signalement\SituationFoyerOldRequest;
 use App\Dto\Request\Signalement\SituationFoyerRequest;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\Enum\SuiviDelayedType;
@@ -44,7 +40,6 @@ use App\Utils\FormHelper;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -57,12 +52,6 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 #[Route('/bo/signalements')]
 class SignalementEditController extends AbstractController
 {
-    public function __construct(
-        #[Autowire(env: 'FEATURE_ORIENTATION')]
-        private readonly bool $featureOrientation,
-    ) {
-    }
-
     #[Route('/{uuid:signalement}/edit-address', name: 'back_signalement_edit_address', methods: 'POST')]
     #[IsGranted(SignalementVoter::SIGN_EDIT_ADDRESS, subject: 'signalement')]
     public function editAddress(
@@ -126,18 +115,10 @@ class SignalementEditController extends AbstractController
             'target' => '#list-suivis',
             'content' => $this->renderView('back/signalement/view/suivis.html.twig', ['signalement' => $signalement]),
         ];
-        // TODO à la suppression de FEATURE_ORIENTATION : ne garder que la cible du nouvel onglet
-        if ($this->featureOrientation) {
-            $htmlTargetContents[] = [
-                'target' => '#signalement-description-logement-container',
-                'content' => $this->renderView('back/signalement/view/details/description-logement.html.twig', ['signalement' => $signalement]),
-            ];
-        } else {
-            $htmlTargetContents[] = [
-                'target' => '#signalement-information-composition-container',
-                'content' => $this->renderView('back/signalement/view/information/information-composition.html.twig', ['signalement' => $signalement]),
-            ];
-        }
+        $htmlTargetContents[] = [
+            'target' => '#signalement-description-logement-container',
+            'content' => $this->renderView('back/signalement/view/details/description-logement.html.twig', ['signalement' => $signalement]),
+        ];
         $htmlTargetContents[] = [
             'target' => '#signalement-edit-composition-etage-container',
             'content' => $this->renderView('back/signalement/view/panels/_panel-edit-composition-logement-etage.html.twig', ['signalement' => $signalement, 'context' => 'composition-logement']),
@@ -195,28 +176,15 @@ class SignalementEditController extends AbstractController
             'signalement' => $signalement,
             'status' => TiersInvitationStatus::WAITING,
         ]);
-        // TODO à la suppression de FEATURE_ORIENTATION : ne garder que la cible du nouvel onglet
-        if ($this->featureOrientation) {
-            $htmlTargetContents = [
-                [
-                    'target' => '#signalement-coordonnees-tiers-container',
-                    'content' => $this->renderView('back/signalement/view/details/coordonnees-tiers.html.twig', [
-                        'signalement' => $signalement,
-                        'tiersInvitation' => $tiersInvitation,
-                    ]),
-                ],
-            ];
-        } else {
-            $htmlTargetContents = [
-                [
-                    'target' => '#signalement-information-tiers-container',
-                    'content' => $this->renderView('back/signalement/view/information/information-tiers.html.twig', [
-                        'signalement' => $signalement,
-                        'tiersInvitation' => $tiersInvitation,
-                    ]),
-                ],
-            ];
-        }
+        $htmlTargetContents = [
+            [
+                'target' => '#signalement-coordonnees-tiers-container',
+                'content' => $this->renderView('back/signalement/view/details/coordonnees-tiers.html.twig', [
+                    'signalement' => $signalement,
+                    'tiersInvitation' => $tiersInvitation,
+                ]),
+            ],
+        ];
         $htmlTargetContents[] = ['target' => '#list-suivis', 'content' => $this->renderView('back/signalement/view/suivis.html.twig', ['signalement' => $signalement])];
         $functions = [['name' => 'applyFilter']];
 
@@ -296,26 +264,14 @@ class SignalementEditController extends AbstractController
         if ($subscriptionCreated) {
             $flashMessages[] = ['type' => 'success', 'title' => 'Abonnement au dossier', 'message' => User::MSG_SUBSCRIPTION_CREATED];
         }
-        // TODO à la suppression de FEATURE_ORIENTATION : ne garder que la cible du nouvel onglet
-        if ($this->featureOrientation) {
-            $htmlTargetContents = [
-                [
-                    'target' => '#signalement-coordonnees-tiers-container',
-                    'content' => $this->renderView('back/signalement/view/details/coordonnees-tiers.html.twig', [
-                        'signalement' => $signalement, 'tiersInvitation' => $invitation,
-                    ]),
-                ],
-            ];
-        } else {
-            $htmlTargetContents = [
-                [
-                    'target' => '#signalement-information-tiers-container',
-                    'content' => $this->renderView('back/signalement/view/information/information-tiers.html.twig', [
-                        'signalement' => $signalement, 'tiersInvitation' => $invitation,
-                    ]),
-                ],
-            ];
-        }
+        $htmlTargetContents = [
+            [
+                'target' => '#signalement-coordonnees-tiers-container',
+                'content' => $this->renderView('back/signalement/view/details/coordonnees-tiers.html.twig', [
+                    'signalement' => $signalement, 'tiersInvitation' => $invitation,
+                ]),
+            ],
+        ];
         $htmlTargetContents[] = ['target' => '#list-suivis', 'content' => $this->renderView('back/signalement/view/suivis.html.twig', ['signalement' => $signalement])];
         $functions = [['name' => 'applyFilter']];
 
@@ -369,30 +325,14 @@ class SignalementEditController extends AbstractController
                 'content' => $this->renderView('back/signalement/view/header/_title.html.twig', ['signalement' => $signalement]),
             ],
         ];
-        // TODO à la suppression de FEATURE_ORIENTATION : ne garder que les cibles du nouvel onglet
-        if ($this->featureOrientation) {
-            $htmlTargetContents[] = [
-                'target' => '#signalement-coordonnees-foyer-container',
-                'content' => $this->renderView('back/signalement/view/details/coordonnees-foyer.html.twig', ['signalement' => $signalement]),
-            ];
-            $htmlTargetContents[] = [
-                'target' => '#signalement-bailleur-agence-syndic-container',
-                'content' => $this->renderView('back/signalement/view/details/bailleur-agence-syndic.html.twig', ['signalement' => $signalement]),
-            ];
-        } else {
-            $htmlTargetContents[] = [
-                'target' => '#signalement-information-foyer-container',
-                'content' => $this->renderView('back/signalement/view/information/information-foyer.html.twig', ['signalement' => $signalement]),
-            ];
-            $htmlTargetContents[] = [
-                'target' => '#signalement-information-bailleur-container',
-                'content' => $this->renderView('back/signalement/view/information/information-bailleur.html.twig', ['signalement' => $signalement]),
-            ];
-            $htmlTargetContents[] = [
-                'target' => '#signalement-information-agence-container',
-                'content' => $this->renderView('back/signalement/view/information/information-agence.html.twig', ['signalement' => $signalement]),
-            ];
-        }
+        $htmlTargetContents[] = [
+            'target' => '#signalement-coordonnees-foyer-container',
+            'content' => $this->renderView('back/signalement/view/details/coordonnees-foyer.html.twig', ['signalement' => $signalement]),
+        ];
+        $htmlTargetContents[] = [
+            'target' => '#signalement-bailleur-agence-syndic-container',
+            'content' => $this->renderView('back/signalement/view/details/bailleur-agence-syndic.html.twig', ['signalement' => $signalement]),
+        ];
         $htmlTargetContents[] = ['target' => '#list-suivis', 'content' => $this->renderView('back/signalement/view/suivis.html.twig', ['signalement' => $signalement])];
         $functions = [['name' => 'applyFilter']];
 
@@ -409,10 +349,6 @@ class SignalementEditController extends AbstractController
         ValidatorInterface $validator,
         EntityManagerInterface $entityManager,
     ): JsonResponse {
-        // TODO à la suppression de FEATURE_ORIENTATION : supprimer ce contrôle
-        if (!$this->featureOrientation) {
-            throw $this->createNotFoundException();
-        }
         /** @var array<string, mixed> $payload */
         $payload = $request->getPayload()->all();
         $token = is_scalar($payload['_token']) ? (string) $payload['_token'] : '';
@@ -459,65 +395,6 @@ class SignalementEditController extends AbstractController
         return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages, 'closeModal' => true, 'htmlTargetContents' => $htmlTargetContents, 'functions' => $functions]);
     }
 
-    // TODO à la suppression de FEATURE_ORIENTATION :
-    // - supprimer cette route, son DTO CoordonneesBailleurOldRequest et la méthode SignalementManager::updateFromCoordonneesBailleurOldRequest
-    // - supprimer le panel _panel-edit-coordonnees-bailleur-old.html.twig et les tests associés
-    #[Route('/{uuid:signalement}/edit-coordonnees-bailleur-old', name: 'back_signalement_edit_coordonnees_bailleur_old', methods: 'POST')]
-    #[IsGranted(SignalementVoter::SIGN_EDIT_ACTIVE, subject: 'signalement')]
-    public function editCoordonneesBailleurOld(
-        Signalement $signalement,
-        Request $request,
-        SignalementManager $signalementManager,
-        SerializerInterface $serializer,
-        ValidatorInterface $validator,
-        EntityManagerInterface $entityManager,
-    ): JsonResponse {
-        /** @var array<string, mixed> $payload */
-        $payload = $request->getPayload()->all();
-        $token = is_scalar($payload['_token']) ? (string) $payload['_token'] : '';
-        if (!$this->isCsrfTokenValid('signalement_edit_coordonnees_bailleur_old_'.$signalement->getId(), $token)) {
-            $flashMessages[] = ['type' => 'alert', 'title' => 'Erreur', 'message' => MessageHelper::ERROR_MESSAGE_CSRF];
-
-            return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages]);
-        }
-        /** @var CoordonneesBailleurOldRequest $coordonneesBailleurOldRequest */
-        $coordonneesBailleurOldRequest = $serializer->deserialize(
-            json_encode($request->getPayload()->all()),
-            CoordonneesBailleurOldRequest::class,
-            'json'
-        );
-        $validationGroups = ['Default'];
-        $validationGroups[] = $signalement->getProfileDeclarant()->value;
-        $errorMessage = FormHelper::getErrorsFromRequest(
-            $validator,
-            $coordonneesBailleurOldRequest,
-            $validationGroups
-        );
-
-        if (!empty($errorMessage)) {
-            $response = ['code' => Response::HTTP_BAD_REQUEST];
-            $response = [...$response, ...$errorMessage];
-
-            return $this->json($response, $response['code']);
-        }
-        $subscriptionCreated = $signalementManager->updateFromCoordonneesBailleurOldRequest($signalement, $coordonneesBailleurOldRequest);
-        $entityManager->flush();
-        $flashMessages[] = ['type' => 'success', 'title' => 'Modifications enregistrées', 'message' => 'Les coordonnées du bailleur ont bien été modifiées.'];
-        if ($subscriptionCreated) {
-            $flashMessages[] = ['type' => 'success', 'title' => 'Abonnement au dossier', 'message' => User::MSG_SUBSCRIPTION_CREATED];
-        }
-        $htmlTargetContents = [
-            [
-                'target' => '#signalement-information-bailleur-container',
-                'content' => $this->renderView('back/signalement/view/information/information-bailleur.html.twig', ['signalement' => $signalement]),
-            ],
-        ];
-        $htmlTargetContents[] = ['target' => '#list-suivis', 'content' => $this->renderView('back/signalement/view/suivis.html.twig', ['signalement' => $signalement])];
-        $functions = [['name' => 'applyFilter']];
-
-        return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages, 'closeModal' => true, 'htmlTargetContents' => $htmlTargetContents, 'functions' => $functions]);
-    }
-
     #[Route('/{uuid:signalement}/edit-informations-bailleur', name: 'back_signalement_edit_informations_bailleur', methods: 'POST')]
     #[IsGranted(SignalementVoter::SIGN_EDIT_ACTIVE, subject: 'signalement')]
     public function editInformationsBailleur(
@@ -528,10 +405,6 @@ class SignalementEditController extends AbstractController
         ValidatorInterface $validator,
         EntityManagerInterface $entityManager,
     ): JsonResponse {
-        // TODO à la suppression de FEATURE_ORIENTATION : supprimer ce contrôle
-        if (!$this->featureOrientation) {
-            throw $this->createNotFoundException();
-        }
         /** @var array<string, mixed> $payload */
         $payload = $request->getPayload()->all();
         $token = is_scalar($payload['_token']) ? (string) $payload['_token'] : '';
@@ -623,22 +496,12 @@ class SignalementEditController extends AbstractController
         if ($subscriptionCreated) {
             $flashMessages[] = ['type' => 'success', 'title' => 'Abonnement au dossier', 'message' => User::MSG_SUBSCRIPTION_CREATED];
         }
-        // TODO à la suppression de FEATURE_ORIENTATION : ne garder que la cible du nouvel onglet
-        if ($this->featureOrientation) {
-            $htmlTargetContents = [
-                [
-                    'target' => '#signalement-coordonnees-agence-container',
-                    'content' => $this->renderView('back/signalement/view/details/coordonnees-agence.html.twig', ['signalement' => $signalement]),
-                ],
-            ];
-        } else {
-            $htmlTargetContents = [
-                [
-                    'target' => '#signalement-information-agence-container',
-                    'content' => $this->renderView('back/signalement/view/information/information-agence.html.twig', ['signalement' => $signalement]),
-                ],
-            ];
-        }
+        $htmlTargetContents = [
+            [
+                'target' => '#signalement-coordonnees-agence-container',
+                'content' => $this->renderView('back/signalement/view/details/coordonnees-agence.html.twig', ['signalement' => $signalement]),
+            ],
+        ];
         $htmlTargetContents[] = ['target' => '#list-suivis', 'content' => $this->renderView('back/signalement/view/suivis.html.twig', ['signalement' => $signalement])];
         $functions = [['name' => 'applyFilter']];
 
@@ -690,22 +553,13 @@ class SignalementEditController extends AbstractController
         if ($subscriptionCreated) {
             $flashMessages[] = ['type' => 'success', 'title' => 'Abonnement au dossier', 'message' => User::MSG_SUBSCRIPTION_CREATED];
         }
-        // TODO à la suppression de FEATURE_ORIENTATION : ne garder que la cible du nouvel onglet
-        if ($this->featureOrientation) {
-            $htmlTargetContents = [
-                [
-                    'target' => '#signalement-coordonnees-syndic-container',
-                    'content' => $this->renderView('back/signalement/view/details/coordonnees-syndic.html.twig', ['signalement' => $signalement]),
-                ],
-            ];
-        } else {
-            $htmlTargetContents = [
-                [
-                    'target' => '#signalement-information-syndic-container',
-                    'content' => $this->renderView('back/signalement/view/information/information-syndic.html.twig', ['signalement' => $signalement]),
-                ],
-            ];
-        }
+
+        $htmlTargetContents = [
+            [
+                'target' => '#signalement-coordonnees-syndic-container',
+                'content' => $this->renderView('back/signalement/view/details/coordonnees-syndic.html.twig', ['signalement' => $signalement]),
+            ],
+        ];
         $htmlTargetContents[] = ['target' => '#list-suivis', 'content' => $this->renderView('back/signalement/view/suivis.html.twig', ['signalement' => $signalement])];
         $functions = [['name' => 'applyFilter']];
 
@@ -723,10 +577,6 @@ class SignalementEditController extends AbstractController
         EntityManagerInterface $entityManager,
         SignalementQualificationNde $signalementQualificationNdeService,
     ): JsonResponse {
-        // TODO à la suppression de FEATURE_ORIENTATION : supprimer ce contrôle
-        if (!$this->featureOrientation) {
-            throw $this->createNotFoundException();
-        }
         /** @var array<string, mixed> $payload */
         $payload = $request->getPayload()->all();
         $token = is_scalar($payload['_token']) ? (string) $payload['_token'] : '';
@@ -798,69 +648,6 @@ class SignalementEditController extends AbstractController
         return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages, 'closeModal' => true, 'htmlTargetContents' => $htmlTargetContents, 'functions' => $functions]);
     }
 
-    // TODO à la suppression de FEATURE_ORIENTATION :
-    // - supprimer cette route, son DTO InformationsLogementRequest et la méthode SignalementManager::updateFromInformationsLogementRequest
-    // - supprimer le panel _panel-edit-informations-logement.html.twig et les tests associés
-    #[Route('/{uuid:signalement}/edit-informations-logement', name: 'back_signalement_edit_informations_logement', methods: 'POST')]
-    #[IsGranted(SignalementVoter::SIGN_EDIT_ACTIVE, subject: 'signalement')]
-    public function editInformationsLogement(
-        Signalement $signalement,
-        Request $request,
-        SignalementManager $signalementManager,
-        SerializerInterface $serializer,
-        ValidatorInterface $validator,
-        EntityManagerInterface $entityManager,
-    ): JsonResponse {
-        /** @var array<string, mixed> $payload */
-        $payload = $request->getPayload()->all();
-        $token = is_scalar($payload['_token']) ? (string) $payload['_token'] : '';
-        if (!$this->isCsrfTokenValid('signalement_edit_informations_logement_'.$signalement->getId(), $token)) {
-            $flashMessages[] = ['type' => 'alert', 'title' => 'Erreur', 'message' => MessageHelper::ERROR_MESSAGE_CSRF];
-
-            return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages]);
-        }
-        /** @var InformationsLogementRequest $informationsLogementRequest */
-        $informationsLogementRequest = $serializer->deserialize(
-            json_encode($request->getPayload()->all()),
-            InformationsLogementRequest::class,
-            'json'
-        );
-        $validationGroups = ['Default'];
-        $validationGroups[] = $signalement->isV2() ? $signalement->getProfileDeclarant()->value : 'EDIT_'.$signalement->getProfileDeclarant()->value;
-
-        $errorMessage = FormHelper::getErrorsFromRequest(
-            $validator,
-            $informationsLogementRequest,
-            $validationGroups
-        );
-
-        if (!empty($errorMessage)) {
-            $response = ['code' => Response::HTTP_BAD_REQUEST];
-            $response = [...$response, ...$errorMessage];
-
-            return $this->json($response, $response['code']);
-        }
-        $subscriptionCreated = $signalementManager->updateFromInformationsLogementRequest($signalement, $informationsLogementRequest);
-        $entityManager->flush();
-        $flashMessages[] = ['type' => 'success', 'title' => 'Modifications enregistrées', 'message' => 'Les informations du logement ont bien été modifiées.'];
-        if ($subscriptionCreated) {
-            $flashMessages[] = ['type' => 'success', 'title' => 'Abonnement au dossier', 'message' => User::MSG_SUBSCRIPTION_CREATED];
-        }
-        $htmlTargetContents = [
-            [
-                'target' => '#signalement-information-logement-container',
-                'content' => $this->renderView('back/signalement/view/information/information-logement.html.twig', ['signalement' => $signalement]),
-            ],
-        ];
-        $htmlTargetContents[] = ['target' => '#list-suivis', 'content' => $this->renderView('back/signalement/view/suivis.html.twig', ['signalement' => $signalement])];
-        $functions = [['name' => 'applyFilter']];
-
-        return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages, 'closeModal' => true, 'htmlTargetContents' => $htmlTargetContents, 'functions' => $functions]);
-    }
-
-    // TODO à la suppression de FEATURE_ORIENTATION : renommer en description-logement (route, méthode, DTO CompositionLogementRequest,
-    // SignalementManager::updateFromCompositionLogementRequest, panel _panel-edit-composition-logement.html.twig et tests)
-    // (non renommé tant que le panel est partagé avec l'ancien onglet Situation)
     #[Route('/{uuid:signalement}/edit-composition-logement', name: 'back_signalement_edit_composition_logement', methods: 'POST')]
     #[IsGranted(SignalementVoter::SIGN_EDIT_ACTIVE, subject: 'signalement')]
     public function editCompositionLogement(
@@ -909,56 +696,48 @@ class SignalementEditController extends AbstractController
             $flashMessages[] = ['type' => 'success', 'title' => 'Abonnement au dossier', 'message' => User::MSG_SUBSCRIPTION_CREATED];
         }
         $htmlTargetContents = $signalementAddressContentService->getHtmlTargetContentsForSignalementAddress($signalement);
-        // TODO à la suppression de FEATURE_ORIENTATION : ne garder que la cible du nouvel onglet
-        if ($this->featureOrientation) {
-            $htmlTargetContents[] = [
-                'target' => '#signalement-description-logement-container',
-                'content' => $this->renderView('back/signalement/view/details/description-logement.html.twig', ['signalement' => $signalement]),
-            ];
-            // on met à jour le bloc occupation du logement qui affiche les désordres des autres occupants pour un appartement
-            $htmlTargetContents[] = [
-                'target' => '#signalement-occupation-logement-container',
-                'content' => $this->renderView('back/signalement/view/details/occupation-logement.html.twig', ['signalement' => $signalement]),
-            ];
-            // on met à jour le bloc consommation énergétique dont le calcul dépend de la superficie du logement
-            [$signalementQualificationNDE, $signalementQualificationNDECriticites] = $signalementQualificationNdeService->getSignalementQualificationNdeAndCriticites($signalement);
-            $htmlTargetContents[] = [
-                'target' => '#signalement-consommation-energetique-container',
-                'content' => $this->renderView('back/signalement/view/details/consommation-energetique.html.twig', [
-                    'signalement' => $signalement,
-                    'signalementQualificationNDE' => $signalementQualificationNDE,
-                    'signalementQualificationNDECriticite' => $signalementQualificationNDECriticites,
-                ]),
-            ];
-            // on met à jour le champ superficie du panel d'édition de la consommation énergétique
-            $htmlTargetContents[] = [
-                'target' => '#signalement-edit-consommation-energetique-superficie-container',
-                'content' => $this->renderBlockView(
-                    'back/signalement/view/panels/_panel-edit-consommation-energetique.html.twig',
-                    'superficie_field',
-                    ['signalement' => $signalement]
-                ),
-            ];
-            // on met à jour le champ autres occupants du panel d'édition de l'occupation du logement (affiché pour un appartement)
-            $htmlTargetContents[] = [
-                'target' => '#autresOccupantsDesordre-container',
-                'content' => $this->renderBlockView(
-                    'back/signalement/view/panels/_panel-edit-occupation-logement.html.twig',
-                    'autres_occupants_desordre_field',
-                    ['signalement' => $signalement]
-                ),
-            ];
-            // on met à jour la pré-évaluation automatique (score et qualifications recalculés) de l'onglet orientation
-            $htmlTargetContents[] = [
-                'target' => '#signalement-pre-evaluation-container',
-                'content' => $this->renderView('back/signalement/view/orientation/pre-evaluation.html.twig', ['signalement' => $signalement]),
-            ];
-        } else {
-            $htmlTargetContents[] = [
-                'target' => '#signalement-information-composition-container',
-                'content' => $this->renderView('back/signalement/view/information/information-composition.html.twig', ['signalement' => $signalement]),
-            ];
-        }
+        $htmlTargetContents[] = [
+            'target' => '#signalement-description-logement-container',
+            'content' => $this->renderView('back/signalement/view/details/description-logement.html.twig', ['signalement' => $signalement]),
+        ];
+        // on met à jour le bloc occupation du logement qui affiche les désordres des autres occupants pour un appartement
+        $htmlTargetContents[] = [
+            'target' => '#signalement-occupation-logement-container',
+            'content' => $this->renderView('back/signalement/view/details/occupation-logement.html.twig', ['signalement' => $signalement]),
+        ];
+        // on met à jour le bloc consommation énergétique dont le calcul dépend de la superficie du logement
+        [$signalementQualificationNDE, $signalementQualificationNDECriticites] = $signalementQualificationNdeService->getSignalementQualificationNdeAndCriticites($signalement);
+        $htmlTargetContents[] = [
+            'target' => '#signalement-consommation-energetique-container',
+            'content' => $this->renderView('back/signalement/view/details/consommation-energetique.html.twig', [
+                'signalement' => $signalement,
+                'signalementQualificationNDE' => $signalementQualificationNDE,
+                'signalementQualificationNDECriticite' => $signalementQualificationNDECriticites,
+            ]),
+        ];
+        // on met à jour le champ superficie du panel d'édition de la consommation énergétique
+        $htmlTargetContents[] = [
+            'target' => '#signalement-edit-consommation-energetique-superficie-container',
+            'content' => $this->renderBlockView(
+                'back/signalement/view/panels/_panel-edit-consommation-energetique.html.twig',
+                'superficie_field',
+                ['signalement' => $signalement]
+            ),
+        ];
+        // on met à jour le champ autres occupants du panel d'édition de l'occupation du logement (affiché pour un appartement)
+        $htmlTargetContents[] = [
+            'target' => '#autresOccupantsDesordre-container',
+            'content' => $this->renderBlockView(
+                'back/signalement/view/panels/_panel-edit-occupation-logement.html.twig',
+                'autres_occupants_desordre_field',
+                ['signalement' => $signalement]
+            ),
+        ];
+        // on met à jour la pré-évaluation automatique (score et qualifications recalculés) de l'onglet orientation
+        $htmlTargetContents[] = [
+            'target' => '#signalement-pre-evaluation-container',
+            'content' => $this->renderView('back/signalement/view/orientation/pre-evaluation.html.twig', ['signalement' => $signalement]),
+        ];
         $htmlTargetContents[] = [
             'target' => '#signalement-edit-address-etage-container',
             'content' => $this->renderView('back/signalement/view/panels/_panel-edit-composition-logement-etage.html.twig', ['signalement' => $signalement, 'context' => 'address']),
@@ -983,10 +762,6 @@ class SignalementEditController extends AbstractController
         ValidatorInterface $validator,
         EntityManagerInterface $entityManager,
     ): JsonResponse {
-        // TODO à la suppression de FEATURE_ORIENTATION : supprimer ce contrôle
-        if (!$this->featureOrientation) {
-            throw $this->createNotFoundException();
-        }
         /** @var array<string, mixed> $payload */
         $payload = $request->getPayload()->all();
         $token = is_scalar($payload['_token']) ? (string) $payload['_token'] : '';
@@ -1041,63 +816,6 @@ class SignalementEditController extends AbstractController
         return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages, 'closeModal' => true, 'htmlTargetContents' => $htmlTargetContents, 'functions' => $functions]);
     }
 
-    // TODO à la suppression de FEATURE_ORIENTATION :
-    // - supprimer cette route, son DTO SituationFoyerOldRequest et la méthode SignalementManager::updateFromSituationFoyerOldRequest
-    // - supprimer le panel _panel-edit-situation-foyer-old.html.twig et les tests associés
-    #[Route('/{uuid:signalement}/edit-situation-foyer-old', name: 'back_signalement_edit_situation_foyer_old', methods: 'POST')]
-    #[IsGranted(SignalementVoter::SIGN_EDIT_ACTIVE, subject: 'signalement')]
-    public function editSituationFoyerOld(
-        Signalement $signalement,
-        Request $request,
-        SignalementManager $signalementManager,
-        SerializerInterface $serializer,
-        ValidatorInterface $validator,
-        EntityManagerInterface $entityManager,
-    ): JsonResponse {
-        /** @var array<string, mixed> $payload */
-        $payload = $request->getPayload()->all();
-        $token = is_scalar($payload['_token']) ? (string) $payload['_token'] : '';
-        if (!$this->isCsrfTokenValid('signalement_edit_situation_foyer_old_'.$signalement->getId(), $token)) {
-            $flashMessages[] = ['type' => 'alert', 'title' => 'Erreur', 'message' => MessageHelper::ERROR_MESSAGE_CSRF];
-
-            return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages]);
-        }
-        /** @var SituationFoyerOldRequest $situationFoyerOldRequest */
-        $situationFoyerOldRequest = $serializer->deserialize(
-            json_encode($request->getPayload()->all()),
-            SituationFoyerOldRequest::class,
-            'json'
-        );
-
-        $validationGroups = ['Default'];
-        $validationGroups[] = $signalement->isV2() ? $signalement->getProfileDeclarant()->value : 'EDIT_'.$signalement->getProfileDeclarant()->value;
-
-        $errorMessage = FormHelper::getErrorsFromRequest($validator, $situationFoyerOldRequest, $validationGroups);
-
-        if (!empty($errorMessage)) {
-            $response = ['code' => Response::HTTP_BAD_REQUEST];
-            $response = [...$response, ...$errorMessage];
-
-            return $this->json($response, $response['code']);
-        }
-        $subscriptionCreated = $signalementManager->updateFromSituationFoyerOldRequest($signalement, $situationFoyerOldRequest);
-        $entityManager->flush();
-        $flashMessages[] = ['type' => 'success', 'title' => 'Modifications enregistrées', 'message' => 'La situation du foyer a bien été modifiée.'];
-        if ($subscriptionCreated) {
-            $flashMessages[] = ['type' => 'success', 'title' => 'Abonnement au dossier', 'message' => User::MSG_SUBSCRIPTION_CREATED];
-        }
-        $htmlTargetContents = [
-            [
-                'target' => '#signalement-information-situation-foyer-container',
-                'content' => $this->renderView('back/signalement/view/information/information-situation-foyer.html.twig', ['signalement' => $signalement]),
-            ],
-        ];
-        $htmlTargetContents[] = ['target' => '#list-suivis', 'content' => $this->renderView('back/signalement/view/suivis.html.twig', ['signalement' => $signalement])];
-        $functions = [['name' => 'applyFilter']];
-
-        return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages, 'closeModal' => true, 'htmlTargetContents' => $htmlTargetContents, 'functions' => $functions]);
-    }
-
     #[Route('/{uuid:signalement}/edit-procedure-demarches', name: 'back_signalement_edit_procedure_demarches', methods: 'POST')]
     #[IsGranted(SignalementVoter::SIGN_EDIT_ACTIVE, subject: 'signalement')]
     public function editProcedureDemarches(
@@ -1108,10 +826,6 @@ class SignalementEditController extends AbstractController
         ValidatorInterface $validator,
         EntityManagerInterface $entityManager,
     ): JsonResponse {
-        // TODO à la suppression de FEATURE_ORIENTATION : supprimer ce contrôle
-        if (!$this->featureOrientation) {
-            throw $this->createNotFoundException();
-        }
         /** @var array<string, mixed> $payload */
         $payload = $request->getPayload()->all();
         $token = is_scalar($payload['_token']) ? (string) $payload['_token'] : '';
@@ -1153,62 +867,6 @@ class SignalementEditController extends AbstractController
         $htmlTargetContents[] = [
             'target' => '#signalement-pre-evaluation-container',
             'content' => $this->renderView('back/signalement/view/orientation/pre-evaluation.html.twig', ['signalement' => $signalement]),
-        ];
-        $htmlTargetContents[] = ['target' => '#list-suivis', 'content' => $this->renderView('back/signalement/view/suivis.html.twig', ['signalement' => $signalement])];
-        $functions = [['name' => 'applyFilter']];
-
-        return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages, 'closeModal' => true, 'htmlTargetContents' => $htmlTargetContents, 'functions' => $functions]);
-    }
-
-    // TODO à la suppression de FEATURE_ORIENTATION :
-    // - supprimer cette route, son DTO ProcedureDemarchesOldRequest et la méthode SignalementManager::updateFromProcedureDemarchesOldRequest
-    // - supprimer le panel _panel-edit-procedure-demarches-old.html.twig et les tests associés
-    #[Route('/{uuid:signalement}/edit-procedure-demarches-old', name: 'back_signalement_edit_procedure_demarches_old', methods: 'POST')]
-    #[IsGranted(SignalementVoter::SIGN_EDIT_ACTIVE, subject: 'signalement')]
-    public function editProcedureDemarchesOld(
-        Signalement $signalement,
-        Request $request,
-        SignalementManager $signalementManager,
-        SerializerInterface $serializer,
-        ValidatorInterface $validator,
-        EntityManagerInterface $entityManager,
-    ): JsonResponse {
-        /** @var array<string, mixed> $payload */
-        $payload = $request->getPayload()->all();
-        $token = is_scalar($payload['_token']) ? (string) $payload['_token'] : '';
-        if (!$this->isCsrfTokenValid('signalement_edit_procedure_demarches_old_'.$signalement->getId(), $token)) {
-            $flashMessages[] = ['type' => 'alert', 'title' => 'Erreur', 'message' => MessageHelper::ERROR_MESSAGE_CSRF];
-
-            return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages]);
-        }
-        /** @var ProcedureDemarchesOldRequest $procedureDemarchesOldRequest */
-        $procedureDemarchesOldRequest = $serializer->deserialize(
-            json_encode($request->getPayload()->all()),
-            ProcedureDemarchesOldRequest::class,
-            'json'
-        );
-        $validationGroups = ['Default'];
-        $validationGroups[] = $signalement->isV2() ? $signalement->getProfileDeclarant()->value : 'EDIT_'.$signalement->getProfileDeclarant()->value;
-
-        $errorMessage = FormHelper::getErrorsFromRequest($validator, $procedureDemarchesOldRequest, $validationGroups);
-
-        if (!empty($errorMessage)) {
-            $response = ['code' => Response::HTTP_BAD_REQUEST];
-            $response = [...$response, ...$errorMessage];
-
-            return $this->json($response, $response['code']);
-        }
-        $subscriptionCreated = $signalementManager->updateFromProcedureDemarchesOldRequest($signalement, $procedureDemarchesOldRequest);
-        $entityManager->flush();
-        $flashMessages[] = ['type' => 'success', 'title' => 'Modifications enregistrées', 'message' => 'Les procédures et démarches ont bien été modifiées.'];
-        if ($subscriptionCreated) {
-            $flashMessages[] = ['type' => 'success', 'title' => 'Abonnement au dossier', 'message' => User::MSG_SUBSCRIPTION_CREATED];
-        }
-        $htmlTargetContents = [
-            [
-                'target' => '#signalement-information-procedure-container',
-                'content' => $this->renderView('back/signalement/view/information/information-procedure.html.twig', ['signalement' => $signalement]),
-            ],
         ];
         $htmlTargetContents[] = ['target' => '#list-suivis', 'content' => $this->renderView('back/signalement/view/suivis.html.twig', ['signalement' => $signalement])];
         $functions = [['name' => 'applyFilter']];
@@ -1260,10 +918,6 @@ class SignalementEditController extends AbstractController
         EntityManagerInterface $entityManager,
         SignalementQualificationNde $signalementQualificationNdeService,
     ): JsonResponse {
-        // TODO à la suppression de FEATURE_ORIENTATION : supprimer ce contrôle
-        if (!$this->featureOrientation) {
-            throw $this->createNotFoundException();
-        }
         /** @var array<string, mixed> $payload */
         $payload = $request->getPayload()->all();
         $token = is_scalar($payload['_token']) ? (string) $payload['_token'] : '';

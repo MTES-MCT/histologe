@@ -31,7 +31,6 @@ use App\Utils\FormHelper;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
@@ -60,8 +59,6 @@ class SignalementVisitesController extends AbstractController
         private readonly WorkflowInterface $interventionPlanningStateMachine,
         private readonly EntityManagerInterface $entityManager,
         private readonly InterventionManager $interventionManager,
-        #[Autowire(env: 'FEATURE_ORIENTATION')]
-        private readonly bool $featureOrientation,
         private readonly TabOrientationService $tabOrientationService,
         private readonly ImageManipulationHandler $imageManipulationHandler,
         private readonly FileScanner $fileScanner,
@@ -159,12 +156,10 @@ class SignalementVisitesController extends AbstractController
                 'content' => $this->renderView('back/signalement/view/tab-documents-visites.html.twig', ['signalement' => $signalement]),
             ],
         ];
-        if ($this->featureOrientation) {
-            $htmlTargetContents[] = [
-                'target' => '#tabpanel-orientation-panel',
-                'content' => $this->renderView('back/signalement/view/tabs/tab-orientation.html.twig', ['tabOrientationItems' => $this->tabOrientationService->getTabOrientationItems($signalement)]),
-            ];
-        }
+        $htmlTargetContents[] = [
+            'target' => '#tabpanel-orientation-panel',
+            'content' => $this->renderView('back/signalement/view/tabs/tab-orientation.html.twig', ['tabOrientationItems' => $this->tabOrientationService->getTabOrientationItems($signalement)]),
+        ];
         $functions = [
             ['name' => 'applyFilter'],
             ['name' => 'openPhotoAlbumAddEventListeners'],

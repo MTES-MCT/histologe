@@ -14,7 +14,6 @@ class ArreteControllerTest extends WebTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $_ENV['FEATURE_HISTO_ADDRESS'] = '1';
     }
 
     public function testIndexForSuperAdmin(): void
@@ -76,11 +75,5 @@ class ArreteControllerTest extends WebTestCase
         $contentType = $response->headers->get('Content-Type');
         $this->assertStringContainsString('text/html', $contentType);
         $this->assertStringContainsString('Access Denied. The user doesn\'t have ROLE_ADMIN_TERRITORY.', (string) $response->getContent());
-    }
-
-    protected function tearDown(): void
-    {
-        $_ENV['FEATURE_HISTO_ADDRESS'] = '0';
-        parent::tearDown();
     }
 }

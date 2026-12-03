@@ -4,7 +4,6 @@ namespace App\Tests\Functional\Manager;
 
 use App\Dto\Request\Signalement\CompositionLogementRequest;
 use App\Dto\Request\Signalement\ConsommationEnergetiqueRequest;
-use App\Dto\Request\Signalement\QualificationNDERequest;
 use App\Entity\Affectation;
 use App\Entity\Enum\AffectationStatus;
 use App\Entity\Enum\MotifCloture;
@@ -12,7 +11,6 @@ use App\Entity\Enum\MotifClotureUsager;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Partner;
 use App\Entity\Signalement;
-use App\Entity\SignalementQualification;
 use App\Entity\Territory;
 use App\Entity\User;
 use App\Factory\SignalementAffectationListViewFactory;
@@ -34,7 +32,6 @@ use App\Repository\SignalementRepository;
 use App\Repository\TerritoryRepository;
 use App\Service\Signalement\CriticiteCalculator;
 use App\Service\Signalement\DesordreTraitement\DesordreCompositionLogementLoader;
-use App\Service\Signalement\Qualification\QualificationStatusService;
 use App\Service\Signalement\Qualification\SignalementQualificationUpdater;
 use App\Service\Signalement\SignalementAddressUpdater;
 use App\Service\Signalement\ZipcodeProvider;
@@ -53,7 +50,6 @@ class SignalementManagerTest extends WebTestCase
     private EntityManagerInterface $entityManager;
     private Security $security;
     private SignalementImportFactory $signalementImportFactory;
-    private QualificationStatusService $qualificationStatusService;
     private SignalementAffectationListViewFactory $signalementAffectationListViewFactory;
     private SignalementExportFactory $signalementExportFactory;
     private SignalementManager $signalementManager;
@@ -85,7 +81,6 @@ class SignalementManagerTest extends WebTestCase
         $this->entityManager = $em;
         $this->security = static::getContainer()->get('security.helper');
         $this->signalementImportFactory = static::getContainer()->get(SignalementImportFactory::class);
-        $this->qualificationStatusService = static::getContainer()->get(QualificationStatusService::class);
         $this->signalementAffectationListViewFactory = static::getContainer()->get(
             SignalementAffectationListViewFactory::class
         );
@@ -113,7 +108,6 @@ class SignalementManagerTest extends WebTestCase
             $this->security,
             $this->entityManager,
             $this->signalementImportFactory,
-            $this->qualificationStatusService,
             $this->signalementAffectationListViewFactory,
             $this->signalementExportFactory,
             $this->suroccupationSpecification,
@@ -500,44 +494,6 @@ class SignalementManagerTest extends WebTestCase
         foreach ($signalement->getAffectations() as $affectation) {
             $this->assertNotSame(AffectationStatus::WAIT, $affectation->getStatut());
         }
-    }
-
-    // TODO à la suppression de FEATURE_ORIENTATION : supprimer ce test (méthode updateFromSignalementQualification supprimée)
-    public function testUpdateFromSignalementQualificationWithNdeRequest(): void
-    {
-        /** @var Signalement $signalement */
-        $signalement = $this->signalementRepository->findOneBy(['reference' => '2023-8']);
-        /** @var SignalementQualification $signalementQualification */
-        $signalementQualification = $signalement->getSignalementQualifications()->first();
-        $qualificationNDERequest = new QualificationNDERequest(
-            dateEntree: '1970-01-01',
-            dateDernierDPE: '2023-01-02',
-            superficie: 50,
-            consommationEnergie: 10000,
-            dpe: true
-        );
-        $this->signalementManager->updateFromSignalementQualification($signalementQualification, $qualificationNDERequest);
-        $this->assertEquals('1970-01-01', $signalement->getDateEntree()->format('Y-m-d'));
-        $this->assertEquals(50, $signalement->getSuperficie());
-    }
-
-    // TODO à la suppression de FEATURE_ORIENTATION : supprimer ce test (méthode updateFromSignalementQualification supprimée)
-    public function testUpdateFromSignalementQualificationWithNullNdeRequest(): void
-    {
-        /** @var Signalement $signalement */
-        $signalement = $this->signalementRepository->findOneBy(['reference' => '2023-8']);
-        /** @var SignalementQualification $signalementQualification */
-        $signalementQualification = $signalement->getSignalementQualifications()->first();
-        $qualificationNDERequest = new QualificationNDERequest(
-            dateEntree: null,
-            dateDernierDPE: null,
-            superficie: null,
-            consommationEnergie: null,
-            dpe: null
-        );
-        $this->signalementManager->updateFromSignalementQualification($signalementQualification, $qualificationNDERequest);
-        $this->assertEquals('2023-01-08', $signalement->getDateEntree()->format('Y-m-d'));
-        $this->assertEquals(100, $signalement->getSuperficie());
     }
 
     /**
