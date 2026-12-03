@@ -193,7 +193,7 @@ class SignalementFileController extends AbstractController
         /** @var Signalement $signalement */
         $signalement = $signalementRepository->findOneByCodeForPublic($code);
         if (null === $signalement) {
-            return $this->json(['response' => 'Signalement introuvable'], Response::HTTP_NOT_FOUND);
+            throw $this->createNotFoundException('Signalement introuvable');
         }
         $this->denyAccessUnlessGranted(SignalementFoVoter::SIGN_USAGER_EDIT, $signalement);
         /** @var SignalementUser $signalementUser */
@@ -242,7 +242,7 @@ class SignalementFileController extends AbstractController
         /** @var Signalement $signalement */
         $signalement = $signalementRepository->findOneByCodeForPublic($code);
         if (null === $signalement) {
-            return $this->json(['response' => 'Signalement introuvable'], Response::HTTP_NOT_FOUND);
+            throw $this->createNotFoundException('Signalement introuvable');
         }
         $this->denyAccessUnlessGranted(SignalementFoVoter::SIGN_USAGER_VIEW, $signalement);
         /** @var SignalementUser $signalementUser */
