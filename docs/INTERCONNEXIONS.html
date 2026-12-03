@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartographie des interconnexions – Signal Logement</title>
+<style>
+  :root { color-scheme: light; --ink:#172b4d; --muted:#52647a; --line:#d9e1ea; --head:#eaf0f6; --accent:#245b86; --bg:#f5f7fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:#243447; font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  main { max-width:1200px; margin:36px auto; padding:0 22px 48px; }
+  header { margin-bottom:30px; padding:28px 30px; background:#fff; border:1px solid var(--line); border-radius:12px; }
+  h1 { margin:0 0 8px; color:var(--ink); font-size:clamp(1.7rem,3vw,2.25rem); line-height:1.2; }
+  header p { margin:0; color:var(--muted); }
+  section { margin:26px 0; padding:26px; background:#fff; border:1px solid var(--line); border-radius:12px; }
+  h2 { margin:0 0 18px; color:var(--ink); font-size:1.35rem; line-height:1.3; }
+  h3 { margin:22px 0 8px; color:var(--ink); font-size:1.05rem; }
+  .table-wrap { width:100%; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; min-width:720px; }
+  th,td { padding:12px 14px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { background:var(--head); color:var(--ink); font-weight:650; }
+  tbody tr:nth-child(even) { background:#fafbfd; }
+  ul { margin:10px 0 0; padding-left:22px; }
+  li { margin:8px 0; }
+  code { padding:2px 5px; background:#f0f3f7; border-radius:4px; font:0.92em ui-monospace,SFMono-Regular,Consolas,monospace; overflow-wrap:anywhere; }
+  a { color:#145b91; text-decoration:underline; text-underline-offset:2px; }
+  strong { color:#1b2e46; }
+  .note { margin-top:16px; padding:14px 16px; background:#f1f6fa; border-left:4px solid var(--accent); border-radius:4px; }
+  @media (max-width:640px) {
+    main { margin:16px auto; padding:0 12px 28px; }
+    header,section { padding:19px; }
+    th,td { padding:10px; }
+  }
+  @media print {
+    body { background:#fff; font-size:11pt; }
+    main { max-width:none; margin:0; padding:0; }
+    header,section { border:0; border-radius:0; padding:12px 0; break-inside:avoid; }
+    section { break-inside:auto; }
+    table { min-width:0; font-size:9pt; }
+    th,td { padding:7px; }
+    a { color:inherit; }
+  }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Cartographie des interconnexions</h1>
+  <p>Signal Logement — échanges de données, services tiers et accès externes</p>
+</header>
+
+<section>
+<h2>1. Interconnexions métier avec les SI des partenaires (données personnelles transmises)</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Interconnexion</th><th>Sens</th><th>Données</th><th>Code</th></tr></thead>
+<tbody>
+<tr>
+<td><strong>Esabora SI-SH</strong> (ARS, SISH)</td>
+<td>Envoi des dossiers (dossier, personnes, adresse) et récupération de l'état des dossiers, des visites et des arrêtés (<code>SISH_ETAT_DOSSIER_SAS</code>, <code>SISH_VISITES_DOSSIER_SAS</code>, <code>SISH_ARRETES_DOSSIER_SAS</code>)</td>
+<td>Identité et coordonnées de l'occupant et du propriétaire, adresse, désordres, pièces jointes</td>
+<td><code>EsaboraSISHService.php</code></td>
+</tr>
+<tr>
+<td><strong>Esabora SCHS</strong> (services communaux d'hygiène et de santé)</td>
+<td>Envoi des dossiers et synchronisation de l'état, des événements et des fichiers (<code>WS_ETAT_DOSSIER_SAS</code>, <code>WS_EVT_DOSSIER_SAS</code>)</td>
+<td>Mêmes données</td>
+<td><code>EsaboraSCHSService.php</code></td>
+</tr>
+<tr>
+<td><strong>iDoss</strong> (état civil / SCHS)</td>
+<td>Création du dossier, envoi des fichiers (20 au maximum), récupération des statuts</td>
+<td>Dossier et pièces jointes</td>
+<td><code>IdossService.php</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>Pour Esabora et iDoss, l'URL et les identifiants (token ou OAuth2) sont configurés <strong>par partenaire</strong>, donc il y a une instance par collectivité.</li>
+<li>Les échanges sont asynchrones (Messenger + crons) et chaque appel est tracé dans <code>JobEvent</code> (requête et réponse). C'est à signaler pour la durée de conservation.</li>
+</ul>
+</section>
+
+<section>
+<h2>2. API publiques de l'État appelées par le serveur</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>API</th><th>Usage</th><th>Données envoyées</th></tr></thead>
+<tbody>
+<tr><td><strong>Géoplateforme IGN / BAN</strong> (<code>data.geopf.fr/geocodage</code>)</td><td>Géocodage des adresses, contrôle des codes postaux</td><td>Adresse du logement</td></tr>
+<tr><td><strong>RNB</strong> (<code>rnb-api.beta.gouv.fr</code>)</td><td>Identifiant du bâtiment</td><td>Identifiant RNB ou coordonnées</td></tr>
+<tr><td><strong>RIAL (DGFiP)</strong> (<code>URL_DGFIP</code>, OAuth2)</td><td>Recherche des locaux fiscaux par adresse BAN ou par invariant fiscal. Réservé à <code>ROLE_ADMIN</code> (outil BO et fiche signalement)</td><td>Adresse, identifiant fiscal. Retourne des données fiscales sur le local</td></tr>
+<tr><td><strong>TOPO DGFiP</strong> (<code>data.economie.gouv.fr</code>)</td><td>Référentiel des voies</td><td>Codes de voie (aucune donnée personnelle)</td></tr>
+<tr><td><a href="http://geo.api.gouv.fr">geo.api.gouv.fr</a></td><td>Chargement des EPCI et des communes (commande <code>LoadEpciCommand</code>)</td><td>Aucune donnée personnelle</td></tr>
+<tr><td><strong>DocumentIA</strong> (socle IA interministériel, OCR + LLM)</td><td>Extraction de données depuis des documents. Outil réservé à <code>ROLE_ADMIN</code>, activé par <code>DOCUMENT_IA_ENABLE</code></td><td><strong>Le document lui-même</strong>, qui peut contenir des données personnelles. Point sensible pour l'AIPD</td></tr>
+<tr><td><strong>ProConnect</strong></td><td>Authentification des agents (OIDC)</td><td>Identité de l'agent</td></tr>
+<tr><td><code>api.ipify.org</code></td><td>Uniquement en cas d'erreur 401 sur RIAL, pour journaliser l'IP sortante</td><td>Aucune</td></tr>
+<tr><td>CSV des communes fusionnées (<code>NEW_COMMUNES_CSV_URL</code>, data.gouv)</td><td>Mise à jour du référentiel</td><td>Aucune</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section>
+<h2>3. Sous-traitants et services techniques</h2>
+<ul>
+<li><strong>Brevo</strong> : envoi des emails (<code>symfony/brevo-mailer</code>) et <strong>webhook entrant</strong> <code>/webhook/brevo</code> (événements de délivrabilité, filtrés par IP). Données : emails, noms et contenu des notifications.</li>
+<li><strong>OVH S3</strong> : stockage des fichiers déposés (photos, documents).</li>
+<li><strong>Scalingo</strong> (Outscale) : hébergement, MySQL, Redis, sauvegardes.</li>
+<li><strong>Sentry</strong> (<code>sentry.incubateur.net</code>, back et front) : erreurs et traces, qui peuvent contenir des données personnelles.</li>
+<li><strong>Matomo</strong> (<code>stats.beta.gouv.fr</code>) : mesure d'audience, activable.</li>
+<li><strong>ClamAV</strong> : antivirus local en conteneur, sans flux externe.</li>
+<li><strong>Metabase</strong> (<code>signal-logement-metabase</code>) : iframes signées dans le BO. Une base « silo » est alimentée chaque nuit par une <strong>copie de la sauvegarde de production</strong> (<code>scripts/sync-db.sh</code>), soit une duplication complète des données vers une autre application.</li>
+<li><strong>Sites Faciles</strong> : site vitrine et FAQ, liens uniquement.</li>
+</ul>
+</section>
+
+<section>
+<h2>4. Interconnexions entrantes</h2>
+<ul>
+<li><strong>API REST partenaires</strong> (<code>/api/...</code>, JWT) : création et liste des signalements, affectations, suivis, visites, arrêtés, upload de fichiers. Documentation sur <code>/api/doc</code>.</li>
+<li><strong>Formulaire « services de secours »</strong> : routes dédiées par service.</li>
+<li><strong>Webhooks</strong> : <code>/webhook/brevo</code> et <code>/webhook/cron-report-mail</code> (token <code>SEND_ERROR_EMAIL_TOKEN</code>).</li>
+<li><strong>Iframe</strong> <code>/demande-lien-signalement</code> : intégrable sur des sites tiers.</li>
+</ul>
+</section>
+
+<section>
+<h2>5. Appels faits depuis le navigateur de l'usager (CSP)</h2>
+<ul>
+<li>Tuiles cartographiques <strong>OpenStreetMap</strong> et <strong>openmaptiles</strong> (geo.data.gouv). L'IP de l'usager est exposée à OSM.</li>
+<li>Appels directs du formulaire usager vers <a href="http://data.geopf.fr">data.geopf.fr</a> et <strong>rnb-api</strong>.</li>
+<li><strong>JeDonneMonAvis</strong> et <strong>VoxUsagers</strong> (numerique.gouv) après la confirmation.</li>
+<li>CDN autorisés dans la CSP : <code>cdn.jsdelivr.net</code>, <code>fonts.googleapis.com</code> / <code>fonts.gstatic.com</code> (Google Fonts, à vérifier côté RGPD), <code>cdn.redoc.ly</code> (doc API), <code>koumoul.com</code>. Dans les emails, <code>img.mailinblue.com</code> (Brevo).</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

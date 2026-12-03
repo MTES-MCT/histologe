@@ -157,7 +157,7 @@ class SecurityControllerTest extends WebTestCase
         $userRepository = static::getContainer()->get(UserRepository::class);
         $user = $userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
         $client->loginUser($user);
-        $client->request('GET', '/_up/check.png/00000000-0000-0000-2022-000000000001');
+        $client->request('GET', '/_up/blank-2022-1.jpg/00000000-0000-0000-2022-000000000001');
         /** @var BinaryFileResponse $response */
         $response = $client->getResponse();
         $this->assertTrue($response->isSuccessful());
@@ -173,7 +173,7 @@ class SecurityControllerTest extends WebTestCase
         $user = $userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
         $client->loginUser($user);
 
-        $client->request('GET', '/_up/file_not_exist.txt/00000000-0000-0000-2022-000000000001');
+        $client->request('GET', '/_up/export-pdf-signalement-00000000-0000-0000-2022-000000000001.pdf/00000000-0000-0000-2022-000000000001');
         /** @var BinaryFileResponse $response */
         $response = $client->getResponse();
         $this->assertEquals('image-404.png', $response->getFile()->getFilename());
@@ -181,11 +181,25 @@ class SecurityControllerTest extends WebTestCase
         $this->assertInstanceOf(BinaryFileResponse::class, $response);
     }
 
+    public function testShowUploadedFileFromAnotherSignalementIsDenied(): void
+    {
+        self::ensureKernelShutdown();
+        $client = static::createClient();
+        /** @var UserRepository $userRepository */
+        $userRepository = static::getContainer()->get(UserRepository::class);
+        $user = $userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+        $client->loginUser($user);
+
+        $client->request('GET', '/_up/blank-2022-2.jpg/00000000-0000-0000-2022-000000000001');
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
     public function testShowUploadedWithInvalidToken(): void
     {
         self::ensureKernelShutdown();
         $client = static::createClient();
-        $client->request('GET', '/_up/check.png');
+        $client->request('GET', '/_up/check.png/00000000-0000-0000-2022-000000000001');
 
         $this->assertResponseRedirects('/connexion');
     }

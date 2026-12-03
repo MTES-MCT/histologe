@@ -11,6 +11,12 @@
 	{% endif %}
 	<div class="message-box-message">
 		{% set recipient = forUsager ? constant('App\\Service\\Signalement\\Suivi\\SuiviRecipient::USAGER') : constant('App\\Service\\Signalement\\Suivi\\SuiviRecipient::DEFAULT') %}
-		{{ suivi.description(recipient: recipient)|replace({'___TOKEN___':csrf_token('suivi_signalement_ext_file_view')})|raw }}
+		{% set signalementUuid = suivi.signalement.uuid %}
+		{% set fileLinkSuffix = '/' ~ signalementUuid ~ '?t&#61;' ~ csrf_token('suivi_signalement_ext_file_view_' ~ signalementUuid) %}
+		{{ suivi.description(recipient: recipient)|replace({
+			'?folder&#61;_up&amp;t&#61;___TOKEN___': fileLinkSuffix,
+			'?t&#61;___TOKEN___': fileLinkSuffix,
+			'&amp;t&#61;___TOKEN___': fileLinkSuffix,
+		})|raw }}
 	</div>
 </li>
