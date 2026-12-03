@@ -178,6 +178,7 @@ class SecurityController extends AbstractController
             && $this->isCsrfTokenValid('suivi_signalement_ext_file_view_'.$signalement->getUuid(), $request->query->get('t'));
 
         // Partenaire : liens des anciens suivis et export PDF (sans entité File, uuid dans le nom)
+        // TODO : Penser à simplifier quand le #6789 sera fait "Stocker dans la table file"
         $canViewAsPartner = ($isFileOfSignalement || str_contains($filename, $signalement->getUuid()))
             && $this->isGranted(SignalementVoter::SIGN_VIEW, $signalement);
 
