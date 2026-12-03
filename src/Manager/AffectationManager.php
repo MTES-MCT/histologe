@@ -20,8 +20,8 @@ use App\Repository\UserSignalementSubscriptionRepository;
 use App\Service\Notification\NotificationAndMailSender;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Messenger\Exception\ExceptionInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class AffectationManager
 {
