@@ -8,7 +8,9 @@
         {% elseif show_email_alert(signalement.mailDeclarant) and show_email_alert(signalement.mailOccupant) %}
             <p class="fr-badge fr-badge--error fr-mb-3w">L'adresse e-mail de l'usager n'est pas valide. Vous ne pouvez pas lui envoyer le suivi.</p>
         {% elseif isCloseSignalementForm is defined and isCloseSignalementForm %}
-            <p class="fr-badge fr-badge--warning fr-mb-3w {{ form.isVisibleForUsager.vars.checked ? 'fr-hidden' : '' }}" id="close_signalement_usager_notifie_warning">L'usager ne sera pas notifié de la fermeture de son dossier !</p>
+            <p class="fr-badge fr-badge--warning fr-mb-3w {{ form.isVisibleForUsager.vars.checked ? 'fr-hidden' : '' }}" id="close_signalement_usager_notifie_warning">
+                Il est recommandé de prévenir l'usager de la fermeture de son dossier. Pour cela, cochez la case Usager.
+            </p>
         {% endif %}
         {{ form_row(form.isVisibleForUsager) }}
 
