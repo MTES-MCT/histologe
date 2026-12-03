@@ -5,7 +5,6 @@ namespace App\Repository\Query\Statistics;
 use App\Dto\RelanceStatisticsFilters;
 use App\Entity\Enum\RelanceContext;
 use App\Entity\Enum\RelanceType;
-use App\Entity\Enum\SignalementStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 
@@ -31,11 +30,8 @@ class RelanceStatisticsQuery
     {
         $platform = $this->connection->getDatabasePlatform();
         $daysLate = $platform->getDateDiffExpression(':referenceAt', 'relance_state.next_relance_at');
-        $overdue = '(relance_state.next_relance_at IS NOT NULL AND relance_state.next_relance_at < :referenceAt)';
-        $eligible = '(signalement.statut = :activeStatus'
-            .' AND COALESCE(signalement.is_imported = :notImported, FALSE)'
-            .' AND (signalement.is_logement_vacant IS NULL OR signalement.is_logement_vacant = :notVacant)'
-            .' AND (signalement.is_usager_abandon_procedure IS NULL OR signalement.is_usager_abandon_procedure = :noAbandon))';
+        $overdue = RelanceStatisticsCriteria::overdueExpression();
+        $eligible = RelanceStatisticsCriteria::eligibilityExpression();
         $eligibleOverdue = '('.$overdue.' AND '.$eligible.')';
 
         $queryBuilder = $this->connection->createQueryBuilder()
@@ -58,13 +54,10 @@ class RelanceStatisticsQuery
             ->where('relance_state.relance_context = :context')
             ->groupBy('relance_state.next_relance_type')
             ->setParameter('context', RelanceContext::FEEDBACK_USAGER->value)
-            ->setParameter('referenceAt', $referenceAt, Types::DATETIME_IMMUTABLE)
-            ->setParameter('activeStatus', SignalementStatus::ACTIVE->value)
-            ->setParameter('notImported', false, Types::BOOLEAN)
-            ->setParameter('notVacant', false, Types::BOOLEAN)
-            ->setParameter('noAbandon', false, Types::BOOLEAN);
+            ->setParameter('referenceAt', $referenceAt, Types::DATETIME_IMMUTABLE);
 
-        $this->applyFilters($queryBuilder, $filters);
+        RelanceStatisticsCriteria::applyEligibilityParameters($queryBuilder);
+        RelanceStatisticsCriteria::applyFilters($queryBuilder, $filters);
 
         $rows = $queryBuilder->executeQuery()->fetchAllAssociative();
         $byType = [];
@@ -118,47 +111,5 @@ class RelanceStatisticsQuery
             'byType' => $byType,
             'delayBuckets' => $delayBuckets,
         ];
-    }
-
-    private function applyFilters(
-        \Doctrine\DBAL\Query\QueryBuilder $queryBuilder,
-        RelanceStatisticsFilters $filters,
-    ): void {
-        if (null !== $filters->territory?->getId()) {
-            $queryBuilder
-                ->andWhere('signalement.territory_id = :territoryId')
-                ->setParameter('territoryId', $filters->territory->getId());
-        }
-
-        if (null !== $filters->nextRelanceType) {
-            $queryBuilder
-                ->andWhere('relance_state.next_relance_type = :nextRelanceType')
-                ->setParameter('nextRelanceType', $filters->nextRelanceType->value);
-        }
-
-        if ('never' === $filters->lastRelanceType) {
-            $queryBuilder->andWhere('relance_state.last_relance_at IS NULL');
-        } elseif (null !== $filters->lastRelanceType) {
-            $queryBuilder
-                ->andWhere('relance_state.last_relance_type = :lastRelanceType')
-                ->setParameter('lastRelanceType', $filters->lastRelanceType);
-        }
-
-        match ($filters->deadlineStatus) {
-            'overdue' => $queryBuilder->andWhere('relance_state.next_relance_at < :referenceAt'),
-            'upcoming' => $queryBuilder->andWhere('relance_state.next_relance_at >= :referenceAt'),
-            'undefined' => $queryBuilder->andWhere('relance_state.next_relance_at IS NULL'),
-            default => null,
-        };
-
-        $eligible = '(signalement.statut = :activeStatus'
-            .' AND COALESCE(signalement.is_imported = :notImported, FALSE)'
-            .' AND (signalement.is_logement_vacant IS NULL OR signalement.is_logement_vacant = :notVacant)'
-            .' AND (signalement.is_usager_abandon_procedure IS NULL OR signalement.is_usager_abandon_procedure = :noAbandon))';
-        match ($filters->eligibility) {
-            'eligible' => $queryBuilder->andWhere($eligible),
-            'ineligible' => $queryBuilder->andWhere('NOT '.$eligible),
-            default => null,
-        };
     }
 }

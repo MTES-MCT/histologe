@@ -14,6 +14,7 @@
 
         <h1 class="fr-h2 fr-mt-4v">Relances automatiques</h1>
         {{ form_start(form, {'attr': {'id': 'relance-statistics-filter', 'class': 'bo-filter-form'}}) }}
+            {% if indicator is not null %}<input type="hidden" name="indicator" value="{{ indicator }}">{% endif %}
             <div class="fr-grid-row fr-grid-row--gutters">
                 <div class="fr-col-12 fr-col-md-4">{{ form_row(form.territory) }}</div>
                 <div class="fr-col-12 fr-col-md-4">{{ form_row(form.nextRelanceType) }}</div>
@@ -68,6 +69,67 @@
                     </div>
                 </div>
             </div>
+        </section>
+
+        <section class="fr-my-6w" aria-labelledby="relance-list-title">
+            <h2 class="fr-h4" id="relance-list-title">{{ signalementsTotal|number_format(0, ',', ' ') }} signalement{{ signalementsTotal > 1 ? 's' : '' }}</h2>
+            {% if indicator is not null %}
+                <p>
+                    Liste filtrée selon le KPI « {{ kpiIndicators[indicator] }} ».
+                    <a class="fr-link" href="{{ path('back_relance_statistics', filterUrlParams) }}">Réinitialiser le filtre du KPI</a>
+                </p>
+            {% endif %}
+            <div class="fr-table">
+                <div class="fr-table__wrapper">
+                    <div class="fr-table__container">
+                        <div class="fr-table__content">
+                            <table id="relance-signalements-data" class="fr-cell--multiline fr-table--responsive-array" aria-label="Liste des signalements suivis" aria-describedby="relance-list-title">
+                                <caption>Liste des signalements suivis par le système de relance</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col" data-responsive-title="1">Référence</th>
+                                        <th scope="col">Territoire</th>
+                                        <th scope="col">Prochaine relance</th>
+                                        <th scope="col">Dernière relance</th>
+                                        <th scope="col">Prochaine échéance</th>
+                                        <th scope="col">Jours de retard</th>
+                                        <th scope="col">Éligibilité</th>
+                                        <th scope="col" class="fr-text--right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for signalement in signalements %}
+                                        <tr>
+                                            <td>{% if signalement.signalement_reference is null %}—{% else %}{{ signalement.signalement_reference }}{% endif %}</td>
+                                            <td>{% if signalement.territory_name is null %}—{% else %}{{ signalement.territory_zip }} - {{ signalement.territory_name }}{% endif %}</td>
+                                            <td>{{ relanceLabels[signalement.next_relance_type] ?? '—' }}</td>
+                                            <td>{% if signalement.last_relance_at is null %}—{% else %}{{ signalement.last_relance_at|date('d/m/Y') }}{% endif %}</td>
+                                            <td>{% if signalement.next_relance_at is null %}—{% else %}{{ signalement.next_relance_at|date('d/m/Y') }}{% endif %}</td>
+                                            <td>{% if signalement.delay_days is null %}—{% else %}{{ signalement.delay_days }} j{% endif %}</td>
+                                            <td>{{ signalement.is_eligible ? 'Oui' : 'Non' }}</td>
+                                            <td class="fr-text--right fr-ws-nowrap">
+                                                <a href="{{ path('back_signalement_view', {uuid: signalement.signalement_uuid}) }}"
+                                                   class="fr-btn fr-fi-arrow-right-line fr-btn--sm"
+                                                   aria-label="Voir le signalement #{{ signalement.signalement_reference ?? 'sans référence' }}"
+                                                   title="Voir le signalement #{{ signalement.signalement_reference ?? 'sans référence' }}"
+                                                ></a>
+                                            </td>
+                                        </tr>
+                                    {% else %}
+                                        <tr><td colspan="8">Aucun signalement ne correspond aux filtres.</td></tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% if signalementsPages > 1 %}
+                <div class="fr-grid-row fr-mt-2v fr-grid-row--center" id="relance-signalements-pagination" aria-label="Pagination des signalements suivis">
+                    {% import '_partials/macros.html.twig' as macros %}
+                    {{ macros.customPagination(signalementsPages, signalementsPage, 'back_relance_statistics', listUrlParams) }}
+                </div>
+            {% endif %}
         </section>
 
         <div class="fr-grid-row fr-grid-row--gutters fr-my-6w">

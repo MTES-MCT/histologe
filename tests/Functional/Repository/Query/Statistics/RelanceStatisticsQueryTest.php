@@ -10,6 +10,7 @@ use App\Entity\Enum\SignalementStatus;
 use App\Entity\Signalement;
 use App\Entity\SignalementRelanceState;
 use App\Entity\Territory;
+use App\Repository\Query\Statistics\RelanceStatisticsListQuery;
 use App\Repository\Query\Statistics\RelanceStatisticsQuery;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,6 +24,8 @@ class RelanceStatisticsQueryTest extends KernelTestCase
 
     private RelanceStatisticsQuery $query;
 
+    private RelanceStatisticsListQuery $listQuery;
+
     protected function setUp(): void
     {
         self::bootKernel();
@@ -30,6 +33,7 @@ class RelanceStatisticsQueryTest extends KernelTestCase
         $this->connection = $this->entityManager->getConnection();
         $this->connection->beginTransaction();
         $this->query = new RelanceStatisticsQuery($this->connection);
+        $this->listQuery = new RelanceStatisticsListQuery($this->connection);
     }
 
     protected function tearDown(): void
@@ -205,6 +209,73 @@ class RelanceStatisticsQueryTest extends KernelTestCase
         self::assertSame(0, array_sum($empty['delayBuckets']));
     }
 
+    public function testListQueryPaginatesSortsNullDeadlinesLastAndAppliesKpiFilters(): void
+    {
+        $referenceAt = new \DateTimeImmutable('2026-07-01 12:00:00');
+        $territory = $this->createTerritory('Territoire liste relances');
+
+        $oldest = $this->createSignalementForList($territory, 'RELANCE-LIST-001');
+        $this->createState($oldest, RelanceType::RELANCE_1, $referenceAt->modify('-20 days'));
+        $second = $this->createSignalementForList($territory, 'RELANCE-LIST-002');
+        $this->createState(
+            $second,
+            RelanceType::RELANCE_2,
+            $referenceAt->modify('-10 days'),
+            $referenceAt->modify('-40 days'),
+            RelanceType::RELANCE_1,
+        );
+        $third = $this->createSignalementForList($territory, 'RELANCE-LIST-003');
+        $this->createState($third, RelanceType::RELANCE_3, $referenceAt->modify('-10 days'));
+        $closed = $this->createSignalementForList($territory, 'RELANCE-LIST-004', SignalementStatus::CLOSED);
+        $this->createState($closed, RelanceType::RELANCE_LOOP, $referenceAt->modify('-5 days'));
+        $atReference = $this->createSignalementForList($territory, 'RELANCE-LIST-005');
+        $this->createState($atReference, RelanceType::RELANCE_1, $referenceAt);
+        $future = $this->createSignalementForList($territory, 'RELANCE-LIST-006');
+        $this->createState($future, RelanceType::RELANCE_2, $referenceAt->modify('+1 day'));
+        $undefined = $this->createSignalementForList($territory, 'RELANCE-LIST-007');
+        $this->createState($undefined, RelanceType::RELANCE_3, null);
+        $this->insertStateForOtherContext($oldest);
+
+        $filters = new RelanceStatisticsFilters();
+        $filters->territory = $territory;
+        $statistics = $this->query->getStatistics($filters, $referenceAt);
+        self::assertSame(7, $this->listQuery->count($filters, $referenceAt, null));
+        self::assertSame($statistics['tracked'], $this->listQuery->count($filters, $referenceAt, null));
+        self::assertSame($statistics['toSend'], $this->listQuery->count($filters, $referenceAt, 'toSend'));
+        self::assertSame($statistics['upcoming'], $this->listQuery->count($filters, $referenceAt, 'upcoming'));
+        self::assertSame($statistics['overdueIneligible'], $this->listQuery->count($filters, $referenceAt, 'overdueIneligible'));
+        self::assertSame($statistics['undefinedDeadline'], $this->listQuery->count($filters, $referenceAt, 'undefinedDeadline'));
+        self::assertSame(
+            array_sum(array_column($statistics['byType'], 'toSend')),
+            $this->listQuery->count($filters, $referenceAt, 'averageDelayDays'),
+        );
+
+        $firstPage = $this->listQuery->findPage($filters, $referenceAt, null, 1, 2);
+        $secondPage = $this->listQuery->findPage($filters, $referenceAt, null, 2, 2);
+        $lastPage = $this->listQuery->findPage($filters, $referenceAt, null, 4, 2);
+
+        self::assertSame([$oldest->getUuid(), $second->getUuid()], array_column($firstPage, 'signalement_uuid'));
+        self::assertSame([$third->getUuid(), $closed->getUuid()], array_column($secondPage, 'signalement_uuid'));
+        self::assertSame([$undefined->getUuid()], array_column($lastPage, 'signalement_uuid'));
+        self::assertSame(20, $firstPage[0]['delay_days']);
+        self::assertTrue($firstPage[0]['is_eligible']);
+        self::assertFalse($secondPage[1]['is_eligible']);
+        self::assertNull($lastPage[0]['next_relance_at']);
+        self::assertNull($lastPage[0]['delay_days']);
+
+        self::assertSame(3, $statistics['toSend']);
+        self::assertSame(2, $statistics['upcoming']);
+        self::assertSame(1, $statistics['overdueIneligible']);
+        self::assertSame(1, $statistics['undefinedDeadline']);
+
+        $typeFilters = clone $filters;
+        $typeFilters->nextRelanceType = RelanceType::RELANCE_2;
+        $typeFilters->lastRelanceType = RelanceType::RELANCE_1->value;
+        $typeFilters->deadlineStatus = 'overdue';
+        $typeFilters->eligibility = 'eligible';
+        self::assertSame(1, $this->listQuery->count($typeFilters, $referenceAt, null));
+    }
+
     private function createSignalement(
         SignalementStatus $status = SignalementStatus::ACTIVE,
         ?bool $isImported = false,
@@ -230,6 +301,18 @@ class RelanceStatisticsQueryTest extends KernelTestCase
 
         $this->entityManager->persist($address);
         $this->entityManager->persist($signalement);
+        $this->entityManager->flush();
+
+        return $signalement;
+    }
+
+    private function createSignalementForList(
+        Territory $territory,
+        string $reference,
+        SignalementStatus $status = SignalementStatus::ACTIVE,
+    ): Signalement {
+        $signalement = $this->createSignalement($status, false, null, null, $territory)
+            ->setReference($reference);
         $this->entityManager->flush();
 
         return $signalement;
