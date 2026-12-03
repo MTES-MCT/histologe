@@ -203,7 +203,7 @@ class SignalementFileControllerTest extends WebTestCase
     }
 
     #[DataProvider('provideFileRoutes')]
-    public function testNotFoundOnUnknownCode(string $routeName, string $method): void
+    public function testAccessDeniedOnUnknownCode(string $routeName, string $method): void
     {
         $this->client->loginUser($this->signalementUser, 'code_suivi');
 
@@ -218,7 +218,7 @@ class SignalementFileControllerTest extends WebTestCase
             ]
         );
 
-        $this->assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+        $this->assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
     }
 
     public static function provideInvalidCsrfToken(): \Generator
