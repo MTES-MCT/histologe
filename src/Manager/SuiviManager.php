@@ -6,6 +6,7 @@ use App\Dto\Request\Signalement\InviteTiersRequest;
 use App\Entity\Enum\DocumentType;
 use App\Entity\Enum\MotifCloture;
 use App\Entity\Enum\MotifRefus;
+use App\Entity\Enum\RelanceContext;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\Enum\SuiviDelayedType;
@@ -148,7 +149,7 @@ class SuiviManager
             return;
         }
 
-        if (null === $this->signalementRelanceStateRepository->findOneBy(['signalement' => $signalement])
+        if (null === $this->signalementRelanceStateRepository->findOneBy(['signalement' => $signalement, 'relanceContext' => RelanceContext::FEEDBACK_USAGER])
             && !$this->relanceSuiviQuery->hasRelevantSuivis($signalementId)) {
             return;
         }

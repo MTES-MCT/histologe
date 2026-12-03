@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Enum\RelanceContext;
 use App\Entity\Enum\RelanceType;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\SignalementRelanceState;
@@ -30,12 +31,14 @@ class SignalementRelanceStateRepository extends ServiceEntityRepository
         $signalementIds = $this->createQueryBuilder('relanceState')
             ->select('signalement.id')
             ->innerJoin('relanceState.signalement', 'signalement')
-            ->where('relanceState.nextRelanceType = :relanceType')
+            ->where('relanceState.relanceContext = :relanceContext')
+            ->andWhere('relanceState.nextRelanceType = :relanceType')
             ->andWhere('relanceState.nextRelanceAt < :referenceAt')
             ->andWhere('signalement.statut = :activeStatus')
             ->andWhere('signalement.isImported = :isImported')
             ->andWhere('(signalement.isLogementVacant IS NULL OR signalement.isLogementVacant = :isNotVacant)')
             ->andWhere('(signalement.isUsagerAbandonProcedure IS NULL OR signalement.isUsagerAbandonProcedure = :hasNoAbandonRequest)')
+            ->setParameter('relanceContext', RelanceContext::FEEDBACK_USAGER->value)
             ->setParameter('relanceType', $relanceType->value)
             ->setParameter('referenceAt', $referenceAt, Types::DATETIME_IMMUTABLE)
             ->setParameter('activeStatus', SignalementStatus::ACTIVE->value)
@@ -48,7 +51,7 @@ class SignalementRelanceStateRepository extends ServiceEntityRepository
             ->getQuery()
             ->getSingleColumnResult();
 
-        return array_map('intval', $signalementIds);
+        return array_values(array_map('intval', $signalementIds));
     }
 
     public function __construct(ManagerRegistry $registry)

@@ -4,6 +4,7 @@ namespace App\Manager;
 
 use App\Dto\RelanceAuto\RelanceSuiviAnalysis;
 use App\Dto\RelanceAuto\RelanceSuiviEntry;
+use App\Entity\Enum\RelanceContext;
 use App\Entity\Enum\RelanceType;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\Signalement;
@@ -33,7 +34,7 @@ class RelanceStateRecalculator
         $analysis = $this->analyzeHistory($historyEntries);
         [$type, $referenceAt] = $this->determineNextRelance($analysis);
 
-        return $this->updateState($signalement, $type, $referenceAt, $analysis->lastRelanceAt);
+        return $this->updateState($signalement, $type, $referenceAt, $analysis->lastRelanceAt, $analysis->lastRelanceType);
     }
 
     /**
@@ -93,6 +94,7 @@ class RelanceStateRecalculator
     {
         $lastVisibleSuiviAt = null;
         $lastRelanceAt = null;
+        $lastRelanceType = null;
         $lastLoopReferenceAt = null;
         // Un cycle regroupe les relances entre deux suivis visibles ; le cycle 0 précède le premier suivi visible.
         $relanceCountInCycle = 0;
@@ -113,6 +115,12 @@ class RelanceStateRecalculator
                     $lastRelanceAt = $date;
                     $lastLoopReferenceAt = $date;
                     ++$relanceCountInCycle;
+                    $lastRelanceType = match (true) {
+                        $hasReachedLoop => RelanceType::RELANCE_LOOP,
+                        1 === $relanceCountInCycle => RelanceType::RELANCE_1,
+                        2 === $relanceCountInCycle => RelanceType::RELANCE_2,
+                        default => RelanceType::RELANCE_3,
+                    };
                     $hasReachedLoop = $hasReachedLoop || $relanceCountInCycle >= Suivi::NB_ASK_FEEDBACK_LOOP_THRESHOLD;
                 }
             }
@@ -123,6 +131,7 @@ class RelanceStateRecalculator
             $historyEntries[0]->signalementCreatedAt,
             $lastVisibleSuiviAt,
             $lastRelanceAt,
+            $lastRelanceType,
             $lastLoopReferenceAt,
             $hasReachedLoop,
         );
@@ -193,17 +202,21 @@ class RelanceStateRecalculator
     /**
      * @throws \DateMalformedStringException
      */
-    private function updateState(Signalement $signalement, RelanceType $relanceType, ?\DateTimeImmutable $referenceAt, ?\DateTimeImmutable $lastRelanceAt): SignalementRelanceState
+    private function updateState(Signalement $signalement, RelanceType $relanceType, ?\DateTimeImmutable $referenceAt, ?\DateTimeImmutable $lastRelanceAt, ?RelanceType $lastRelanceType): SignalementRelanceState
     {
-        $signalementRelanceState = $this->signalementRelanceStateRepository->findOneBy(['signalement' => $signalement]);
+        $signalementRelanceState = $this->signalementRelanceStateRepository->findOneBy([
+            'signalement' => $signalement,
+            'relanceContext' => RelanceContext::FEEDBACK_USAGER,
+        ]);
         if (null === $signalementRelanceState) {
-            $signalementRelanceState = new SignalementRelanceState($signalement, $relanceType);
+            $signalementRelanceState = new SignalementRelanceState($signalement, $relanceType, RelanceContext::FEEDBACK_USAGER);
             $this->entityManager->persist($signalementRelanceState);
         }
         $signalementRelanceState
             ->setNextRelanceType($relanceType)
             ->setNextRelanceAt($referenceAt?->modify(sprintf('+%d days', $relanceType->getDelayInDays())))
-            ->setLastRelanceAt($lastRelanceAt);
+            ->setLastRelanceAt($lastRelanceAt)
+            ->setLastRelanceType($lastRelanceType);
 
         return $signalementRelanceState;
     }

@@ -1,0 +1,142 @@
+{% extends 'back/base_bo.html.twig' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    <div class="fr-container--fluid fr-pt-4v">
+        {% include 'back/breadcrumb_bo.html.twig' with {
+            'level2Title': 'Outils SA',
+            'level2Link': '',
+            'level2Label': '',
+            'level3Title': title,
+            'level3Link': '',
+        } %}
+
+        <h1 class="fr-h2 fr-mt-4v">{{ title }}</h1>
+        {{ form_start(form, {'attr': {'id': 'relance-statistics-filter', 'class': 'bo-filter-form'}}) }}
+            <div class="fr-grid-row fr-grid-row--gutters">
+                <div class="fr-col-12 fr-col-md-4">{{ form_row(form.territory) }}</div>
+                <div class="fr-col-12 fr-col-md-4">{{ form_row(form.nextRelanceType) }}</div>
+                <div class="fr-col-12 fr-col-md-4">{{ form_row(form.lastRelanceType) }}</div>
+                <div class="fr-col-12 fr-col-md-4">{{ form_row(form.deadlineStatus) }}</div>
+                <div class="fr-col-12 fr-col-md-4">{{ form_row(form.eligibility) }}</div>
+                <div class="fr-col-12 fr-col-md-4">
+                    <a href="{{ path('back_relance_statistics') }}" class="fr-link fr-link--icon-left fr-icon-close-circle-line">Réinitialiser les résultats</a>
+                </div>
+            </div>
+        {{ form_end(form) }}
+
+        <section class="fr-my-6w" aria-labelledby="relance-kpi-title">
+            <h2 class="fr-h4" id="relance-kpi-title">Vue d’ensemble</h2>
+            <div class="fr-grid-row fr-grid-row--gutters relance-statistics-kpis">
+                <div class="fr-col-12 fr-col-sm-6 fr-col-lg-2">
+                    <div class="fr-tile fr-p-1w">
+                        <h3 class="fr-text--lg fr-mb-1w">Signalements suivis</h3>
+                        <p class="fr-text--lg fr-mb-1w">{{ statistics.tracked|number_format(0, ',', ' ') }}</p>
+                    </div>
+                </div>
+                <div class="fr-col-12 fr-col-sm-6 fr-col-lg-2">
+                    <div class="fr-tile fr-p-1w">
+                        <h3 class="fr-text--lg fr-mb-1w">Relances à envoyer</h3>
+                        <p class="fr-text--lg fr-mb-1w">{{ statistics.toSend|number_format(0, ',', ' ') }}</p>
+                    </div>
+                </div>
+                <div class="fr-col-12 fr-col-sm-6 fr-col-lg-2">
+                    <div class="fr-tile fr-p-1w">
+                        <h3 class="fr-text--lg fr-mb-1w">Échéances à venir</h3>
+                        <p class="fr-text--lg fr-mb-1w">{{ statistics.upcoming|number_format(0, ',', ' ') }}</p>
+                    </div>
+                </div>
+                <div class="fr-col-12 fr-col-sm-6 fr-col-lg-2">
+                    <div class="fr-tile fr-p-1w">
+                        <h3 class="fr-text--lg fr-mb-1w">Échéances dépassées</h3>
+                        <p class="fr-text--lg fr-mb-1w">{{ statistics.overdueIneligible|number_format(0, ',', ' ') }}</p>
+                    </div>
+                </div>
+                <div class="fr-col-12 fr-col-sm-6 fr-col-lg-2">
+                    <div class="fr-tile fr-p-1w">
+                        <h3 class="fr-text--lg fr-mb-1w">Échéances non définies</h3>
+                        <p class="fr-text--lg fr-mb-1w">{{ statistics.undefinedDeadline|number_format(0, ',', ' ') }}</p>
+                    </div>
+                </div>
+                <div class="fr-col-12 fr-col-sm-6 fr-col-lg-2">
+                    <div class="fr-tile fr-p-1w">
+                        <h3 class="fr-text--lg fr-mb-1w">Retard moyen</h3>
+                        <p class="fr-text--lg fr-mb-1w">
+                            {% if statistics.averageDelayDays is null %}—{% else %}{{ statistics.averageDelayDays|number_format(1, ',', ' ') }} j{% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="fr-grid-row fr-grid-row--gutters fr-my-6w">
+            <div class="fr-col-12 fr-col-lg-8">
+                <section aria-labelledby="relance-capacity-title">
+                    <h2 class="fr-h4" id="relance-capacity-title">Répartition et capacité de traitement</h2>
+                    <div class="fr-table fr-table--bordered">
+                        <div class="fr-table__wrapper">
+                            <div class="fr-table__container">
+                                <div class="fr-table__content">
+                                    <table id="relance-capacity-data">
+                                        <caption class="fr-text--sm">Répartition des états et estimation indicative de résorption du stock</caption>
+                                        <thead><tr><th scope="col">Prochaine relance</th><th scope="col">Nombre total de signalements</th><th scope="col">Relances à envoyer</th><th scope="col">Quota quotidien</th><th scope="col">Durée estimée de résorption</th></tr></thead>
+                                        <tbody>
+                                        {% for type in relanceTypes %}
+                                            <tr>
+                                                <th scope="row">{{ type.label }}</th>
+                                                <td>{{ type.total|number_format(0, ',', ' ') }}</td>
+                                                <td>{{ type.toSend|number_format(0, ',', ' ') }}</td>
+                                                <td>{{ type.quota|number_format(0, ',', ' ') }}</td>
+                                                <td>{% if type.estimatedDays is null %}Non calculable{% else %}{{ type.estimatedDays }} jour{{ type.estimatedDays > 1 ? 's' : '' }}{% endif %}</td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                        <tfoot>
+                                            <tr>
+                                                <th scope="row">Total</th>
+                                                <td>{{ relanceTotals.total|number_format(0, ',', ' ') }}</td>
+                                                <td>{{ relanceTotals.toSend|number_format(0, ',', ' ') }}</td>
+                                                <td>{{ relanceTotals.quota|number_format(0, ',', ' ') }}</td>
+                                                <td>{% if relanceTotals.estimatedDays is null %}Non calculable{% else %}{{ relanceTotals.estimatedDays }} jour{{ relanceTotals.estimatedDays > 1 ? 's' : '' }}{% endif %}</td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="fr-col-12 fr-col-lg-4">
+                <section aria-labelledby="relance-delay-title">
+                    <h2 class="fr-h4" id="relance-delay-title">Ancienneté des retards éligibles</h2>
+                    <div class="fr-table fr-table--bordered">
+                        <div class="fr-table__wrapper">
+                            <div class="fr-table__container">
+                                <div class="fr-table__content">
+                                    <table id="relance-delay-data">
+                                        <caption class="fr-text--sm">Nombre de relances éligibles par ancienneté du retard</caption>
+                                        <thead><tr><th scope="col">Ancienneté</th><th scope="col">Relances</th></tr></thead>
+                                        <tbody>
+                                        {% for key, label in {
+                                            under7: 'Moins de 7 jours',
+                                            days7to30: 'De 7 à 30 jours',
+                                            days31to90: 'De 31 à 90 jours',
+                                            days91to180: 'De 91 à 180 jours',
+                                            days181to365: 'De 181 à 365 jours',
+                                            over365: 'Plus de 365 jours',
+                                        } %}
+                                            <tr><th scope="row">{{ label }}</th><td>{{ attribute(statistics.delayBuckets, key) }}</td></tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+{% endblock %}

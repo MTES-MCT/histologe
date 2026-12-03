@@ -28,6 +28,7 @@ class AskFeedbackUsagerCommandTest extends KernelTestCase
         $commandTester->assertCommandIsSuccessful();
 
         $output = $commandTester->getDisplay();
+        $this->assertStringContainsString('Mode de sélection utilisé : historique', $output);
         $this->assertStringContainsString('9 signalement(s) pour lesquels une demande', $output);
         $this->assertStringContainsString('6 signalement(s) en première relance', $output);
         $this->assertStringContainsString('1 signalement(s) en 2è relance', $output);

@@ -6,6 +6,7 @@ use App\Entity\Address;
 use App\Entity\Enum\DocumentType;
 use App\Entity\Enum\MotifCloture;
 use App\Entity\Enum\ProfileDeclarant;
+use App\Entity\Enum\RelanceContext;
 use App\Entity\Enum\RelanceType;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Enum\SuiviCategory;
@@ -200,7 +201,10 @@ class SuiviManagerTest extends KernelTestCase
         );
         $this->entityManager->flush();
 
-        $state = $stateRepository->findOneBy(['signalement' => $signalement]);
+        $state = $stateRepository->findOneBy([
+            'signalement' => $signalement,
+            'relanceContext' => RelanceContext::FEEDBACK_USAGER,
+        ]);
 
         self::assertInstanceOf(SignalementRelanceState::class, $state);
         self::assertSame(RelanceType::RELANCE_1, $state->getNextRelanceType());
@@ -216,7 +220,10 @@ class SuiviManagerTest extends KernelTestCase
             createSubscription: false,
         );
         $this->entityManager->flush();
-        $updatedState = $stateRepository->findOneBy(['signalement' => $signalement]);
+        $updatedState = $stateRepository->findOneBy([
+            'signalement' => $signalement,
+            'relanceContext' => RelanceContext::FEEDBACK_USAGER,
+        ]);
 
         self::assertInstanceOf(SignalementRelanceState::class, $updatedState);
         self::assertSame($state->getId(), $updatedState->getId());
@@ -233,7 +240,10 @@ class SuiviManagerTest extends KernelTestCase
             sendMail: false,
         );
         $this->entityManager->flush();
-        $updatedState = $stateRepository->findOneBy(['signalement' => $signalement]);
+        $updatedState = $stateRepository->findOneBy([
+            'signalement' => $signalement,
+            'relanceContext' => RelanceContext::FEEDBACK_USAGER,
+        ]);
 
         self::assertInstanceOf(SignalementRelanceState::class, $updatedState);
         self::assertSame(RelanceType::RELANCE_2, $updatedState->getNextRelanceType());

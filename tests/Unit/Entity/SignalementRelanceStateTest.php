@@ -2,6 +2,7 @@
 
 namespace App\Tests\Unit\Entity;
 
+use App\Entity\Enum\RelanceContext;
 use App\Entity\Enum\RelanceType;
 use App\Entity\Signalement;
 use App\Entity\SignalementRelanceState;
@@ -20,9 +21,11 @@ class SignalementRelanceStateTest extends TestCase
 
             $this->assertNull($state->getId());
             $this->assertSame($signalement, $state->getSignalement());
+            $this->assertSame(RelanceContext::FEEDBACK_USAGER, $state->getRelanceContext());
             $this->assertSame($type, $state->getNextRelanceType());
             $this->assertNull($state->getNextRelanceAt());
             $this->assertNull($state->getLastRelanceAt());
+            $this->assertNull($state->getLastRelanceType());
         }
     }
 
@@ -35,12 +38,15 @@ class SignalementRelanceStateTest extends TestCase
         $this->assertSame($state, $state->setNextRelanceType(RelanceType::RELANCE_2));
         $this->assertSame($state, $state->setNextRelanceAt($next));
         $this->assertSame($state, $state->setLastRelanceAt($last));
+        $this->assertSame($state, $state->setLastRelanceType(RelanceType::RELANCE_1));
         $this->assertSame(RelanceType::RELANCE_2, $state->getNextRelanceType());
         $this->assertSame($next, $state->getNextRelanceAt());
         $this->assertSame($last, $state->getLastRelanceAt());
+        $this->assertSame(RelanceType::RELANCE_1, $state->getLastRelanceType());
 
-        $state->setNextRelanceAt(null)->setLastRelanceAt(null);
+        $state->setNextRelanceAt(null)->setLastRelanceAt(null)->setLastRelanceType(null);
         $this->assertNull($state->getNextRelanceAt());
         $this->assertNull($state->getLastRelanceAt());
+        $this->assertNull($state->getLastRelanceType());
     }
 }

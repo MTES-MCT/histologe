@@ -4,6 +4,7 @@ namespace App\Tests\Functional\Repository;
 
 use App\Entity\Address;
 use App\Entity\Enum\ProfileDeclarant;
+use App\Entity\Enum\RelanceContext;
 use App\Entity\Enum\RelanceType;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Signalement;
@@ -38,7 +39,8 @@ class SignalementRelanceStateRepositoryTest extends KernelTestCase
         $last = new \DateTimeImmutable('2026-02-18 10:15:00');
         $state = (new SignalementRelanceState($signalement, $type))
             ->setNextRelanceAt($next)
-            ->setLastRelanceAt($last);
+            ->setLastRelanceAt($last)
+            ->setLastRelanceType($type);
         $this->entityManager->persist($state);
         $this->entityManager->flush();
         $id = $state->getId();
@@ -49,10 +51,12 @@ class SignalementRelanceStateRepositoryTest extends KernelTestCase
         $retrieved = $repository->find($id);
         $this->assertInstanceOf(SignalementRelanceState::class, $retrieved);
         $this->assertSame($signalementId, $retrieved->getSignalement()->getId());
+        $this->assertSame(RelanceContext::FEEDBACK_USAGER, $retrieved->getRelanceContext());
         $this->assertSame($type, $retrieved->getNextRelanceType());
+        $this->assertSame($type, $retrieved->getLastRelanceType());
         $this->assertEquals($next, $retrieved->getNextRelanceAt());
         $this->assertEquals($last, $retrieved->getLastRelanceAt());
-        $this->assertSame($retrieved, $repository->findOneBy(['signalement' => $retrieved->getSignalement()]));
+        $this->assertSame($retrieved, $repository->findOneBy(['signalement' => $retrieved->getSignalement(), 'relanceContext' => RelanceContext::FEEDBACK_USAGER]));
     }
 
     /** @return iterable<string, array{RelanceType}> */
@@ -77,6 +81,7 @@ class SignalementRelanceStateRepositoryTest extends KernelTestCase
         $this->assertSame(RelanceType::RELANCE_LOOP, $retrieved->getNextRelanceType());
         $this->assertNull($retrieved->getNextRelanceAt());
         $this->assertNull($retrieved->getLastRelanceAt());
+        $this->assertNull($retrieved->getLastRelanceType());
     }
 
     public function testSelectionIsIndependentForEachRelanceType(): void
@@ -216,7 +221,7 @@ class SignalementRelanceStateRepositoryTest extends KernelTestCase
         );
     }
 
-    public function testSignalementIsUniqueEvenForDifferentTypes(): void
+    public function testSignalementAndContextAreUniqueEvenForDifferentTypes(): void
     {
         $signalement = $this->createSignalement();
         $this->entityManager->persist(new SignalementRelanceState($signalement, RelanceType::RELANCE_1));
@@ -225,6 +230,35 @@ class SignalementRelanceStateRepositoryTest extends KernelTestCase
         $this->entityManager->persist(new SignalementRelanceState($signalement, RelanceType::RELANCE_2));
         $this->expectException(UniqueConstraintViolationException::class);
         $this->entityManager->flush();
+    }
+
+    public function testCompositeUniquenessAndSelectionExcludeOtherStoredContexts(): void
+    {
+        $referenceAt = new \DateTimeImmutable('2030-06-15 12:00:00');
+        $withBothContexts = $this->createSignalement();
+        $withOtherContextOnly = $this->createSignalement();
+        $this->createState($withBothContexts, RelanceType::RELANCE_1, $referenceAt->modify('-1 day'));
+        $connection = $this->entityManager->getConnection();
+        $otherContext = '__test_non_hydratable__';
+
+        try {
+            foreach ([$withBothContexts, $withOtherContextOnly] as $signalement) {
+                $connection->insert('signalement_relance_state', [
+                    'signalement_id' => $this->signalementId($signalement),
+                    'relance_context' => $otherContext,
+                    'next_relance_type' => RelanceType::RELANCE_1->value,
+                    'next_relance_at' => '2030-06-14 12:00:00',
+                ]);
+            }
+
+            self::assertSame(2, (int) $connection->fetchOne('SELECT COUNT(*) FROM signalement_relance_state WHERE signalement_id = ?', [$this->signalementId($withBothContexts)]));
+            $selectedIds = $this->repository()->findSignalementIdsToRelance(RelanceType::RELANCE_1, $referenceAt, 100);
+            self::assertContains($this->signalementId($withBothContexts), $selectedIds);
+            self::assertNotContains($this->signalementId($withOtherContextOnly), $selectedIds);
+            self::assertSame(1, count(array_filter($selectedIds, fn (int $id) => $id === $this->signalementId($withBothContexts))));
+        } finally {
+            $connection->delete('signalement_relance_state', ['relance_context' => $otherContext]);
+        }
     }
 
     public function testDeletingSignalementInSqlCascadesToState(): void
@@ -248,8 +282,7 @@ class SignalementRelanceStateRepositoryTest extends KernelTestCase
         ?bool $isImported = false,
         ?bool $isLogementVacant = null,
         ?bool $isUsagerAbandonProcedure = null,
-    ): Signalement
-    {
+    ): Signalement {
         $territory = $this->entityManager->getRepository(Territory::class)->findOneBy(['zip' => '13']);
         $signalement = (new Signalement())
             ->setProfileDeclarant(ProfileDeclarant::LOCATAIRE)

@@ -4,6 +4,7 @@ namespace App\Tests\Functional\Repository;
 
 use App\Entity\Address;
 use App\Entity\Enum\ProfileDeclarant;
+use App\Entity\Enum\RelanceContext;
 use App\Entity\Enum\RelanceType;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Enum\SuiviCategory;
@@ -101,6 +102,7 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         self::assertSame(RelanceType::RELANCE_1, $state->getNextRelanceType());
         self::assertNull($state->getNextRelanceAt());
         self::assertNull($state->getLastRelanceAt());
+        $this->assertLastRelance($state, null);
         $this->assertQueries($state, $this->date('2026-01-01 12:00:00'));
     }
 
@@ -119,7 +121,6 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
 
         try {
             $state = $this->recalculator->recalculate($this->signalement);
-            self::assertNotNull($state);
             self::assertSame(0, $listener->flushes);
             self::assertNull($state->getId());
             self::assertSame($this->signalement, $state->getSignalement());
@@ -140,7 +141,7 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         $start = $this->date('2025-01-01 12:00:00');
         $this->addSuivi(SuiviCategory::MESSAGE_PARTNER, $start, true);
         $state = (new SignalementRelanceState($this->signalement, RelanceType::RELANCE_LOOP))
-            ->setNextRelanceAt($start)->setLastRelanceAt($start);
+            ->setNextRelanceAt($start)->setLastRelanceAt($start)->setLastRelanceType(RelanceType::RELANCE_LOOP);
         $this->entityManager->persist($state);
         $this->entityManager->flush();
         $id = $state->getId();
@@ -152,6 +153,7 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         $stored = $this->entityManager->find(SignalementRelanceState::class, $id);
         self::assertNotNull($stored);
         $this->assertStage($stored, RelanceType::RELANCE_1, $start->modify('+45 days'), null);
+        $this->assertLastRelance($stored, null);
     }
 
     public function testNominalHistoryAndPersistentLoop(): void
@@ -159,27 +161,34 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         $start = $this->date('2025-01-01 12:00:00');
         $this->addSuivi(SuiviCategory::MESSAGE_PARTNER, $start, true);
         $state = $this->recalculate();
+        $this->assertPersistedRelanceContext($state);
         $this->assertStage($state, RelanceType::RELANCE_1, $start->modify('+45 days'), null);
+        $this->assertLastRelance($state, null);
 
         $first = $start->modify('+46 days');
         $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $first);
         $this->assertStage($this->recalculate(), RelanceType::RELANCE_2, $first->modify('+30 days'), $first);
+        $this->assertLastRelance($state, RelanceType::RELANCE_1);
 
         $second = $first->modify('+31 days');
         $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $second);
         $this->assertStage($this->recalculate(), RelanceType::RELANCE_3, $second->modify('+30 days'), $second);
+        $this->assertLastRelance($state, RelanceType::RELANCE_2);
 
         $third = $second->modify('+31 days');
         $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $third);
         $this->assertStage($this->recalculate(), RelanceType::RELANCE_LOOP, $third->modify('+90 days'), $third);
+        $this->assertLastRelance($state, RelanceType::RELANCE_3);
 
         $public = $third->modify('+10 days');
         $this->addSuivi(SuiviCategory::MESSAGE_USAGER, $public, true);
         $this->assertStage($this->recalculate(), RelanceType::RELANCE_LOOP, $public->modify('+90 days'), $third);
+        $this->assertLastRelance($state, RelanceType::RELANCE_3);
 
         $loop = $public->modify('+91 days');
         $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $loop);
         $this->assertStage($this->recalculate(), RelanceType::RELANCE_LOOP, $loop->modify('+90 days'), $loop);
+        $this->assertLastRelance($state, RelanceType::RELANCE_LOOP);
     }
 
     public function testPrivateFollowUpBetweenRelancesIsIgnoredByNewSystem(): void
@@ -220,6 +229,7 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         $this->entityManager->flush();
         $state = $this->recalculate();
         $this->assertStage($state, RelanceType::RELANCE_3, $second->modify('+30 days'), $second, false);
+        $this->assertLastRelance($state, RelanceType::RELANCE_2);
         $this->assertQueries($state, $second->modify('+365 days'), historicalThirdRelanceEligible: false);
     }
 
@@ -229,11 +239,15 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         $public = $this->addSuivi(SuiviCategory::MESSAGE_PARTNER, $start, true);
         $first = $start->modify('+46 days');
         $feedback = $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $first);
-        $this->assertStage($this->recalculate(), RelanceType::RELANCE_2, $first->modify('+30 days'), $first);
+        $state = $this->recalculate();
+        $this->assertStage($state, RelanceType::RELANCE_2, $first->modify('+30 days'), $first);
+        $this->assertLastRelance($state, RelanceType::RELANCE_1);
 
         $feedback->setCategory(SuiviCategory::MESSAGE_PARTNER);
         $this->entityManager->flush();
-        $this->assertStage($this->recalculate(), RelanceType::RELANCE_1, $start->modify('+45 days'), null);
+        $state = $this->recalculate();
+        $this->assertStage($state, RelanceType::RELANCE_1, $start->modify('+45 days'), null);
+        $this->assertLastRelance($state, null);
 
         $feedback->setIsVisibleForUsager(true);
         $this->entityManager->flush();
@@ -245,6 +259,7 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         $state = $this->recalculate();
         self::assertNull($state->getNextRelanceAt());
         self::assertNull($state->getLastRelanceAt());
+        $this->assertLastRelance($state, null);
         $this->assertQueries($state, $first->modify('+365 days'));
     }
 
@@ -258,11 +273,52 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $second);
         $third = $second->modify('+31 days');
         $last = $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $third);
-        $this->assertStage($this->recalculate(), RelanceType::RELANCE_LOOP, $third->modify('+90 days'), $third);
+        $state = $this->recalculate();
+        $this->assertStage($state, RelanceType::RELANCE_LOOP, $third->modify('+90 days'), $third);
+        $this->assertLastRelance($state, RelanceType::RELANCE_3);
 
         $this->entityManager->remove($last);
         $this->entityManager->flush();
-        $this->assertStage($this->recalculate(), RelanceType::RELANCE_3, $second->modify('+30 days'), $second);
+        $state = $this->recalculate();
+        $this->assertStage($state, RelanceType::RELANCE_3, $second->modify('+30 days'), $second);
+        $this->assertLastRelance($state, RelanceType::RELANCE_2);
+    }
+
+    public function testBackdatingAndDeletingFeedbackRebuildsLastTypeAndPersistsIt(): void
+    {
+        $start = $this->date('2025-01-01 12:00:00');
+        $this->addSuivi(SuiviCategory::MESSAGE_PARTNER, $start, true);
+        $first = $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $start->modify('+10 days'));
+        $second = $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $start->modify('+20 days'));
+        $state = $this->recalculate();
+        $id = $state->getId();
+        self::assertNotNull($id);
+        $this->assertLastRelance($state, RelanceType::RELANCE_2);
+
+        $first->setCreatedAt($start->modify('-1 day'));
+        $this->entityManager->flush();
+        $state = $this->recalculate();
+        self::assertSame($id, $state->getId());
+        self::assertEquals($start->modify('+20 days'), $state->getLastRelanceAt());
+        $this->assertLastRelance($state, RelanceType::RELANCE_1);
+
+        $this->entityManager->remove($second);
+        $this->entityManager->flush();
+        $state = $this->recalculate();
+        self::assertEquals($start->modify('-1 day'), $state->getLastRelanceAt());
+        $this->assertLastRelance($state, RelanceType::RELANCE_1);
+
+        $this->entityManager->remove($first);
+        $this->entityManager->flush();
+        $state = $this->recalculate();
+        self::assertSame($id, $state->getId());
+        self::assertNull($state->getLastRelanceAt());
+        $this->assertLastRelance($state, null);
+        $this->entityManager->clear();
+        $stored = $this->entityManager->find(SignalementRelanceState::class, $id);
+        self::assertNotNull($stored);
+        self::assertNull($stored->getLastRelanceAt());
+        $this->assertLastRelance($stored, null);
     }
 
     public function testTechnicalAndBackdatedFollowUps(): void
@@ -354,6 +410,7 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         self::assertSame(RelanceType::RELANCE_3, $stateBeforeFlush->getNextRelanceType());
         self::assertEquals($expectedNextRelanceAt, $stateBeforeFlush->getNextRelanceAt());
         self::assertEquals($second, $stateBeforeFlush->getLastRelanceAt());
+        $this->assertLastRelance($stateBeforeFlush, RelanceType::RELANCE_2);
         $this->assertSame(SuiviCategory::INTERVENTION_PLANNED_REMINDER, $pendingInternal->getCategory());
 
         $this->entityManager->persist($pendingInternal);
@@ -363,6 +420,7 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         $this->assertSame($stateBeforeFlush->getNextRelanceType(), $stateAfterFlush->getNextRelanceType());
         self::assertEquals($stateBeforeFlush->getNextRelanceAt(), $stateAfterFlush->getNextRelanceAt());
         self::assertEquals($stateBeforeFlush->getLastRelanceAt(), $stateAfterFlush->getLastRelanceAt());
+        $this->assertLastRelance($stateAfterFlush, RelanceType::RELANCE_2);
     }
 
     public function testPendingFeedbackIsNormalizedToDatabaseSecondPrecision(): void
@@ -377,12 +435,14 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         self::assertSame(RelanceType::RELANCE_2, $stateBeforeFlush->getNextRelanceType());
         self::assertEquals($storedFeedbackAt->modify('+30 days'), $stateBeforeFlush->getNextRelanceAt());
         self::assertEquals($storedFeedbackAt, $stateBeforeFlush->getLastRelanceAt());
+        $this->assertLastRelance($stateBeforeFlush, RelanceType::RELANCE_1);
         self::assertSame($feedbackAt, $pendingFeedback->getCreatedAt());
 
         $this->entityManager->persist($pendingFeedback);
         $this->entityManager->flush();
         $stateAfterFlush = $this->recalculate();
         $this->assertStage($stateAfterFlush, RelanceType::RELANCE_2, $storedFeedbackAt->modify('+30 days'), $storedFeedbackAt);
+        $this->assertLastRelance($stateAfterFlush, RelanceType::RELANCE_1);
     }
 
     public function testMutatedHistoryReusesAndPersistsTheState(): void
@@ -401,12 +461,14 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         $state = $this->recalculate();
         self::assertSame($id, $state->getId());
         $this->assertStage($state, RelanceType::RELANCE_1, $start->modify('+47 days'), $start->modify('-1 day'));
+        $this->assertLastRelance($state, RelanceType::RELANCE_1);
         $signalementId = $this->signalement->getId();
         $this->entityManager->clear();
         $this->signalement = $this->entityManager->find(Signalement::class, $signalementId);
         $stored = $this->entityManager->find(SignalementRelanceState::class, $id);
         self::assertNotNull($stored);
         $this->assertStage($stored, RelanceType::RELANCE_1, $start->modify('+47 days'), $start->modify('-1 day'));
+        $this->assertLastRelance($stored, RelanceType::RELANCE_1);
     }
 
     public function testEqualPublicAndFeedbackDatesDoNotQualify(): void
@@ -417,6 +479,7 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         $state = $this->recalculate();
         self::assertNull($state->getNextRelanceAt());
         self::assertEquals($date, $state->getLastRelanceAt());
+        $this->assertLastRelance($state, RelanceType::RELANCE_1);
         $this->assertQueries($state, $date->modify('+365 days'));
     }
 
@@ -503,11 +566,18 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         $this->addSuivi(SuiviCategory::MESSAGE_USAGER, $date, true);
         $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $date);
 
-        $this->assertStage($this->recalculate(), RelanceType::RELANCE_LOOP, $date->modify('+90 days'), $date);
+        $state = $this->recalculate();
+        $this->assertStage($state, RelanceType::RELANCE_LOOP, $date->modify('+90 days'), $date);
+        $this->assertLastRelance($state, RelanceType::RELANCE_3);
         $later = $date->modify('+10 days');
         $this->addSuivi(SuiviCategory::MESSAGE_PARTNER, $later, true);
         $this->addSuivi(SuiviCategory::MESSAGE_USAGER, $later, true);
         $this->assertStage($this->recalculate(), RelanceType::RELANCE_LOOP, $later->modify('+90 days'), $date);
+        $this->assertLastRelance($state, RelanceType::RELANCE_3);
+        $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $later->modify('+1 day'));
+        $state = $this->recalculate();
+        $this->assertLastRelance($state, RelanceType::RELANCE_LOOP);
+        self::assertEquals($later->modify('+1 day'), $state->getLastRelanceAt());
     }
 
     public function testIncompleteCyclesDoNotAccumulateTowardLoop(): void
@@ -518,11 +588,41 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $start->modify('+2 days'));
         $next = $start->modify('+3 days');
         $this->addSuivi(SuiviCategory::MESSAGE_USAGER, $next, true);
-        $this->assertStage($this->recalculate(), RelanceType::RELANCE_1, $next->modify('+45 days'), $start->modify('+2 days'));
+        $state = $this->recalculate();
+        $this->assertStage($state, RelanceType::RELANCE_1, $next->modify('+45 days'), $start->modify('+2 days'));
+        $this->assertLastRelance($state, RelanceType::RELANCE_2);
         $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $next->modify('+1 day'));
+        $this->assertLastRelance($this->recalculate(), RelanceType::RELANCE_1);
         $last = $next->modify('+2 days');
         $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $last);
-        $this->assertStage($this->recalculate(), RelanceType::RELANCE_3, $last->modify('+30 days'), $last);
+        $state = $this->recalculate();
+        $this->assertStage($state, RelanceType::RELANCE_3, $last->modify('+30 days'), $last);
+        $this->assertLastRelance($state, RelanceType::RELANCE_2);
+    }
+
+    public function testFourSimultaneousFeedbacksClassifyTheLastAsLoop(): void
+    {
+        $date = $this->date('2025-01-01 12:00:00');
+        $this->addSuivi(SuiviCategory::MESSAGE_PARTNER, $date, true);
+        for ($count = 0; $count < 4; ++$count) {
+            $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $date);
+        }
+
+        $state = $this->recalculate();
+        self::assertSame(RelanceType::RELANCE_LOOP, $state->getNextRelanceType());
+        self::assertEquals($date->modify('+90 days'), $state->getNextRelanceAt());
+        self::assertEquals($date, $state->getLastRelanceAt());
+        $this->assertLastRelance($state, RelanceType::RELANCE_LOOP);
+    }
+
+    public function testSimultaneousFeedbackThenVisibleFollowUpStartsNewCycle(): void
+    {
+        $this->assertSimultaneousFollowUpStartsNewCycle(false);
+    }
+
+    public function testSimultaneousVisibleFollowUpThenFeedbackStartsNewCycle(): void
+    {
+        $this->assertSimultaneousFollowUpStartsNewCycle(true);
     }
 
     public function testThirdRelanceScheduleIsUnaffectedByInternalFollowUpDate(): void
@@ -579,8 +679,55 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
         return new \DateTimeImmutable($date, new \DateTimeZone('UTC'));
     }
 
-    private function addSuivi(SuiviCategory $category, \DateTimeImmutable $date, bool $visible = false): Suivi
+    private function assertSimultaneousFollowUpStartsNewCycle(bool $visibleFirst): void
     {
+        $first = $this->date('2025-01-01 12:00:00');
+        $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $first);
+        $simultaneous = $first->modify('+1 day');
+        if ($visibleFirst) {
+            $this->addSuivi(SuiviCategory::MESSAGE_PARTNER, $simultaneous, true);
+            $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $simultaneous);
+        } else {
+            $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $simultaneous);
+            $this->addSuivi(SuiviCategory::MESSAGE_PARTNER, $simultaneous, true);
+        }
+
+        $state = $this->recalculate();
+        $this->assertLastRelance($state, RelanceType::RELANCE_1);
+        self::assertEquals($simultaneous, $state->getLastRelanceAt());
+        self::assertSame(RelanceType::RELANCE_1, $state->getNextRelanceType());
+        self::assertNull($state->getNextRelanceAt());
+
+        $second = $simultaneous->modify('+1 day');
+        $this->addSuivi(SuiviCategory::ASK_FEEDBACK_SENT, $second);
+        $state = $this->recalculate();
+        $this->assertLastRelance($state, RelanceType::RELANCE_2);
+        self::assertEquals($second, $state->getLastRelanceAt());
+    }
+
+    private function assertLastRelance(SignalementRelanceState $state, ?RelanceType $type): void
+    {
+        self::assertSame($type, $state->getLastRelanceType());
+    }
+
+    private function assertPersistedRelanceContext(SignalementRelanceState $state): void
+    {
+        $stateId = $state->getId();
+        self::assertNotNull($stateId);
+
+        $context = $this->entityManager->getConnection()->fetchOne(
+            'SELECT relance_context FROM signalement_relance_state WHERE id = :id',
+            ['id' => $stateId],
+        );
+
+        self::assertSame(RelanceContext::FEEDBACK_USAGER->value, $context);
+    }
+
+    private function addSuivi(
+        SuiviCategory $category,
+        \DateTimeImmutable $date,
+        bool $visible = false,
+    ): Suivi {
         $suivi = $this->newSuivi($category, $date, $visible);
         $this->entityManager->persist($suivi);
         $this->entityManager->flush();
@@ -598,7 +745,6 @@ class RelanceStateRecalculatorDifferentialTest extends KernelTestCase
     private function recalculate(): SignalementRelanceState
     {
         $state = $this->recalculator->recalculate($this->signalement);
-        self::assertNotNull($state);
         $this->entityManager->flush();
 
         return $state;

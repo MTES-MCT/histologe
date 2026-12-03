@@ -2,12 +2,14 @@
 
 namespace App\Entity;
 
+use App\Entity\Enum\RelanceContext;
 use App\Entity\Enum\RelanceType;
 use App\Repository\SignalementRelanceStateRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: SignalementRelanceStateRepository::class)]
-#[ORM\Index(name: 'idx_relance_state_type_at', columns: ['next_relance_type', 'next_relance_at'])]
+#[ORM\UniqueConstraint(name: 'uniq_relance_state_signalement_context', columns: ['signalement_id', 'relance_context'])]
+#[ORM\Index(name: 'idx_relance_state_context_type_at', columns: ['relance_context', 'next_relance_type', 'next_relance_at'])]
 class SignalementRelanceState
 {
     #[ORM\Id]
@@ -15,9 +17,12 @@ class SignalementRelanceState
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\OneToOne(targetEntity: Signalement::class)]
+    #[ORM\ManyToOne(targetEntity: Signalement::class)]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Signalement $signalement;
+
+    #[ORM\Column(type: 'string', enumType: RelanceContext::class)]
+    private RelanceContext $relanceContext;
 
     #[ORM\Column(type: 'string', enumType: RelanceType::class)]
     private RelanceType $nextRelanceType;
@@ -29,10 +34,14 @@ class SignalementRelanceState
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $lastRelanceAt = null;
 
-    public function __construct(Signalement $signalement, RelanceType $nextRelanceType)
+    #[ORM\Column(type: 'string', nullable: true, enumType: RelanceType::class)]
+    private ?RelanceType $lastRelanceType = null;
+
+    public function __construct(Signalement $signalement, RelanceType $nextRelanceType, RelanceContext $relanceContext = RelanceContext::FEEDBACK_USAGER)
     {
         $this->signalement = $signalement;
         $this->nextRelanceType = $nextRelanceType;
+        $this->relanceContext = $relanceContext;
     }
 
     public function getId(): ?int
@@ -43,6 +52,11 @@ class SignalementRelanceState
     public function getSignalement(): Signalement
     {
         return $this->signalement;
+    }
+
+    public function getRelanceContext(): RelanceContext
+    {
+        return $this->relanceContext;
     }
 
     public function getNextRelanceType(): RelanceType
@@ -77,6 +91,18 @@ class SignalementRelanceState
     public function setLastRelanceAt(?\DateTimeImmutable $lastRelanceAt): static
     {
         $this->lastRelanceAt = $lastRelanceAt;
+
+        return $this;
+    }
+
+    public function getLastRelanceType(): ?RelanceType
+    {
+        return $this->lastRelanceType;
+    }
+
+    public function setLastRelanceType(?RelanceType $lastRelanceType): static
+    {
+        $this->lastRelanceType = $lastRelanceType;
 
         return $this;
     }

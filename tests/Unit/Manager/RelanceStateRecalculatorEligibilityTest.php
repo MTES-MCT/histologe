@@ -3,9 +3,9 @@
 namespace App\Tests\Unit\Manager;
 
 use App\Dto\RelanceAuto\RelanceSuiviEntry;
+use App\Entity\Enum\RelanceType;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Signalement;
-use App\Entity\SignalementRelanceState;
 use App\Manager\RelanceStateRecalculator;
 use App\Repository\Query\RelanceAuto\RelanceSuiviQuery;
 use App\Repository\SignalementRelanceStateRepository;
@@ -35,7 +35,8 @@ class RelanceStateRecalculatorEligibilityTest extends TestCase
         $entityManager->expects(self::never())->method('flush');
 
         $result = (new RelanceStateRecalculator($entityManager, $repository, $history))->recalculate($signalement);
-        self::assertInstanceOf(SignalementRelanceState::class, $result);
+        self::assertSame($signalement, $result->getSignalement());
+        self::assertSame(RelanceType::RELANCE_1, $result->getNextRelanceType());
     }
 
     /** @return iterable<string, array{SignalementStatus, ?bool, ?bool, ?bool}> */

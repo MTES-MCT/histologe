@@ -3,7 +3,11 @@
 namespace App\Repository\Query\RelanceAuto;
 
 use App\Dto\RelanceAuto\RelanceSuiviEntry;
+use App\Entity\Enum\RelanceContext;
+use App\Entity\Enum\SignalementStatus;
 use App\Entity\Enum\SuiviCategory;
+use Doctrine\DBAL\Query\QueryBuilder;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 
 class RelanceSuiviQuery
@@ -58,5 +62,64 @@ class RelanceSuiviQuery
             ->setMaxResults(1)
             ->executeQuery()
             ->fetchOne();
+    }
+
+    public function countSignalementsToInitialize(): int
+    {
+        return (int) $this->createInitializationSelectionQueryBuilder()
+            ->select('COUNT(s.id)')
+            ->executeQuery()
+            ->fetchOne();
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function findSignalementIdsToInitialize(int $afterId, int $limit): array
+    {
+        if ($afterId < 0) {
+            throw new \InvalidArgumentException('L’identifiant de pagination doit être positif ou nul.');
+        }
+        if ($limit < 1) {
+            throw new \InvalidArgumentException('La taille de lot doit être strictement positive.');
+        }
+
+        $ids = $this->createInitializationSelectionQueryBuilder()
+            ->select('s.id')
+            ->andWhere('s.id > :afterId')
+            ->setParameter('afterId', $afterId, Types::INTEGER)
+            ->orderBy('s.id', 'ASC')
+            ->setMaxResults($limit)
+            ->executeQuery()
+            ->fetchFirstColumn();
+
+        return array_map('intval', $ids);
+    }
+
+    private function createInitializationSelectionQueryBuilder(): QueryBuilder
+    {
+        return $this->entityManager->getConnection()->createQueryBuilder()
+            ->from('signalement', 's')
+            ->where('s.statut = :activeStatus')
+            ->andWhere('s.is_imported = :isImported')
+            ->andWhere('(
+                EXISTS (
+                    SELECT 1
+                    FROM suivi su
+                    WHERE su.signalement_id = s.id
+                    AND (su.is_visible_for_usager = :visibleForUsager OR su.category = :feedbackCategory)
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM signalement_relance_state relance_state
+                    WHERE relance_state.signalement_id = s.id
+                    AND relance_state.relance_context = :relanceContext
+                )
+            )')
+            ->setParameter('activeStatus', SignalementStatus::ACTIVE->value)
+            ->setParameter('isImported', false, Types::BOOLEAN)
+            ->setParameter('visibleForUsager', true, Types::BOOLEAN)
+            ->setParameter('feedbackCategory', SuiviCategory::ASK_FEEDBACK_SENT->value)
+            ->setParameter('relanceContext', RelanceContext::FEEDBACK_USAGER->value);
     }
 }
