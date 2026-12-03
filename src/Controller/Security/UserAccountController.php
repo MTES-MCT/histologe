@@ -13,6 +13,7 @@ use App\Service\RequestDataExtractor;
 use App\Service\Token\ActivationTokenGenerator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,6 +31,7 @@ class UserAccountController extends AbstractController
         NotificationMailerRegistry $notificationMailerRegistry,
         UserRepository $userRepository,
         Request $request,
+        #[Target('login_activation_form.limiter')]
         RateLimiterFactoryInterface $loginActivationFormLimiter,
     ): Response {
         if ($request->isMethod('POST') && is_string($email = $request->request->get('email'))) {
@@ -73,6 +75,7 @@ class UserAccountController extends AbstractController
         UserRepository $userRepository,
         Request $request,
         NotificationMailerRegistry $notificationMailerRegistry,
+        #[Target('login_password_form.limiter')]
         RateLimiterFactoryInterface $loginPasswordFormLimiter,
     ): Response {
         $title = 'Récupération de votre mot de passe';

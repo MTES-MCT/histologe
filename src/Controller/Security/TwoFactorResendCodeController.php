@@ -6,6 +6,7 @@ use App\Service\Mailer\AuthCodeMailer;
 use Scheb\TwoFactorBundle\Model\Email\TwoFactorInterface;
 use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -24,6 +25,7 @@ class TwoFactorResendCodeController extends AbstractController
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
         private readonly AuthCodeMailer $authCodeMailer,
+        #[Target('two_factor_resend_code.limiter')]
         private readonly RateLimiterFactoryInterface $twoFactorResendCodeLimiter,
     ) {
     }

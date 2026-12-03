@@ -10,6 +10,7 @@ use App\Service\Mailer\NotificationMailerRegistry;
 use App\Service\Mailer\NotificationMailerType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -46,6 +47,7 @@ class HomepageController extends AbstractController
         Request $request,
         SignalementRepository $signalementRepository,
         NotificationMailerRegistry $notificationMailerRegistry,
+        #[Target('ask_link_form.limiter')]
         RateLimiterFactoryInterface $askLinkFormLimiter,
     ): JsonResponse {
         $demandeLienSignalement = new DemandeLienSignalement();

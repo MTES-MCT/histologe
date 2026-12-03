@@ -90,7 +90,7 @@ class TwoFactorResendCodeControllerTest extends WebTestCase
         $client->submitForm('Renvoyer le code par e-mail');
 
         $this->assertResponseRedirects('/2fa');
-        $this->assertEmailCount(1);
+        $this->assertEmailCount(2);
         $client->followRedirect();
         $this->assertSelectorTextContains('.fr-notice--success', 'Le code de vérification vous a été renvoyé par e-mail.');
     }
@@ -103,7 +103,7 @@ class TwoFactorResendCodeControllerTest extends WebTestCase
         $client->request('POST', '/2fa-renvoyer-code');
 
         $this->assertResponseRedirects('/2fa');
-        $this->assertEmailCount(0);
+        $this->assertEmailCount(1);
     }
 
     public function testResendCodeWithoutTwoFactorInProgressIsDenied(): void

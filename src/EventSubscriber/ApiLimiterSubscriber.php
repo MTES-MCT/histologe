@@ -2,7 +2,7 @@
 
 namespace App\EventSubscriber;
 
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -13,7 +13,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 class ApiLimiterSubscriber implements EventSubscriberInterface
 {
     public function __construct(
-        #[Autowire(service: 'limiter.api_limiter')]
+        #[Target('api_limiter.limiter')]
         private readonly RateLimiterFactoryInterface $apiLimiter,
     ) {
     }
