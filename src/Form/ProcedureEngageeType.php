@@ -42,7 +42,7 @@ class ProcedureEngageeType extends AbstractType
                 $signalement->getSignalementProcedures(ProcedureCategory::PROCEDURE_ENGAGEE)->toArray(),
             ),
             'constraints' => [
-                new Assert\NotBlank(),
+                new Assert\NotBlank(groups: ['procedure_engagee']),
             ],
         ]);
         $builder->add('commentaire', TextareaType::class, [
@@ -55,9 +55,9 @@ class ProcedureEngageeType extends AbstractType
             'mapped' => false,
             'data' => $commentaire,
             'constraints' => [
-                new Assert\NotBlank(),
+                new Assert\NotBlank(groups: ['procedure_engagee']),
                 // on compte 17 pour une limite de 10 car le message est emglobé par <p></p> par l'éditeur de texte
-                new Assert\Length(min: 17, minMessage: 'Le commentaire doit contenir au moins 10 caractères.'),
+                new Assert\Length(min: 17, minMessage: 'Le commentaire doit contenir au moins 10 caractères.', groups: ['procedure_engagee']),
             ],
         ]);
     }
@@ -66,6 +66,7 @@ class ProcedureEngageeType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => Signalement::class,
+            'validation_groups' => ['procedure_engagee'],
         ]);
     }
 }
