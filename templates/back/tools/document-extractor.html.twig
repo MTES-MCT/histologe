@@ -26,7 +26,54 @@
         </div>
         {% if text is not null %}
             <h2>Texte extrait</h2>
-            <pre class="fr-p-2v" style="white-space: pre-wrap;">{{ text }}</pre>
+            {% set outputType = form.outputType.vars.value %}
+            {% if outputType == 'tsv' and text is not empty %}
+                {% set lines = text|replace({"\r\n": "\n"})|split("\n") %}
+                {% set headers = lines|first|split("\t") %}
+                <div class="fr-table">
+                    <div class="fr-table__wrapper">
+                        <div class="fr-table__container">
+                            <div class="fr-table__content">
+                                <table aria-label="Résultat de l'extraction TSV">
+                                    <thead>
+                                        <tr>
+                                            {% for header in headers %}
+                                                <th scope="col">{{ header }}</th>
+                                            {% endfor %}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for line in lines|slice(1) %}
+                                            {% set cells = line|split("\t") %}
+                                            {% if line|trim is not empty and cells != headers %}
+                                                <tr>
+                                                    {% for header in headers %}
+                                                        <td>{{ cells[loop.index0] ?? '' }}</td>
+                                                    {% endfor %}
+                                                </tr>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% elseif outputType == 'hocr' %}
+                {% for page in text|split('</html>') %}
+                    {% if page|trim is not empty %}
+                        <iframe
+                            class="fr-mb-4v"
+                            title="Résultat de l'extraction hOCR — page {{ loop.index }}"
+                            sandbox=""
+                            srcdoc="{{ (page ~ '</html>')|e('html_attr') }}"
+                            style="width: 100%; height: 70vh;"
+                        ></iframe>
+                    {% endif %}
+                {% endfor %}
+            {% else %}
+                <pre class="fr-p-2v" style="white-space: pre-wrap;">{{ text }}</pre>
+            {% endif %}
         {% endif %}
     </section>
 

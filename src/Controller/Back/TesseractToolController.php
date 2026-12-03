@@ -30,8 +30,9 @@ class TesseractToolController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             /** @var UploadedFile $file */
             $file = $form->get('file')->getData();
+            $outputType = $form->get('outputType')->getData();
             try {
-                $text = $this->extractText($file);
+                $text = $this->extractText($file, $outputType);
             } catch (ProcessFailedException $e) {
                 $this->addFlash('error', 'Erreur lors de l\'analyse : '.$e->getProcess()->getErrorOutput());
             }
@@ -43,20 +44,22 @@ class TesseractToolController extends AbstractController
         ]);
     }
 
-    private function extractText(UploadedFile $file): string
+    private function extractText(UploadedFile $file, string $outputType): string
     {
         // pour les images on passe toujours par l'OCR de tesseract
         if ('application/pdf' !== $file->getMimeType()) {
-            return trim($this->run(['tesseract', $file->getPathname(), 'stdout', '-l', 'fra']));
+            return trim($this->run(['tesseract', $file->getPathname(), 'stdout', '-l', 'fra', $outputType]));
         }
 
-        // pour les PDF on essaie d'abord d'extraire le texte directement (pdftotext)
         $pdfPath = $file->getPathname();
-        $pdfText = trim($this->run(['pdftotext', $pdfPath, '-']));
-        $meaningfulLength = mb_strlen(preg_replace('/\s+/', '', $pdfText) ?? '');
-        // on considére que le PDF est au format texte si le texte contient plus de 100 caractères significatifs
-        if ($meaningfulLength >= self::PDF_TEXT_MIN_LENGTH) {
-            return $pdfText;
+        // pour les PDF (en sortie texte brut) on essaie d'abord d'extraire le texte directement (pdftotext)
+        if ('txt' === $outputType) {
+            $pdfText = trim($this->run(['pdftotext', $pdfPath, '-']));
+            $meaningfulLength = mb_strlen(preg_replace('/\s+/', '', $pdfText) ?? '');
+            // on considére que le PDF est au format texte si le texte contient plus de 100 caractères significatifs
+            if ($meaningfulLength >= self::PDF_TEXT_MIN_LENGTH) {
+                return $pdfText;
+            }
         }
 
         // sinon on bascule sur la transformation des page du PDF en image (pdftoppm) pour pouvoir leur appliquer le traitement OCR de tesseract
@@ -72,7 +75,7 @@ class TesseractToolController extends AbstractController
 
             $text = '';
             foreach ($images as $image) {
-                $text .= $this->run(['tesseract', $image, 'stdout', '-l', 'fra'])."\n";
+                $text .= $this->run(['tesseract', $image, 'stdout', '-l', 'fra', $outputType])."\n";
             }
 
             return trim($text);
