@@ -287,6 +287,8 @@ export const dsfrOptions: CalendarOptions = {
   },
   // Noms des jours en entier dans l'en-tête ("lundi")
   dayHeaderFormat: { weekday: 'long' },
+  // Heure des événements toujours avec les minutes : "13:00" plutôt que "13h"
+  eventTimeFormat: { hour: '2-digit', minute: '2-digit' },
   dayHeaderContent: getDayHeaderContent,
   moreLinkText: getMoreLinkText,
   eventDataTransform: applyEventColors,
