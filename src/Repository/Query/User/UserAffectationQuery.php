@@ -2,6 +2,7 @@
 
 namespace App\Repository\Query\User;
 
+use App\Entity\Enum\AffectationStatus;
 use App\Entity\Enum\UserStatus;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -22,7 +23,7 @@ class UserAffectationQuery
         $sql = 'SELECT u.email, count(*) as nb_signalements, u.created_at, GROUP_CONCAT(a.signalement_id) as signalements
                 FROM user u
                 LEFT JOIN user_partner up ON up.user_id = u.id
-                LEFT JOIN affectation a ON a.partner_id = up.partner_id AND a.statut = 0
+                LEFT JOIN affectation a ON a.partner_id = up.partner_id AND a.statut = \''.AffectationStatus::WAIT->value.'\'
                 WHERE u.statut LIKE \''.UserStatus::INACTIVE->value.'\' AND DATE(u.created_at) <= (DATE(NOW()) - INTERVAL 10 DAY)
                 AND u.roles NOT LIKE "%ROLE_USAGER%"
                 GROUP BY u.email, u.created_at
