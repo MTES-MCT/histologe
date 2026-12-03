@@ -53,9 +53,6 @@ class SignalementFileController extends AbstractController
 
         /** @var Signalement $signalement */
         $signalement = $signalementRepository->findOneByCodeForPublic($code);
-        if (null === $signalement) {
-            return $this->json(['response' => 'Signalement introuvable'], Response::HTTP_NOT_FOUND);
-        }
         if (!$this->isGranted(SignalementFoVoter::SIGN_USAGER_EDIT, $signalement) && !$this->isGranted(SignalementFoVoter::SIGN_USAGER_ADD_SUIVI, $signalement)) {
             throw $this->createAccessDeniedException();
         }
@@ -95,9 +92,6 @@ class SignalementFileController extends AbstractController
         }
         /** @var Signalement $signalement */
         $signalement = $signalementRepository->findOneByCodeForPublic($code);
-        if (null === $signalement) {
-            return $this->json(['response' => 'Signalement introuvable'], Response::HTTP_NOT_FOUND);
-        }
         if (!$this->isGranted(SignalementFoVoter::SIGN_USAGER_EDIT, $signalement) && !$this->isGranted(SignalementFoVoter::SIGN_USAGER_ADD_SUIVI, $signalement)) {
             throw $this->createAccessDeniedException();
         }
@@ -148,9 +142,6 @@ class SignalementFileController extends AbstractController
         }
         /** @var Signalement $signalement */
         $signalement = $signalementRepository->findOneByCodeForPublic($code);
-        if (null === $signalement) {
-            return $this->json(['response' => 'Signalement introuvable'], Response::HTTP_NOT_FOUND);
-        }
         if (!$this->isGranted(SignalementFoVoter::SIGN_USAGER_EDIT, $signalement) && !$this->isGranted(SignalementFoVoter::SIGN_USAGER_ADD_SUIVI, $signalement)) {
             throw $this->createAccessDeniedException();
         }
@@ -192,9 +183,6 @@ class SignalementFileController extends AbstractController
         }
         /** @var Signalement $signalement */
         $signalement = $signalementRepository->findOneByCodeForPublic($code);
-        if (null === $signalement) {
-            throw $this->createNotFoundException('Signalement introuvable');
-        }
         $this->denyAccessUnlessGranted(SignalementFoVoter::SIGN_USAGER_EDIT, $signalement);
         /** @var SignalementUser $signalementUser */
         $signalementUser = $this->getUser();
@@ -241,9 +229,6 @@ class SignalementFileController extends AbstractController
         }
         /** @var Signalement $signalement */
         $signalement = $signalementRepository->findOneByCodeForPublic($code);
-        if (null === $signalement) {
-            throw $this->createNotFoundException('Signalement introuvable');
-        }
         $this->denyAccessUnlessGranted(SignalementFoVoter::SIGN_USAGER_VIEW, $signalement);
         /** @var SignalementUser $signalementUser */
         $signalementUser = $this->getUser();
