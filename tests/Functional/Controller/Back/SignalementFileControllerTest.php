@@ -2,17 +2,23 @@
 
 namespace App\Tests\Functional\Controller\Back;
 
+use App\Entity\File;
 use App\Entity\Signalement;
 use App\Entity\User;
 use App\Repository\FileRepository;
 use App\Repository\SignalementRepository;
 use App\Repository\UserRepository;
+use App\Service\MessageHelper;
 use App\Service\Signalement\SignalementFileProcessor;
+use App\Service\UploadHandlerService;
 use App\Tests\SessionHelper;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\Routing\RouterInterface;
 
@@ -241,5 +247,74 @@ class SignalementFileControllerTest extends WebTestCase
         $entityManager->flush();
         $this->client->request('POST', $route, ['_token' => $token, 'file_id' => $fileToDelete->getId()]);
         $this->assertResponseStatusCodeSame(403);
+    }
+
+    public static function provideInvalidCsrfTokenForDeleteTmpFile(): \Generator
+    {
+        yield 'sans token' => [null];
+        yield 'token invalide' => ['invalid-token'];
+        yield 'token d\'une autre action' => ['signalement_delete_file'];
+    }
+
+    #[DataProvider('provideInvalidCsrfTokenForDeleteTmpFile')]
+    public function testDeleteTmpFileWithInvalidCsrfToken(?string $token): void
+    {
+        $file = $this->createWaitingSuiviFile();
+        $fileId = $file->getId();
+
+        $parameters = [];
+        if ('signalement_delete_file' === $token) {
+            $parameters['_token'] = $this->generateCsrfToken($this->client, 'signalement_delete_file_'.$this->signalement->getId());
+        } elseif (null !== $token) {
+            $parameters['_token'] = $token;
+        }
+
+        $route = $this->router->generate('back_signalement_delete_tmpfile', ['id' => $fileId]);
+        $this->client->request('DELETE', $route, $parameters);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
+        $response = json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertSame(MessageHelper::ERROR_MESSAGE_CSRF, $response['response']);
+
+        /** @var FileRepository $fileRepository */
+        $fileRepository = static::getContainer()->get(FileRepository::class);
+        $this->assertNotNull($fileRepository->find($fileId));
+    }
+
+    public function testDeleteTmpFileWithValidCsrfToken(): void
+    {
+        $file = $this->createWaitingSuiviFile();
+        $fileId = $file->getId();
+
+        $uploadHandlerService = $this->createStub(UploadHandlerService::class);
+        $uploadHandlerService
+            ->method('deleteFile')
+            ->willReturn(true);
+        static::getContainer()->set(UploadHandlerService::class, $uploadHandlerService);
+
+        $route = $this->router->generate('back_signalement_delete_tmpfile', ['id' => $fileId]);
+        $this->client->request('DELETE', $route, [
+            '_token' => $this->generateCsrfToken($this->client, 'signalement_delete_tmpfile_'.$this->signalement->getId()),
+        ]);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+        $response = json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertTrue($response['success']);
+
+        /** @var FileRepository $fileRepository */
+        $fileRepository = static::getContainer()->get(FileRepository::class);
+        $this->assertNull($fileRepository->find($fileId));
+    }
+
+    private function createWaitingSuiviFile(): File
+    {
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        /** @var File $file */
+        $file = $this->signalement->getFiles()->first();
+        $file->setIsWaitingSuivi(true);
+        $entityManager->flush();
+
+        return $file;
     }
 }

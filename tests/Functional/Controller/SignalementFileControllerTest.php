@@ -3,16 +3,21 @@
 namespace App\Tests\Functional\Controller;
 
 use App\Entity\Enum\DocumentType;
+use App\Entity\Enum\SignalementStatus;
 use App\Entity\Enum\SuiviDelayedType;
 use App\Entity\File;
 use App\Entity\Signalement;
+use App\Repository\FileRepository;
 use App\Repository\SignalementRepository;
 use App\Repository\SuiviDelayedRepository;
 use App\Security\User\SignalementUser;
+use App\Service\MessageHelper;
 use App\Service\Signalement\SignalementFileProcessor;
 use App\Service\UploadHandlerService;
 use App\Tests\SessionHelper;
 use App\Tests\UserHelper;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -104,6 +109,204 @@ class SignalementFileControllerTest extends WebTestCase
         );
 
         $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+    }
+
+    public function testAddFileOnSignalementClosedLessThan30DaysAgo(): void
+    {
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $this->signalement
+            ->setStatut(SignalementStatus::CLOSED)
+            ->setClosedAt(new \DateTimeImmutable('-10 days'));
+        $entityManager->flush();
+
+        $this->client->loginUser($this->signalementUser, 'code_suivi');
+
+        /** @var Stub&SignalementFileProcessor $signalementFileProcessor */
+        $signalementFileProcessor = $this->createStub(SignalementFileProcessor::class);
+        $signalementFileProcessor
+            ->method('process')
+            ->willReturn([
+                [
+                    'file' => 'sample1234.jpg',
+                    'title' => 'sample.jpg',
+                    'date' => new \DateTimeImmutable(),
+                    'type' => 'photo',
+                    'documentType' => DocumentType::AUTRE, ],
+            ]);
+        $signalementFileProcessor
+            ->method('isValid')
+            ->willReturn(true);
+
+        static::getContainer()->set(SignalementFileProcessor::class, $signalementFileProcessor);
+
+        $imageFile = new UploadedFile(
+            __DIR__.'/../../files/sample.jpg',
+            'sample.jpg',
+            'image/jpeg',
+            null,
+            true
+        );
+
+        $route = $this->router->generate('signalement_add_file', ['code' => $this->signalement->getCodeSuivi()]);
+        $this->client->request('POST', $route,
+            [
+                '_token' => $this->generateCsrfToken($this->client, 'signalement_add_file_'.$this->signalement->getId()),
+            ],
+            [
+                'signalement-add-file' => [
+                    'photos' => [$imageFile],
+                ],
+            ],
+            [
+                'HTTP_X-Requested-With' => 'XMLHttpRequest',
+            ]
+        );
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+    }
+
+    public static function provideFileRoutes(): \Generator
+    {
+        yield 'add' => ['signalement_add_file', 'POST'];
+        yield 'edit' => ['signalement_edit_file', 'POST'];
+        yield 'delete-tmp' => ['signalement_delete_tmpfile', 'DELETE'];
+    }
+
+    #[DataProvider('provideFileRoutes')]
+    public function testAccessDeniedOnOtherSignalement(string $routeName, string $method): void
+    {
+        /** @var Signalement $otherSignalement */
+        $otherSignalement = $this->signalementRepository->findOneBy(['uuid' => '00000000-0000-0000-2023-000000000027']);
+        /** @var File $file */
+        $file = $otherSignalement->getFiles()->first();
+
+        $this->client->loginUser($this->signalementUser, 'code_suivi');
+
+        $route = $this->router->generate($routeName, [
+            'code' => $otherSignalement->getCodeSuivi(),
+            'file_id' => $file->getId(),
+        ]);
+        $this->client->request($method, $route,
+            [
+                '_token' => $this->generateCsrfToken($this->client, $routeName.'_'.$otherSignalement->getId()),
+                'file_id' => $file->getId(),
+                'documentType' => DocumentType::AUTRE->value,
+            ],
+            [],
+            [
+                'HTTP_X-Requested-With' => 'XMLHttpRequest',
+            ]
+        );
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
+    #[DataProvider('provideFileRoutes')]
+    public function testAccessDeniedOnUnknownCode(string $routeName, string $method): void
+    {
+        $this->client->loginUser($this->signalementUser, 'code_suivi');
+
+        $route = $this->router->generate($routeName, ['code' => 'code-inconnu', 'file_id' => 1]);
+        $this->client->request($method, $route,
+            [
+                'file_id' => 1,
+            ],
+            [],
+            [
+                'HTTP_X-Requested-With' => 'XMLHttpRequest',
+            ]
+        );
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
+    public static function provideInvalidCsrfToken(): \Generator
+    {
+        foreach (['signalement_add_file' => 'POST', 'signalement_edit_file' => 'POST', 'signalement_delete_tmpfile' => 'DELETE'] as $routeName => $method) {
+            yield $routeName.' sans token' => [$routeName, $method, null];
+            yield $routeName.' token invalide' => [$routeName, $method, 'invalid-token'];
+            yield $routeName.' token d\'un autre intitulé' => [$routeName, $method, 'signalement_delete_file'];
+        }
+    }
+
+    #[DataProvider('provideInvalidCsrfToken')]
+    public function testInvalidCsrfToken(string $routeName, string $method, ?string $token): void
+    {
+        $file = $this->createTempFile();
+        $fileId = $file->getId();
+
+        $this->client->loginUser($this->signalementUser, 'code_suivi');
+
+        $parameters = [
+            'file_id' => $fileId,
+            'documentType' => DocumentType::AUTRE->value,
+        ];
+        if ('signalement_delete_file' === $token) {
+            $parameters['_token'] = $this->generateCsrfToken($this->client, 'signalement_delete_file_'.$this->signalement->getId());
+        } elseif (null !== $token) {
+            $parameters['_token'] = $token;
+        }
+
+        $route = $this->router->generate($routeName, [
+            'code' => $this->signalement->getCodeSuivi(),
+            'file_id' => $fileId,
+        ]);
+        $this->client->request($method, $route, $parameters, [], [
+            'HTTP_X-Requested-With' => 'XMLHttpRequest',
+        ]);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
+        $response = json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertSame(MessageHelper::ERROR_MESSAGE_CSRF, $response['response']);
+
+        /** @var FileRepository $fileRepository */
+        $fileRepository = static::getContainer()->get(FileRepository::class);
+        $this->assertNotNull($fileRepository->find($fileId));
+    }
+
+    public function testDeleteTmpFileWithValidCsrfToken(): void
+    {
+        $file = $this->createTempFile();
+        $fileId = $file->getId();
+
+        $uploadHandlerService = $this->createStub(UploadHandlerService::class);
+        $uploadHandlerService
+            ->method('deleteFile')
+            ->willReturn(true);
+        static::getContainer()->set(UploadHandlerService::class, $uploadHandlerService);
+
+        $this->client->loginUser($this->signalementUser, 'code_suivi');
+
+        $route = $this->router->generate('signalement_delete_tmpfile', [
+            'code' => $this->signalement->getCodeSuivi(),
+            'file_id' => $fileId,
+        ]);
+        $this->client->request('DELETE', $route, [
+            '_token' => $this->generateCsrfToken($this->client, 'signalement_delete_tmpfile_'.$this->signalement->getId()),
+        ], [], [
+            'HTTP_X-Requested-With' => 'XMLHttpRequest',
+        ]);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+        $response = json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertTrue($response['success']);
+
+        /** @var FileRepository $fileRepository */
+        $fileRepository = static::getContainer()->get(FileRepository::class);
+        $this->assertNull($fileRepository->find($fileId));
+    }
+
+    private function createTempFile(): File
+    {
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        /** @var File $file */
+        $file = $this->signalement->getFiles()->first();
+        $file->setIsTemp(true);
+        $entityManager->flush();
+
+        return $file;
     }
 
     public function testDeleteFileAccessDeniedSignalement(): void

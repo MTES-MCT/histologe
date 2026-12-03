@@ -55,6 +55,7 @@ if (modalUploadFiles) {
   const addFileRoute = modalUploadFiles.dataset.addFileRoute;
   const addFileToken = modalUploadFiles.dataset.addFileToken;
   const deleteTmpFileRoute = modalUploadFiles.dataset.deleteTmpFileRoute;
+  const deleteTmpFileToken = modalUploadFiles.dataset.deleteTmpFileToken;
   const selectTypeSituationToClone = document.querySelector('#select-type-situation-to-clone');
   const editFileRoute = modalUploadFiles.dataset.editFileRoute;
   const editFileToken = modalUploadFiles.dataset.editFileToken;
@@ -234,7 +235,10 @@ if (modalUploadFiles) {
       deleteFileLink.addEventListener('click', (e) => {
         e.preventDefault();
         deleteFileLink.style.display = 'none';
-        fetch(deleteFileLink.href, { method: 'DELETE' })
+        fetch(deleteFileLink.href, {
+          method: 'DELETE',
+          body: new URLSearchParams({ _token: deleteTmpFileToken }),
+        })
           .then((response) => response.json())
           .then((data) => {
             div.querySelectorAll('.file-error').forEach((errorEl) => errorEl.remove());
@@ -328,7 +332,10 @@ if (modalUploadFiles) {
         button.closest('.fr-grid-row').remove();
         return true;
       }
-      fetch(button.href, { method: 'DELETE' })
+      fetch(button.href, {
+        method: 'DELETE',
+        body: new URLSearchParams({ _token: deleteTmpFileToken }),
+      })
         .then((response) => response.json())
         .then((data) => {
           if (data.success) {

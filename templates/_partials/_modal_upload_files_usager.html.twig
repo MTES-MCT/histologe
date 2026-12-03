@@ -9,6 +9,7 @@
     data-edit-file-route="{{ path('signalement_edit_file',{code:signalement.codeSuivi}) }}"
     data-edit-file-token="{{ csrf_token('signalement_edit_file_'~signalement.id) }}"
     data-delete-tmp-file-route="{{ path('signalement_delete_tmpfile',{code:signalement.codeSuivi}) }}"
+    data-delete-tmp-file-token="{{ csrf_token('signalement_delete_tmpfile_'~signalement.id) }}"
     data-accepted-extensions="{{ get_accepted_extensions() }}"
     >
     <div class="fr-container fr-container--fluid fr-container-md">

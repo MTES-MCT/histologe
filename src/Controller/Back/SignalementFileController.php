@@ -245,10 +245,14 @@ class SignalementFileController extends AbstractController
     #[Route('/file/delete-tmp/{id}', name: 'back_signalement_delete_tmpfile', methods: ['DELETE'])]
     public function deleteTmpFile(
         File $file,
+        Request $request,
         EntityManagerInterface $entityManager,
         UploadHandlerService $uploadHandlerService,
     ): JsonResponse {
         $this->denyAccessUnlessGranted(FileVoter::FILE_DELETE, $file);
+        if (!$this->isCsrfTokenValid('signalement_delete_tmpfile_'.$file->getSignalement()?->getId(), (string) $request->request->get('_token'))) {
+            return $this->json(['response' => MessageHelper::ERROR_MESSAGE_CSRF], Response::HTTP_BAD_REQUEST);
+        }
         if (!$file->isIsWaitingSuivi()) {
             return $this->json(['success' => false], Response::HTTP_BAD_REQUEST);
         }
