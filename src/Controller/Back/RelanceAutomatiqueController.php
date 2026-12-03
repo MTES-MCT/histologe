@@ -16,7 +16,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/bo/statistiques/relances')]
 #[IsGranted(User::ROLE_ADMIN)]
-class RelanceStatisticsController extends AbstractController
+class RelanceAutomatiqueController extends AbstractController
 {
     #[Route('/', name: 'back_relance_statistics', methods: ['GET'])]
     public function index(
@@ -52,7 +52,7 @@ class RelanceStatisticsController extends AbstractController
         $estimatedDaysToResolve = 0;
 
         foreach (RelanceType::cases() as $type) {
-            $label = self::relanceTypeLabel($type);
+            $label = RelanceType::relanceTypeLabel($type);
             $counts = $statistics['byType'][$type->value];
             $estimatedDays = 0 < $dailyQuota ? (int) ceil($counts['toSend'] / $dailyQuota) : null;
             $relanceTypes[] = [
@@ -76,23 +76,12 @@ class RelanceStatisticsController extends AbstractController
             'estimatedDays' => 0 < $dailyQuota ? $estimatedDaysToResolve : null,
         ];
 
-        return $this->render('back/statistiques/relances.html.twig', [
-            'title' => 'Pilotage des relances automatiques',
+        return $this->render('back/relance-automatique/index.html.twig', [
             'form' => $form->createView(),
             'statistics' => $statistics,
             'relanceTypes' => $relanceTypes,
             'relanceTotals' => $relanceTotals,
             'referenceAt' => $referenceAt,
         ]);
-    }
-
-    private static function relanceTypeLabel(RelanceType $type): string
-    {
-        return match ($type) {
-            RelanceType::RELANCE_1 => 'Première relance',
-            RelanceType::RELANCE_2 => 'Deuxième relance',
-            RelanceType::RELANCE_3 => 'Troisième relance',
-            RelanceType::RELANCE_LOOP => 'Relance en boucle',
-        };
     }
 }

@@ -25,13 +25,13 @@ class RelanceStatisticsFilterType extends AbstractType
             ->add('territory', TerritoryChoiceType::class)
             ->add('nextRelanceType', EnumType::class, [
                 'class' => RelanceType::class,
-                'choice_label' => self::relanceTypeLabel(...),
+                'choice_label' => RelanceType::relanceTypeLabel(...),
                 'label' => 'Prochaine relance',
                 'placeholder' => 'Tous les types',
                 'required' => false,
             ])
             ->add('lastRelanceType', ChoiceType::class, [
-                'choices' => self::lastRelanceTypeChoices(),
+                'choices' => RelanceType::lastRelanceTypeChoices(),
                 'label' => 'Dernière relance',
                 'placeholder' => 'Tous les types',
                 'required' => false,
@@ -70,26 +70,5 @@ class RelanceStatisticsFilterType extends AbstractType
     public function getBlockPrefix(): string
     {
         return '';
-    }
-
-    /** @return array<string, string> */
-    private static function lastRelanceTypeChoices(): array
-    {
-        $choices = ['Jamais relancés' => 'never'];
-        foreach (RelanceType::cases() as $type) {
-            $choices[self::relanceTypeLabel($type)] = $type->value;
-        }
-
-        return $choices;
-    }
-
-    private static function relanceTypeLabel(RelanceType $type): string
-    {
-        return match ($type) {
-            RelanceType::RELANCE_1 => 'Première relance',
-            RelanceType::RELANCE_2 => 'Deuxième relance',
-            RelanceType::RELANCE_3 => 'Troisième relance',
-            RelanceType::RELANCE_LOOP => 'Relance en boucle',
-        };
     }
 }

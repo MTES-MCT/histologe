@@ -1,6 +1,6 @@
 {% extends 'back/base_bo.html.twig' %}
 
-{% block title %}{{ title }}{% endblock %}
+{% block title %}Relances automatiques{% endblock %}
 
 {% block content %}
     <div class="fr-container--fluid fr-pt-4v">
@@ -8,11 +8,11 @@
             'level2Title': 'Outils SA',
             'level2Link': '',
             'level2Label': '',
-            'level3Title': title,
+            'level3Title': 'Relances automatiques',
             'level3Link': '',
         } %}
 
-        <h1 class="fr-h2 fr-mt-4v">{{ title }}</h1>
+        <h1 class="fr-h2 fr-mt-4v">Relances automatiques</h1>
         {{ form_start(form, {'attr': {'id': 'relance-statistics-filter', 'class': 'bo-filter-form'}}) }}
             <div class="fr-grid-row fr-grid-row--gutters">
                 <div class="fr-col-12 fr-col-md-4">{{ form_row(form.territory) }}</div>
