@@ -1,6 +1,6 @@
 <div class="fr-grid-row">
     {% if feature_navigation_tertiaire %}
-        <div class="fr-col-2 fr-pt-10v">
+        <div class="fr-col-2 fr-pt-10v fr-hidden fr-unhidden-lg">
             <div class="silo-tab-side-menu-container">
                 <h3 class="fr-h6 title-blue-france">Accès rapide</h3>
                 <ul>
@@ -13,7 +13,7 @@
             </div>
         </div>
     {% endif %} 
-    <div class="{% if feature_navigation_tertiaire %}fr-col-10 with-side-menu fr-pt-10v fr-pl-6v{% else %}fr-col-12{% endif %}">
+    <div class="{% if feature_navigation_tertiaire %}fr-col-12 fr-col-lg-10 with-side-menu fr-pt-10v{% else %}fr-col-12{% endif %}">
 
         <h2 class="fr-h4">Détails du dossier</h2>
         <p>Retrouvez ici la déclaration de l'usager et les informations sur le logement, l'usager et le bailleur.</p>

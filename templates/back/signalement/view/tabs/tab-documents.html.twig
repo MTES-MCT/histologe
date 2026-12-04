@@ -1,29 +1,46 @@
-{% if s3_enable %}
-    {% include 'back/signalement/view/photos-documents.html.twig' with {'zonetitle': "Photos et documents de la situation",'filesFilter': 'situation','context': 'documents-situation'} %}
+<div class="fr-grid-row">
+    {% if feature_navigation_tertiaire %}
+        <div class="fr-col-2 fr-pt-10v fr-hidden fr-unhidden-lg">
+            <div class="silo-tab-side-menu-container">
+                <h3 class="fr-h6 title-blue-france">Accès rapide</h3>
+                <ul>
+                    <li>TODO</li>
+                    <li>TODO</li>
+                    <li>TODO</li>
+                    <li>TODO</li>
+                </ul>
+            </div>
+        </div>
+    {% endif %} 
+    <div class="{% if feature_navigation_tertiaire %}fr-col-12 fr-col-lg-10 with-side-menu fr-pt-10v{% else %}fr-col-12{% endif %}">
+        {% if s3_enable %}
+            {% include 'back/signalement/view/photos-documents.html.twig' with {'zonetitle': "Photos et documents de la situation",'filesFilter': 'situation','context': 'documents-situation'} %}
 
-    <div class="fr-mt-5v"></div>
+            <div class="fr-mt-5v"></div>
 
-    {% include 'back/signalement/view/photos-documents.html.twig' with {'zonetitle': "Photos et documents concernant la procédure",'filesFilter': 'procédure','context': 'documents-procedure'} %}
+            {% include 'back/signalement/view/photos-documents.html.twig' with {'zonetitle': "Photos et documents concernant la procédure",'filesFilter': 'procédure','context': 'documents-procedure'} %}
 
-    {% include 'back/signalement/view/photos-documents.html.twig' with {'zonetitle': "Photos et documents transmis par le bailleur",'filesFilter': 'bailleur','context': 'documents-bailleur'} %}
+            {% include 'back/signalement/view/photos-documents.html.twig' with {'zonetitle': "Photos et documents transmis par le bailleur",'filesFilter': 'bailleur','context': 'documents-bailleur'} %}
 
-    <div id="documents-visite-container">
-        {% include 'back/signalement/view/tab-documents-visites.html.twig' %}
+            <div id="documents-visite-container">
+                {% include 'back/signalement/view/tab-documents-visites.html.twig' %}
+            </div>
+
+            <div class="fr-mt-5v">
+                <h3 class="fr-h5">Documents types</h3>
+                <p class="fr-text--sm fr-mt-n2w fr-mb-2w">
+                    Vos responsables de territoires mettent à votre disposition des documents pour vous aider dans la procédure. Ces documents sont rassemblés dans l'espace documentaire. 
+                    Pour le consulter, cliquez sur le bouton (ouverture dans un nouvel onglet).
+                </p>
+                <a href="{{ path('back_territory_files_index') }}" class="fr-btn fr-btn--tertiary fr-btn--icon-right fr-icon-external-link-line" target="_blank" rel="noopener" title="Consulter l'espace documentaire - Ouvre une nouvelle fenêtre">
+                    Consulter l'espace documentaire
+                </a>
+            </div>
+        {% else %}
+            <div class="fr-alert fr-alert--warning">
+                <h3 class="fr-alert__title">Maintenance en cours</h3>
+                <p>L'accès aux documents et photos est temporairement désactivé pour maintenance.</p>
+            </div>
+        {% endif %}
     </div>
-
-    <div class="fr-mt-5v">
-        <h3 class="fr-h5">Documents types</h3>
-        <p class="fr-text--sm fr-mt-n2w fr-mb-2w">
-            Vos responsables de territoires mettent à votre disposition des documents pour vous aider dans la procédure. Ces documents sont rassemblés dans l'espace documentaire. 
-            Pour le consulter, cliquez sur le bouton (ouverture dans un nouvel onglet).
-        </p>
-        <a href="{{ path('back_territory_files_index') }}" class="fr-btn fr-btn--tertiary fr-btn--icon-right fr-icon-external-link-line" target="_blank" rel="noopener" title="Consulter l'espace documentaire - Ouvre une nouvelle fenêtre">
-            Consulter l'espace documentaire
-        </a>
-    </div>
-{% else %}
-    <div class="fr-alert fr-alert--warning">
-        <h3 class="fr-alert__title">Maintenance en cours</h3>
-        <p>L'accès aux documents et photos est temporairement désactivé pour maintenance.</p>
-    </div>
-{% endif %}
+</div>
