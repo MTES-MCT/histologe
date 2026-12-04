@@ -1,5 +1,6 @@
 import formStore from '../store'
 import { isValidPhoneNumber } from 'libphonenumber-js'
+import { FRENCH_PHONE_EXAMPLE, getInvalidPhoneMessage, getPhoneExample } from './phoneExample'
 import { variableTester } from '../../common/utils/variableTester'
 
 export const componentValidator = {
@@ -27,14 +28,14 @@ export const componentValidator = {
     if (variableTester.isNotEmpty(value) && component.type === 'SignalementFormPhonefield') {
       const countryCode = formStore.data[componentSlug + '_countrycode'].split(':')[0]
       if (!isValidPhoneNumber(value, countryCode)) {
-        formStore.validationErrors[componentSlug] = 'Veuillez renseigner un numéro de téléphone valide, exemple : 0702030405.'
+        formStore.validationErrors[componentSlug] = getInvalidPhoneMessage(countryCode)
       }
 
       const valueTelSecond = formStore.data[componentSlug + '_secondaire']
       if (variableTester.isNotEmpty(valueTelSecond)) {
         const countryCodeSecond = formStore.data[componentSlug + '_secondaire_countrycode'].split(':')[0]
         if (!isValidPhoneNumber(valueTelSecond, countryCodeSecond)) {
-          formStore.validationErrors[componentSlug + '_secondaire'] = 'Veuillez renseigner un numéro de téléphone valide, exemple : 0702030405.'
+          formStore.validationErrors[componentSlug + '_secondaire'] = getInvalidPhoneMessage(countryCodeSecond)
         }
       }
     }
@@ -75,7 +76,13 @@ export const componentValidator = {
       }
 
       if (!isValid) {
-        formStore.validationErrors[componentSlug] = component.validate.expressionMessage ?? 'Valeur incorrecte.'
+        let expressionMessage: string = component.validate.expressionMessage ?? 'Valeur incorrecte.'
+        // Adaptation du message d'erreur pour le champ téléphone : on remplace l'exemple français par un exemple du pays sélectionné
+        if (component.type === 'SignalementFormPhonefield') {
+          const countryCode = formStore.data[componentSlug + '_countrycode'].split(':')[0]
+          expressionMessage = expressionMessage.replace(FRENCH_PHONE_EXAMPLE, getPhoneExample(countryCode))
+        }
+        formStore.validationErrors[componentSlug] = expressionMessage
       }
     }
   },
