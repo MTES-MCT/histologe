@@ -107,38 +107,28 @@ class SearchFilter
                 $houseNumber = $parsedAddress['numberAndSuffix'];
                 $street = mb_trim($parsedAddress['street']);
 
+                $streetCondition = 'address.street LIKE :street';
                 if ($houseNumber) {
-                    $qb->andWhere('LOWER(s.nomOccupant) LIKE :searchterms
-                    OR LOWER(s.prenomOccupant) LIKE :searchterms
-                    OR LOWER(s.mailOccupant) LIKE :searchterms
-                    OR LOWER(s.reference) LIKE :searchterms
-                    OR (address.housenumber LIKE :housenumber AND address.street LIKE :street)
-                    OR LOWER(address.city) LIKE :searchterms
-                    OR LOWER(s.nomProprio) LIKE :searchterms
-                    OR LOWER(s.denominationProprio) LIKE :searchterms
-                    OR LOWER(s.nomAgence) LIKE :searchterms
-                    OR LOWER(s.denominationAgence) LIKE :searchterms
-                    OR LOWER(s.nomSyndic) LIKE :searchterms
-                    OR LOWER(s.denominationSyndic) LIKE :searchterms
-                    OR LOWER(s.nomDeclarant) LIKE :searchterms');
+                    $streetCondition = '(address.housenumber LIKE :housenumber AND address.street LIKE :street)';
                     $qb->setParameter('housenumber', mb_trim($houseNumber).'%');
-                    $qb->setParameter('street', '%'.mb_trim($street).'%');
-                } else {
-                    $qb->andWhere('LOWER(s.nomOccupant) LIKE :searchterms
+                }
+
+                $qb->andWhere('LOWER(s.nomOccupant) LIKE :searchterms
                     OR LOWER(s.prenomOccupant) LIKE :searchterms
                     OR LOWER(s.mailOccupant) LIKE :searchterms
                     OR LOWER(s.reference) LIKE :searchterms
-                    OR address.street LIKE :street
+                    OR '.$streetCondition.'
                     OR LOWER(address.city) LIKE :searchterms
                     OR LOWER(s.nomProprio) LIKE :searchterms
                     OR LOWER(s.denominationProprio) LIKE :searchterms
+                    OR LOWER(s.mailProprio) LIKE :searchterms
                     OR LOWER(s.nomAgence) LIKE :searchterms
                     OR LOWER(s.denominationAgence) LIKE :searchterms
                     OR LOWER(s.nomSyndic) LIKE :searchterms
                     OR LOWER(s.denominationSyndic) LIKE :searchterms
-                    OR LOWER(s.nomDeclarant) LIKE :searchterms');
-                    $qb->setParameter('street', '%'.mb_trim($street).'%');
-                }
+                    OR LOWER(s.nomDeclarant) LIKE :searchterms
+                    OR LOWER(s.mailDeclarant) LIKE :searchterms');
+                $qb->setParameter('street', '%'.$street.'%');
                 $qb->setParameter('searchterms', '%'.mb_trim(strtolower($filters['searchterms'])).'%');
             }
         }
