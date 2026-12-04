@@ -18,13 +18,14 @@ class PhoneType extends AbstractType
     {
         $phoneNumberUtil = PhoneNumberUtil::getInstance();
         $supportedRegions = $phoneNumberUtil->getSupportedRegions();
-        $countryCallingCodes = [];
+        $countryCodes = [];
+        // Indexé par région et non par indicatif, car plusieurs pays partagent le même indicatif (ex : +262 pour La Réunion et Mayotte)
         foreach ($supportedRegions as $region) {
             $country = \Locale::getDisplayRegion('-'.$region, 'en');
-            $label = $country.' (+'.$phoneNumberUtil->getCountryCodeForRegion($region).')';
-            $countryCallingCodes['+'.$phoneNumberUtil->getCountryCodeForRegion($region)] = $label;
+            $callingCode = '+'.$phoneNumberUtil->getCountryCodeForRegion($region);
+            $countryCodes[$region] = ['code' => $callingCode, 'label' => $country.' ('.$callingCode.')'];
         }
-        array_multisort($countryCallingCodes);
+        uasort($countryCodes, static fn (array $a, array $b): int => $a['label'] <=> $b['label']);
 
         $resolver->setDefaults([
             'expanded' => true,
@@ -32,7 +33,7 @@ class PhoneType extends AbstractType
             'attr' => ['class' => 'phone-input'],
             'label' => 'Téléphone',
             'help' => 'Format attendu : Veuillez sélectionner le pays pour obtenir l\'indicatif téléphonique, puis saisir le numéro de téléphone au format national (sans l\'indicatif). Exemple pour la France : 0702030405.',
-            'countryCodes' => $countryCallingCodes,
+            'countryCodes' => $countryCodes,
         ]);
     }
 
@@ -47,7 +48,7 @@ class PhoneType extends AbstractType
     public function buildView(FormView $view, FormInterface $form, array $options): void
     {
         $view->vars['countryCodes'] = $options['countryCodes'];
-        $view->vars['selectedCode'] = '+33';
+        $view->vars['selectedRegion'] = 'FR';
         $view->vars['inputNumber'] = '';
 
         $phoneNumberStr = $form->getNormData();
@@ -56,7 +57,9 @@ class PhoneType extends AbstractType
             try {
                 $phoneNumber = $phoneNumberUtil->parse($phoneNumberStr);
                 if ($phoneNumberUtil->isPossibleNumber($phoneNumber)) {
-                    $view->vars['selectedCode'] = '+'.$phoneNumber->getCountryCode();
+                    // Si le numéro ne permet pas de déterminer la région, on prend la région principale de l'indicatif
+                    $view->vars['selectedRegion'] = $phoneNumberUtil->getRegionCodeForNumber($phoneNumber)
+                        ?? $phoneNumberUtil->getRegionCodeForCountryCode($phoneNumber->getCountryCode());
                     $view->vars['inputNumber'] = str_pad('', $phoneNumber->getNumberOfLeadingZeros(), '0');
                     $view->vars['inputNumber'] .= $phoneNumber->getNationalNumber();
                 } else {
