@@ -1029,6 +1029,7 @@ signalements:
     score_logement: 22
     score_batiment: 13
     created_from_uuid: '00000000-0000-0000-2025-000000000012'
+    created_at: "-75 days"
     profile_declarant: "LOCATAIRE"
     profile_occupant: "LOCATAIRE"
     type_composition_logement: "[]"

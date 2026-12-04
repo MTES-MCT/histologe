@@ -63,6 +63,7 @@ enum SuiviCategory: string
     case INJONCTION_BAILLEUR_CLOTURE_PAR_USAGER = 'INJONCTION_BAILLEUR_CLOTURE_PAR_USAGER';
     case INJONCTION_BAILLEUR_CLOTURE_PAR_ADMIN = 'INJONCTION_BAILLEUR_CLOTURE_PAR_ADMIN';
     case INJONCTION_BAILLEUR_REMINDER_FOR_USAGER = 'INJONCTION_BAILLEUR_REMINDER_FOR_USAGER';
+    case INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS = 'INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS';
     case INJONCTION_BAILLEUR_REMINDER_FOR_BAILLEUR = 'INJONCTION_BAILLEUR_REMINDER_FOR_BAILLEUR';
     case INJONCTION_BAILLEUR_DEMANDE_CLOTURE_PAR_BAILLEUR = 'INJONCTION_BAILLEUR_DEMANDE_CLOTURE_PAR_BAILLEUR';
     case INJONCTION_BAILLEUR_DEMANDE_CLOTURE_PAR_BAILLEUR_COMMENTAIRE = 'INJONCTION_BAILLEUR_DEMANDE_CLOTURE_PAR_BAILLEUR_COMMENTAIRE';
@@ -137,6 +138,9 @@ enum SuiviCategory: string
             'INJONCTION_BAILLEUR_EXPIREE' => 'Démarche accélérée expirée',
             'INJONCTION_BAILLEUR_CLOTURE_PAR_USAGER' => 'Clôture du dossier en démarche accélérée par l\'usager',
             'INJONCTION_BAILLEUR_CLOTURE_PAR_ADMIN' => 'Clôture du dossier en démarche accélérée par l\'administration',
+            'INJONCTION_BAILLEUR_REMINDER_FOR_USAGER' => 'Rappel pour l\'usager',
+            'INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS' => 'Rappel pour l\'usager au bout de deux mois',
+            'INJONCTION_BAILLEUR_REMINDER_FOR_BAILLEUR' => 'Rappel pour le bailleur',
             'INJONCTION_BAILLEUR_DEMANDE_CLOTURE_PAR_BAILLEUR' => 'Le bailleur a souhaité arrêter l\'injonction pour travaux effectués',
             'INJONCTION_BAILLEUR_DEMANDE_CLOTURE_PAR_BAILLEUR_COMMENTAIRE' => 'Commentaire du bailleur sur la demande de clôture de l\'injonction',
             'INJONCTION_BAILLEUR_LOGIN_BAILLEUR' => 'Connexion du bailleur',
@@ -197,6 +201,7 @@ enum SuiviCategory: string
             // Crons / système
             self::INJONCTION_BAILLEUR_RAPPEL_REPONSE_BAILLEUR,
             self::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER,
+            self::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS,
             self::INJONCTION_BAILLEUR_REMINDER_FOR_BAILLEUR,
             self::INJONCTION_BAILLEUR_EXPIREE,
             self::INJONCTION_BAILLEUR_RELANCE_USAGER_CLOTURE,
@@ -257,6 +262,7 @@ enum SuiviCategory: string
             self::INJONCTION_BAILLEUR_BASCULE_PROCEDURE_PAR_BAILLEUR_COMMENTAIRE,
             self::INJONCTION_BAILLEUR_EXPIREE,
             self::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER,
+            self::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS,
             self::INJONCTION_BAILLEUR_REMINDER_FOR_BAILLEUR,
             self::INJONCTION_BAILLEUR_DEMANDE_CLOTURE_PAR_BAILLEUR,
             self::INJONCTION_BAILLEUR_DEMANDE_CLOTURE_PAR_BAILLEUR_COMMENTAIRE,
@@ -277,11 +283,25 @@ enum SuiviCategory: string
         ];
     }
 
+    /**
+     * Rappels de suivi des travaux envoyés à l'usager (classique et « 2 mois »).
+     *
+     * @return array<SuiviCategory>
+     */
+    public static function injonctionReminderUsagerCategories(): array
+    {
+        return [
+            self::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER,
+            self::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS,
+        ];
+    }
+
     public static function getSuiviTypeForSuiviCategory(SuiviCategory $category): int
     {
         switch ($category) {
             case self::INJONCTION_BAILLEUR_RAPPEL_REPONSE_BAILLEUR:
             case self::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER:
+            case self::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS:
             case self::INJONCTION_BAILLEUR_REMINDER_FOR_BAILLEUR:
             case self::INJONCTION_BAILLEUR_EXPIREE:
             case self::SIGNALEMENT_IS_ACTIVE:

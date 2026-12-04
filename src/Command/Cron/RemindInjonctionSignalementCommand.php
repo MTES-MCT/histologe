@@ -87,7 +87,7 @@ class RemindInjonctionSignalementCommand extends AbstractCronCommand
                 $this->notificationAndMailSender->sendNewSignalementInjonction($signalement);
                 $output->writeln(sprintf('#%s bailleur reminded to answer', $signalement->getUuid()));
 
-                // On crée un suivi pour l'usager
+                // Suivi pour tracer l'envoi
                 $this->suiviManager->createSuivi(
                     signalement: $signalement,
                     description: '',
@@ -137,9 +137,11 @@ class RemindInjonctionSignalementCommand extends AbstractCronCommand
 
             $output->writeln(sprintf('#%s reminded', $signalement->getUuid()));
         }
+        // Les deux listes sont récupérées avant de créer les suivis, pour éviter d'envoyer 2 rappels pour un même dossier
         $signalementsLastMessageUsager = $this->signalementRepository->findInjonctionToRemind($beforeDate, 'usager');
+        $signalementsSecondReminderUsager = $this->signalementRepository->findInjonctionToRemind($beforeDate, 'usager', isUsagerSecondReminder: true);
+        // Rappels mensuels aux usagers : création d'un suivi simple
         foreach ($signalementsLastMessageUsager as $signalement) {
-            // Pour l'usager, on crée un suivi
             $this->suiviManager->createSuivi(
                 signalement: $signalement,
                 description: '',
@@ -148,6 +150,19 @@ class RemindInjonctionSignalementCommand extends AbstractCronCommand
             );
 
             $output->writeln(sprintf('#%s reminded', $signalement->getUuid()));
+        }
+        // Cas particulier : rappel aux usagers au bout de 2 mois : création d'un suivi spécifique (sans notification) + envoi d'un mail dédié
+        foreach ($signalementsSecondReminderUsager as $signalement) {
+            $suivi = $this->suiviManager->createSuivi(
+                signalement: $signalement,
+                description: '',
+                category: SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS,
+                isVisibleForUsager: true,
+                sendMail: false,
+            );
+            $this->notificationAndMailSender->sendInjonctionReminder2MonthsToUsagers($suivi);
+
+            $output->writeln(sprintf('#%s reminded (2 months)', $signalement->getUuid()));
         }
 
         $feedbackMsg = '';
@@ -169,8 +184,17 @@ class RemindInjonctionSignalementCommand extends AbstractCronCommand
             $io->success($feedbackMsgUsager);
             $feedbackMsg .= ' '.$feedbackMsgUsager;
         }
+        $countSignalementSecondReminderUsager = count($signalementsSecondReminderUsager);
+        if ($countSignalementSecondReminderUsager > 0) {
+            $feedbackMsgSecondReminderUsager = \sprintf(
+                '%s rappels "2 mois" faits pour les usagers pour des signalements avec suivi travaux.',
+                $countSignalementSecondReminderUsager
+            );
+            $io->success($feedbackMsgSecondReminderUsager);
+            $feedbackMsg .= ' '.$feedbackMsgSecondReminderUsager;
+        }
 
-        if (0 === $countSignalementLastMessageBailleur && 0 === $countSignalementLastMessageUsager) {
+        if (0 === $countSignalementLastMessageBailleur && 0 === $countSignalementLastMessageUsager && 0 === $countSignalementSecondReminderUsager) {
             $feedbackMsg = 'Aucun rappel n\'a été envoyé pour le suivi.';
             $io->warning($feedbackMsg);
         }

@@ -40,6 +40,9 @@ class SuiviDescriptionHelper
         SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER->value => [
             SuiviRecipient::DEFAULT->value => 'suivi/injonction_bailleur_reminder_for_usager.html.twig',
         ],
+        SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS->value => [
+            SuiviRecipient::DEFAULT->value => 'suivi/injonction_bailleur_reminder_for_usager_2_months.html.twig',
+        ],
         SuiviCategory::INJONCTION_BAILLEUR_CLOTURE_SANS_ACTIVITE->value => [
             SuiviRecipient::DEFAULT->value => 'suivi/injonction_bailleur_cloture_sans_activite.html.twig',
         ],

@@ -312,7 +312,7 @@ class SignalementControllerTest extends WebTestCase
         $client->loginUser($signalementUser, 'code_suivi');
 
         $crawler = $client->request('GET', $urlSuiviSignalementUserResponse);
-        $this->assertCount(2, $crawler->filter('.message-box'));
+        $this->assertCount(3, $crawler->filter('.message-box'));
     }
 
     #[DataProvider('provideStatusSignalement')]
