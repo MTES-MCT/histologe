@@ -260,6 +260,13 @@ class NotificationAndMailSender
         $this->sendMailToUsagers(NotificationMailerType::TYPE_NEW_COMMENT_FRONT_TO_USAGER);
     }
 
+    public function sendInjonctionReminder2MonthsToUsagers(Suivi $suivi): void
+    {
+        $this->suivi = $suivi;
+        $this->signalement = $suivi->getSignalement();
+        $this->sendMailToUsagers(NotificationMailerType::TYPE_INJONCTION_REMINDER_2_MONTHS_TO_USAGER);
+    }
+
     public function sendNewSuiviToBailleur(Suivi $suivi): void
     {
         $this->suivi = $suivi;

@@ -1,0 +1,25 @@
+{% extends 'emails/base_email.html.twig' %}
+
+{% block body %}
+    <p>Bonjour,</p>
+    <p>En cas de persistance des désordres ou de difficultés rencontrées avec votre bailleur, merci de basculer votre dossier en procédure administrative afin qu'il soit étudié par les services compétents, directement depuis votre espace {{ platform.name }}.</p>
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="btn btn-primary"
+           style="text-align: center">
+        <tbody>
+        <tr>
+            <td align="left">
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                    <tbody>
+                    <tr style="text-align: center;width: 100%">
+                        <td>
+                            <a href="{{ lien_suivi }}" target="_blank" rel="noopener">{{ btntext }}</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <p>Si le bouton ne fonctionne pas <a href="{{ lien_suivi }}" target="_blank" rel="noopener">cliquez ici</a></p>
+    <p>L'équipe {{ platform.name }}</p>
+{% endblock %}

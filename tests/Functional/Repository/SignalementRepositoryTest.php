@@ -409,14 +409,14 @@ class SignalementRepositoryTest extends KernelTestCase
         /** @var SignalementRepository $signalementRepository */
         $signalementRepository = $this->entityManager->getRepository(Signalement::class);
 
-        // Vérification initiale : le suivi fixture récent de 2025-000000000012 bloque (beforeDate=now-1mois)
-        $beforeDate = new \DateTimeImmutable('-1 month');
-        $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager');
+        // Vérification initiale : le rappel fixture de 2025-000000000012 (-35 jours) bloque (beforeDate=now-2mois)
+        $beforeDate = new \DateTimeImmutable('-2 months');
+        $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager', isUsagerSecondReminder: true);
         $this->assertCount(0, $signalements);
 
-        // À beforeDate=now, le suivi fixture de 2025-000000000012 (créé avant now) ne bloque plus → 1 rappel
+        // À beforeDate=now, le rappel fixture de 2025-000000000012 ne bloque plus → 1 rappel « 2 mois »
         $beforeDate = $mockClock->now()->modify('-1 month'); // = now
-        $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager');
+        $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager', isUsagerSecondReminder: true);
         $this->assertCount(1, $signalements);
 
         // Le bailleur de 2025-000000000012 demande la clôture de l'injonction
@@ -436,10 +436,14 @@ class SignalementRepositoryTest extends KernelTestCase
         // qui est remplacé par les relances dédiées de la démarche de clôture
         $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager');
         $this->assertCount(0, $signalements);
+        $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager', isUsagerSecondReminder: true);
+        $this->assertCount(0, $signalements);
 
         // Même bien après la demande de clôture, le signalement reste exclu des rappels mensuels classiques
         $beforeDate = (new \DateTimeImmutable('+7 weeks'))->modify('-1 month');
         $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager');
+        $this->assertCount(0, $signalements);
+        $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager', isUsagerSecondReminder: true);
         $this->assertCount(0, $signalements);
     }
 
@@ -512,14 +516,14 @@ class SignalementRepositoryTest extends KernelTestCase
         /** @var SignalementRepository $signalementRepository */
         $signalementRepository = $this->entityManager->getRepository(Signalement::class);
 
-        // Vérification initiale : le suivi fixture récent de 2025-000000000012 bloque (beforeDate=now-1mois)
-        $beforeDate = new \DateTimeImmutable('-1 month');
-        $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager');
+        // Vérification initiale : le rappel fixture de 2025-000000000012 (-35 jours) bloque (beforeDate=now-2mois)
+        $beforeDate = new \DateTimeImmutable('-2 months');
+        $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager', isUsagerSecondReminder: true);
         $this->assertCount(0, $signalements);
 
-        // À beforeDate=now, le suivi fixture de 2025-000000000012 (créé avant now) ne bloque plus → 1 rappel attendu
+        // À beforeDate=now, le rappel fixture de 2025-000000000012 ne bloque plus → 1 rappel « 2 mois » attendu
         $beforeDate = $mockClock->now()->modify('-1 month'); // = now
-        $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager');
+        $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager', isUsagerSecondReminder: true);
         $this->assertCount(1, $signalements);
 
         // L'usager de 2025-000000000012 envoie un suivi à +2 semaines : le timer repart de cette date
@@ -537,11 +541,47 @@ class SignalementRepositoryTest extends KernelTestCase
         // À beforeDate=now : le nouveau suivi usager (à +2 semaines) est plus récent → pas de rappel
         $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager');
         $this->assertCount(0, $signalements);
+        $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager', isUsagerSecondReminder: true);
+        $this->assertCount(0, $signalements);
 
-        // À +7 semaines : beforeDate = +3 semaines, suivi à +2 semaines est antérieur → rappel attendu
+        // À +7 semaines : beforeDate = +3 semaines, suivi à +2 semaines est antérieur → rappel classique attendu
         $beforeDate = (new \DateTimeImmutable('+7 weeks'))->modify('-1 month');
         $signalements = $signalementRepository->findInjonctionToRemind($beforeDate, 'usager');
         $this->assertCount(1, $signalements);
+    }
+
+    public function testFindInjonctionToRemindUsagerSecondReminderRestartsAfterEachUsagerMessage(): void
+    {
+        /** @var SignalementRepository $signalementRepository */
+        $signalementRepository = $this->entityManager->getRepository(Signalement::class);
+        $signalement = $signalementRepository->findOneBy(['uuid' => '00000000-0000-0000-2025-000000000012']);
+        $now = new \DateTimeImmutable();
+
+        // [suivi ajouté, le prochain rappel est-il le rappel « 2 mois » ?]
+        $steps = [
+            // Fixtures : un rappel classique déjà envoyé
+            [null, true],
+            // Message après le 1er rappel : on repart de zéro
+            [SuiviCategory::MESSAGE_USAGER, false],
+            [SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER, true],
+            // Un message du bailleur ne remet pas le décompte de l'usager à zéro
+            [SuiviCategory::MESSAGE_BAILLEUR, true],
+            [SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS, false],
+            // Message après le rappel « 2 mois » : on repart de zéro
+            [SuiviCategory::MESSAGE_USAGER, false],
+            [SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER, true],
+            [SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS, false],
+            [SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER, false],
+        ];
+        foreach ($steps as $index => [$category, $isSecondReminder]) {
+            $date = $now->modify('+'.($index * 40).' days');
+            if ($category) {
+                $this->createInjonctionSuivi($signalement, $category, $date);
+            }
+            $beforeDate = $date->modify('+1 day');
+            $this->assertCount($isSecondReminder ? 0 : 1, $signalementRepository->findInjonctionToRemind($beforeDate, 'usager'), 'Étape '.$index);
+            $this->assertCount($isSecondReminder ? 1 : 0, $signalementRepository->findInjonctionToRemind($beforeDate, 'usager', isUsagerSecondReminder: true), 'Étape '.$index);
+        }
     }
 
     public function testFindInjonctionToCloseWithoutActivityRequiresBothPartiesUnresponsive(): void
@@ -551,6 +591,9 @@ class SignalementRepositoryTest extends KernelTestCase
         $signalement = $signalementRepository->findOneBy(['uuid' => '00000000-0000-0000-2025-000000000012']);
 
         $now = new \DateTimeImmutable();
+
+        // Message de l'usager : le rappel présent dans les fixtures n'est plus compté
+        $this->createInjonctionSuivi($signalement, SuiviCategory::MESSAGE_USAGER, $now);
 
         // Pas encore de relance envoyée : rien à clôturer
         $signalements = $signalementRepository->findInjonctionToCloseWithoutActivity($now->modify('+6 months'));

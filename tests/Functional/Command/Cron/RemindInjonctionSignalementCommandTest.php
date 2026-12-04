@@ -60,6 +60,7 @@ class RemindInjonctionSignalementCommandTest extends KernelTestCase
         $mockClock = new MockClock(new \DateTimeImmutable('+1 months'));
         $container->set(ClockInterface::class, $mockClock);
 
+        // Les fixtures contiennent déjà un rappel classique à l'usager : le prochain est le rappel « 2 mois »
         $command = $application->find('app:remind-injonction-signalement');
         $commandTester = new CommandTester($command);
         $commandTester->execute([]);
@@ -68,7 +69,8 @@ class RemindInjonctionSignalementCommandTest extends KernelTestCase
         $output = $commandTester->getDisplay();
 
         $this->assertStringContainsString('1 rappels faits pour les bailleurs pour des signalements avec suivi travaux.', $output);
-        $this->assertStringContainsString('1 rappels faits pour les usagers pour des signalements avec suivi travaux.', $output);
+        $this->assertStringNotContainsString('rappels faits pour les usagers', $output);
+        $this->assertStringContainsString('1 rappels "2 mois" faits pour les usagers pour des signalements avec suivi travaux.', $output);
         $this->assertStringContainsString('1 rappels faits pour des signalements sans réponse bailleur.', $output);
         $this->assertStringContainsString('Aucun signalement n\'a été clôturé pour absence de suivi de travaux.', $output);
         // On exécute le lendemain, aucun rappel ne doit être envoyé
@@ -79,13 +81,14 @@ class RemindInjonctionSignalementCommandTest extends KernelTestCase
         $this->assertStringContainsString('Aucun rappel n\'a été envoyé pour le suivi.', $output);
         $this->assertStringContainsString('Aucun rappel n\'a été envoyé pour les bailleurs.', $output);
         $this->assertStringContainsString('Aucun signalement n\'a été clôturé pour absence de suivi de travaux.', $output);
-        // On exécute un mois plus tard, les rappels sont à nouveau envoyés (2e relance : toujours pas assez pour clôturer)
+        // On exécute un mois plus tard, les rappels sont à nouveau envoyés (rappel classique pour l'usager, toujours pas assez de relances du bailleur pour clôturer)
         $mockClock->modify('+1 month');
         $commandTester->execute([]);
         $commandTester->assertCommandIsSuccessful();
         $output = $commandTester->getDisplay();
         $this->assertStringContainsString('1 rappels faits pour les bailleurs pour des signalements avec suivi travaux.', $output);
         $this->assertStringContainsString('1 rappels faits pour les usagers pour des signalements avec suivi travaux.', $output);
+        $this->assertStringNotContainsString('rappels "2 mois"', $output);
         $this->assertStringContainsString('Aucun rappel n\'a été envoyé pour les bailleurs.', $output);
         $this->assertStringContainsString('Aucun signalement n\'a été clôturé pour absence de suivi de travaux.', $output);
         // Le lendemain, aucun rappel ne doit être envoyé
@@ -96,6 +99,98 @@ class RemindInjonctionSignalementCommandTest extends KernelTestCase
         $this->assertStringContainsString('Aucun rappel n\'a été envoyé pour le suivi.', $output);
         $this->assertStringContainsString('Aucun rappel n\'a été envoyé pour les bailleurs.', $output);
         $this->assertStringContainsString('Aucun signalement n\'a été clôturé pour absence de suivi de travaux.', $output);
+    }
+
+    public function testUsagerRemindersSequenceUntilClosure(): void
+    {
+        $kernel = self::bootKernel();
+        $application = new Application($kernel);
+        $container = static::getContainer();
+        $now = new \DateTimeImmutable();
+        $mockClock = new MockClock($now);
+        $container->set(ClockInterface::class, $mockClock);
+
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = $container->get('doctrine')->getManager();
+        /** @var Signalement $signalement */
+        $signalement = $entityManager->getRepository(Signalement::class)->findOneBy(['uuid' => '00000000-0000-0000-2025-000000000012']);
+        $signalement->setReferenceInjonction(1234);
+        $signalement->setMailDeclarant('tiers.declarant@signal-logement.fr');
+        // Message de l'usager : le rappel présent dans les fixtures n'est plus compté
+        $entityManager->persist(
+            (new Suivi())
+                ->setSignalement($signalement)
+                ->setDescription('Message de test usager')
+                ->setCategory(SuiviCategory::MESSAGE_USAGER)
+                ->setType(SuiviCategory::getSuiviTypeForSuiviCategory(SuiviCategory::MESSAGE_USAGER))
+                ->setCreatedAt($now)
+        );
+        $entityManager->flush();
+        $mailOccupant = $signalement->getMailOccupant();
+        $codeSuivi = $signalement->getCodeSuivi();
+
+        $commandTester = new CommandTester($application->find('app:remind-injonction-signalement'));
+
+        // Rappel classique, puis rappel « 2 mois », puis rappel classique. Marge de 2 jours pour les mois courts.
+        foreach ([
+            SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER,
+            SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS,
+            SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER,
+        ] as $index => $expectedCategory) {
+            $mockClock->modify('+33 days');
+            $nbMessagesBefore = count(self::getMailerMessages());
+            $commandTester->execute([]);
+            $commandTester->assertCommandIsSuccessful();
+
+            $reminders = $this->getUsagerReminders($entityManager, $now);
+            $this->assertCount($index + 1, $reminders);
+            $this->assertSame($expectedCategory, $reminders[$index]->getCategory());
+            $this->assertTrue($reminders[$index]->getIsVisibleForUsager());
+
+            // Un seul mail par usager (occupant et déclarant), avec la référence d'injonction dans l'objet
+            $newMessages = array_slice(self::getMailerMessages(), $nbMessagesBefore);
+            $expectedSubject = SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS === $expectedCategory
+                ? '[INJ-1234] Où en sont les travaux dans votre logement ?'
+                : '[INJ-1234] Nouvelle mise à jour de votre signalement !';
+            foreach ([$mailOccupant, 'tiers.declarant@signal-logement.fr'] as $mailUsager) {
+                $usagerMessages = array_values(array_filter(
+                    $newMessages,
+                    static fn ($mail) => $mail instanceof Email && in_array($mailUsager, array_map(static fn ($address) => $address->getAddress(), $mail->getTo()), true)
+                ));
+                $this->assertCount(1, $usagerMessages);
+                $this->assertEmailSubjectContains($usagerMessages[0], $expectedSubject);
+                if (SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER_2_MONTHS === $expectedCategory) {
+                    $this->assertEmailHtmlBodyContains($usagerMessages[0], 'merci de basculer votre dossier en procédure administrative');
+                    $this->assertEmailHtmlBodyContains($usagerMessages[0], '/suivre-mon-signalement/'.$codeSuivi);
+                }
+            }
+
+            // Le lendemain, aucun nouveau rappel
+            $mockClock->modify('+1 day');
+            $commandTester->execute([]);
+            $this->assertCount($index + 1, $this->getUsagerReminders($entityManager, $now));
+        }
+
+        // Un mois après le 3e rappel, le dossier est clôturé : le rappel « 2 mois » est bien compté
+        $mockClock->modify('+33 days');
+        $commandTester->execute([]);
+        $this->assertStringContainsString('1 signalement clôturé pour absence de suivi de travaux.', $commandTester->getDisplay());
+        $this->assertCount(3, $this->getUsagerReminders($entityManager, $now));
+    }
+
+    /**
+     * @return array<Suivi>
+     */
+    private function getUsagerReminders(EntityManagerInterface $entityManager, \DateTimeImmutable $since): array
+    {
+        $signalement = $entityManager->getRepository(Signalement::class)->findOneBy(['uuid' => '00000000-0000-0000-2025-000000000012']);
+
+        $reminders = $entityManager->getRepository(Suivi::class)->findBy(
+            ['signalement' => $signalement, 'category' => SuiviCategory::injonctionReminderUsagerCategories()],
+            ['createdAt' => 'ASC']
+        );
+
+        return array_values(array_filter($reminders, static fn (Suivi $suivi) => $suivi->getCreatedAt() > $since));
     }
 
     public function testSignalementClosedAfterThreeRemindersWithoutActivity(): void
@@ -198,6 +293,16 @@ class RemindInjonctionSignalementCommandTest extends KernelTestCase
         $entityManager = $container->get('doctrine')->getManager();
         /** @var Signalement $signalement */
         $signalement = $entityManager->getRepository(Signalement::class)->findOneBy(['uuid' => '00000000-0000-0000-2025-000000000012']);
+
+        // Message de l'usager : le rappel présent dans les fixtures n'est plus compté
+        $entityManager->persist(
+            (new Suivi())
+                ->setSignalement($signalement)
+                ->setDescription('Message de test usager')
+                ->setCategory(SuiviCategory::MESSAGE_USAGER)
+                ->setType(SuiviCategory::getSuiviTypeForSuiviCategory(SuiviCategory::MESSAGE_USAGER))
+                ->setCreatedAt($now)
+        );
 
         // 3 relances bailleur (dernière à +3 mois) et 3 relances usager, mais la 3e relance usager
         // n'intervient qu'à +5 mois (ex: l'usager a répondu une fois entre-temps, ce qui a repoussé sa propre série)
@@ -333,11 +438,11 @@ class RemindInjonctionSignalementCommandTest extends KernelTestCase
     {
         // +2 par rapport au total historique : remindUsagerForCloture et remindUsagerForClotureAndClose
         // envoient chacun un mail de résumé admin (TYPE_CRON) à chaque exécution, même sans dossier concerné.
-        yield 'One reminder, no suivi' => [
+        yield 'One reminder, one 2 months suivi' => [
             '',
-            'Aucun rappel n\'a été envoyé pour le suivi',
+            '1 rappels "2 mois" faits pour les usagers pour des signalements avec suivi travaux.',
             '1 rappels faits pour des signalements sans réponse bailleur.',
-            6,
+            7,
         ];
         yield 'No reminder, no suivi' => [
             '-1 month',
