@@ -52,4 +52,33 @@
             {% endif %}
         </ol>
     </div>
+
+    {% if menuMobileSignalement is defined and menuMobileSignalement and feature_navigation_tertiaire %}
+        <div class="menu-mobile-silo fr-hidden-lg">
+            <button type="button" class="title" aria-expanded="false" aria-controls="menu-mobile-silo-list">
+                <span class="fr-icon-menu-2-fill" aria-hidden="true"></span>
+                Rubriques du dossier
+                <span class="fr-icon-arrow-down-s-line" aria-hidden="true"></span>
+            </button>
+            <div class="fr-collapse" id="menu-mobile-silo-list">
+                <ul>
+                    <li>
+                        <a href="#tabpanel-activite-panel" aria-controls="tabpanel-activite-panel" data-fr-js-tab-button="true" aria-selected="false">Activité PDLHI</a>
+                    </li>
+                    <li>
+                        <a href="#tabpanel-orientation-panel" aria-controls="tabpanel-orientation-panel" data-fr-js-tab-button="true" aria-selected="false">Orientation</a>
+                    </li>
+                    <li>
+                        <a href="#tabpanel-details-panel" aria-controls="tabpanel-details-panel" data-fr-js-tab-button="true" aria-selected="false">Détails du dossier</a>
+                    </li>
+                    <li>
+                        <a href="#tabpanel-documents-panel" aria-controls="tabpanel-documents-panel" data-fr-js-tab-button="true" aria-selected="false">Documents</a>
+                    </li>
+                    <li>
+                        <a href="#tabpanel-notes-panel" aria-controls="tabpanel-notes-panel" data-fr-js-tab-button="true" aria-selected="false">Notes perso</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    {% endif %}
 </nav>

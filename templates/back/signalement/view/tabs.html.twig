@@ -1,5 +1,5 @@
 <div class="fr-tabs {% if feature_navigation_tertiaire %}fr-tabs-silo-style{% endif %}">
-    <ul class="fr-tabs__list" role="tablist" aria-label="Informations du signalement">
+    <ul class="fr-tabs__list {% if feature_navigation_tertiaire %}fr-hidden fr-unhidden-lg{% endif %}" role="tablist" aria-label="Informations du signalement">
         <li role="presentation">
             <button id="tabpanel-activite" class="fr-tabs__tab {% if not feature_navigation_tertiaire %}fr-icon-checkbox-line fr-tabs__tab--icon-left{% endif %}" tabindex="0" role="tab"
                 {% if signalement.statut is same as enum('App\\Entity\\Enum\\SignalementStatus').NEED_VALIDATION or is_granted('AFFECTATION_ACCEPT_OR_REFUSE', affectation) %}aria-selected="false"{% else %}aria-selected="true"{% endif %}
