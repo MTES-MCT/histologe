@@ -1267,23 +1267,87 @@ ul + p {
     width:100%;
 }
 
-@media (min-width: 992px) {
-    .fr-breadcrumb.can-fix.fixed {
-        position: fixed;
-        z-index: 1000;
-        top: 0px;
-        left: 0px;
-        width: 100%;
-        height: 40px;
-        padding-top: 5px;
-        background: white;
-        box-shadow: inset 0 -2px 0 0 var(--border-disabled-grey);
+.fr-breadcrumb.can-fix {
+    button.fr-breadcrumb__button {
+        margin-left: 1rem;
+    }
+}
 
-        #breadcrumb {
-            margin: 0 auto;
-            width: 100%;
-            max-width: 95rem;
-            padding: 0 2.75rem;
+.fr-breadcrumb.can-fix.fixed {
+    position: fixed;
+    z-index: 1000;
+    top: 0px;
+    left: 0px;
+    width: 100%;
+    background: white;
+    border-bottom: 1px solid var(--border-disabled-grey);
+    padding-top: 5px;
+
+    #breadcrumb {
+        margin: 0 auto;
+        width: 100%;
+        max-width: 95rem;
+        padding: 0 2.75rem;
+    }
+
+    .menu-mobile-silo button {
+        border-top: 1px solid var(--border-disabled-grey);
+    }
+}
+
+.menu-mobile-silo {
+    font-size: 1rem;
+
+    button {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        background-color: var(--background-contrast-blue-ecume);
+        width: 100%;
+        margin-top: 8px;
+        margin-left: 0px;
+        color: var(--text-active-blue-france);
+        font-weight: 700;
+        padding: 0.75rem;
+        border: none;
+        text-align: left;
+        cursor: pointer;
+
+        .fr-icon-arrow-down-s-line {
+            margin-left: auto;
+            transition: transform 0.2s ease;
+        }
+
+        &[aria-expanded="true"] .fr-icon-arrow-down-s-line {
+            transform: rotate(180deg);
+        }
+    }
+
+    ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        background-color: var(--background-default-grey);
+
+        li {
+            padding: 0;
+            margin: 0;
+        }
+
+        a {
+            display: block;
+            padding: 0.75rem;
+            border-left: 3px solid transparent;
+            background-image: none;
+            color: var(--text-default-grey);
+            text-decoration: none;
+            font-weight: 700;
+
+            &[aria-selected="true"] {
+                border-left-color: var(--border-active-blue-france);
+                color: var(--text-active-blue-france);
+                background-color: var(--background-alt-blue-france);
+            }
         }
     }
 }
@@ -1846,4 +1910,85 @@ dialog.side-panel {
 #reponse_injonction_bailleur_engagement_travaux {
     width: 100%;
     height:400px;
+}
+
+//fr-tabs fr-tabs-silo-style
+.fr-tabs.fr-tabs-silo-style {
+  overflow: clip;
+  border:none;
+  box-shadow: none;
+
+  &::before {
+    box-shadow: none;
+  }
+
+  ul.fr-tabs__list {
+    background-color: var(--background-alt-blue-france);
+    box-shadow: inset 0 -2px 0 0 var(--border-default-grey);
+    margin: 0;
+    padding: 0;
+
+    li {
+        button.fr-tabs__tab {
+            margin: 0;
+            background-color: transparent;
+            font-weight: 500;
+            border: none;
+            border-bottom: 2px solid transparent;
+            background-image: none;
+            box-shadow: none;
+
+            &[aria-selected="true"] {
+                border-bottom-color: var(--border-active-blue-france);
+            }
+        }
+    }
+  }
+
+  .fr-tabs__panel {
+    padding: 0rem;
+    scroll-margin-top: 5rem;
+
+    [id] {
+      scroll-margin-top: 4.5rem;
+    }
+
+    @media (min-width: 992px) {
+      .with-side-menu {
+        border-left: 1px solid var(--border-default-grey);
+        padding-left: 2rem;
+      }
+    }
+  }
+
+}
+
+.silo-tab-side-menu-container {
+  position: sticky;
+  top: 3rem;
+  align-self: flex-start;
+  width: 100%;
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+
+    li {
+      padding: 0;
+      margin-bottom: 0.5rem;
+    }
+
+    a {
+      display: block;
+      padding: 0.5rem 0 0.5rem 0.5rem;
+      border-left: 2px solid transparent;
+      background-image: none;
+
+      &[aria-current="location"] {
+        border-left-color: var(--border-active-blue-france);
+        color: var(--text-active-blue-france);
+      }
+    }
+  }
 }
