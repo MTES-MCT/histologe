@@ -20,7 +20,7 @@
                     {{ form_row(procedureEngageeForm.procedureEngagees) }}
                 </div>
                 <div class="fr-mb-3w">
-                    {{ form_row(procedureEngageeForm.commentaire) }}
+                    {{ form_row(procedureEngageeForm.commentaire, {attr: {'data-mention-partners': mentionPartners|json_encode}}) }}
                 </div>
                 <div class="fr-mb-3w">
                     {{ form_row(procedureEngageeForm.files) }}

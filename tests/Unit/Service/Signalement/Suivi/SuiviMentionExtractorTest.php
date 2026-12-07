@@ -60,6 +60,29 @@ class SuiviMentionExtractorTest extends KernelTestCase
         $this->assertEqualsCanonicalizing([$this->partner3, $this->partner4], $this->suiviMentionExtractor->extract($suivi));
     }
 
+    public function testExtractFromProcedureEngageeSuivi(): void
+    {
+        $suivi = (new Suivi())
+            ->setDescription($this->description)
+            ->setType(Suivi::TYPE_PARTNER)
+            ->setSignalement($this->signalement)
+            ->setCategory(SuiviCategory::ADD_OR_EDIT_PROCEDURE_ENGAGEE);
+
+        $this->assertEquals([$this->partner3], $this->suiviMentionExtractor->extract($suivi));
+    }
+
+    public function testGetMentionablePartnersReturnsOnlyAcceptedAffectations(): void
+    {
+        $mentionablePartners = $this->suiviMentionExtractor->getMentionablePartners($this->signalement);
+        $this->assertContains(['id' => $this->partner3->getId(), 'nom' => $this->partner3->getNom()], $mentionablePartners);
+        $this->assertContains(['id' => $this->partner4->getId(), 'nom' => $this->partner4->getNom()], $mentionablePartners);
+
+        $this->signalement->getAffectationForPartner($this->partner3)->setStatut(AffectationStatus::CLOSED);
+        $mentionablePartners = $this->suiviMentionExtractor->getMentionablePartners($this->signalement);
+        $this->assertNotContains(['id' => $this->partner3->getId(), 'nom' => $this->partner3->getNom()], $mentionablePartners);
+        $this->assertContains(['id' => $this->partner4->getId(), 'nom' => $this->partner4->getNom()], $mentionablePartners);
+    }
+
     public function testExtractReturnsEmptyWhenNoMention(): void
     {
         $suivi = (new Suivi())

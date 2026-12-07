@@ -6,14 +6,40 @@ use App\Entity\Affectation;
 use App\Entity\Enum\AffectationStatus;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\Partner;
+use App\Entity\Signalement;
 use App\Entity\Suivi;
 use App\Repository\PartnerRepository;
 
 readonly class SuiviMentionExtractor
 {
+    private const array MENTIONABLE_CATEGORIES = [
+        SuiviCategory::MESSAGE_PARTNER,
+        SuiviCategory::ADD_OR_EDIT_PROCEDURE_ENGAGEE,
+    ];
+
     public function __construct(
         private readonly PartnerRepository $partnerRepository,
     ) {
+    }
+
+    /**
+     * Partenaires proposés dans le menu de mention de l'éditeur (affectation acceptée uniquement).
+     *
+     * @return array<int, array{id: ?int, nom: string}>
+     */
+    public function getMentionablePartners(Signalement $signalement): array
+    {
+        $mentionablePartners = [];
+        foreach ($signalement->getAffectations() as $affectation) {
+            if (AffectationStatus::ACCEPTED === $affectation->getStatut()) {
+                $mentionablePartners[] = [
+                    'id' => $affectation->getPartner()->getId(),
+                    'nom' => $affectation->getPartner()->getNom(),
+                ];
+            }
+        }
+
+        return $mentionablePartners;
     }
 
     /**
@@ -21,8 +47,11 @@ readonly class SuiviMentionExtractor
      */
     public function extract(Suivi $suivi): array
     {
-        if ($suivi->getIsVisibleForUsager() || $suivi->getIsVisibleForBailleur() || SuiviCategory::MESSAGE_PARTNER !== $suivi->getCategory()) {
+        if ($suivi->getIsVisibleForUsager() || $suivi->getIsVisibleForBailleur()) {
             return []; // pas de notification de mention si le suivi est visible usager/bailleur
+        }
+        if (!in_array($suivi->getCategory(), self::MENTIONABLE_CATEGORIES, true)) {
+            return [];
         }
 
         preg_match_all('/data-partner-id="(\d+)"/', $suivi->getDescription(raw: true), $matches);
