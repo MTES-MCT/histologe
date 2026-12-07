@@ -1912,7 +1912,21 @@ dialog.side-panel {
     height:400px;
 }
 
-//fr-tabs fr-tabs-silo-style
+.photo-actions {
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+    .photo-actions {
+        white-space: normal;
+        button {
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+    }
+}
+
+
 .fr-tabs.fr-tabs-silo-style {
   overflow: clip;
   border:none;
