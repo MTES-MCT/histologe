@@ -5,9 +5,11 @@ namespace App\Tests\Functional\Controller\Back;
 use App\Entity\Enum\CreationSource;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Enum\UserStatus;
+use App\Entity\Signalement;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Tests\SessionHelper;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -123,6 +125,42 @@ class SignalementListControllerTest extends WebTestCase
         yield 'Search by PersonalTags Mardi for RT 30' => [['personalTags' => [2], 'isImported' => 'oui'], 2, 'admin-territoire-30@signal-logement.fr'];
         yield 'Search by PersonalTags Lundi and Mardi for RT 30' => [['personalTags' => [1, 2], 'isImported' => 'oui'], 2, 'admin-territoire-30@signal-logement.fr'];
         yield 'Search by PersonalTags Lundi for RT 30-02' => [['personalTags' => [1, 2], 'isImported' => 'oui'], 0, 'admin-territoire-30-02@signal-logement.fr'];
+    }
+
+    #[DataProvider('provideSearchByContactEmail')]
+    public function testSearchTermsWithContactEmail(string $setter, string $contactEmail, string $searchTerms): void
+    {
+        $client = static::createClient();
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        // Les emails bailleur des fixtures sont aléatoires : on fixe la valeur recherchée
+        $signalement = $entityManager->getRepository(Signalement::class)->findOneBy(['reference' => '2023-12']);
+        $signalement->$setter($contactEmail);
+        $entityManager->flush();
+
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+        $client->loginUser($user);
+        /** @var UrlGeneratorInterface $generatorUrl */
+        $generatorUrl = static::getContainer()->get(UrlGeneratorInterface::class);
+        $client->request('GET', $generatorUrl->generate('back_signalements_list_json'), [
+            'searchTerms' => $searchTerms,
+            'isImported' => 'oui',
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $result = json_decode((string) $client->getResponse()->getContent(), true);
+        $this->assertSame(['2023-12'], array_column($result['list'], 'reference'));
+    }
+
+    public static function provideSearchByContactEmail(): \Generator
+    {
+        foreach (['Declarant' => 'setMailDeclarant', 'Proprio' => 'setMailProprio'] as $contact => $setter) {
+            yield "Email $contact" => [$setter, 'contact.recherche@example.org', 'contact.recherche@example.org'];
+            yield "Partial email $contact" => [$setter, 'contact.recherche@example.org', 'contact.recherche'];
+            yield "Email $contact case insensitive" => [$setter, 'Contact.Recherche@example.org', 'contact.RECHERCHE@example.org'];
+            // Un terme commençant par un chiffre est interprété comme un numéro de rue
+            yield "Email $contact starting with a number" => [$setter, '13contact.recherche@example.org', '13contact.recherche@example.org'];
+        }
     }
 
     #[DataProvider('provideUserEmail')]
