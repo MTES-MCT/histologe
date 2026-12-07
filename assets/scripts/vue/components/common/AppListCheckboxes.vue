@@ -7,17 +7,18 @@
       <div class="fr-select-group">
         <div
           :class="['app-list-checkboxes-display', iconClass]"
-          @click="toggleDropdown"
+          aria-expanded="false"
+          :aria-controls="'checkboxes-list-' + id"
         >
-          <span class="app-list-checkboxes-text">
+          <span class="app-list-checkboxes-text" :id="id">
             {{ displayText || placeholder }}
           </span>
           <span class="fr-icon-arrow-down-s-line app-list-checkboxes-icon" aria-hidden="true"></span>
         </div>
       </div>
       <div
-        v-if="isOpen"
-        class="fr-grid-row fr-background--white fr-checkboxes-list"
+        :id="'checkboxes-list-' + id"
+        class="fr-grid-row fr-background--white fr-checkboxes-list fr-collapse"
       >
         <div class="fr-col-12 fr-p-3v">
           <template v-for="(group, groupIndex) in optionGroups" :key="groupIndex">
@@ -78,7 +79,6 @@ export default defineComponent({
   },
   data() {
     return {
-      isOpen: false,
       selectedValues: [...this.modelValue] as string[]
     }
   },
@@ -97,34 +97,14 @@ export default defineComponent({
     },
     modelValue(newValue: string[]) {
       this.selectedValues = [...newValue]
-    },
-    isOpen(open: boolean) {
-      if (open) {
-        document.addEventListener('click', this.handleClickOutside)
-      } else {
-        document.removeEventListener('click', this.handleClickOutside)
-      }
     }
   },
-  beforeUnmount() {
-    document.removeEventListener('click', this.handleClickOutside)
-  },
   methods: {
-    toggleDropdown() {
-      this.isOpen = !this.isOpen
-    },
     onCheckboxChange() {
       this.$emit('update:modelValue', this.selectedValues)
     },
-    handleClickOutside(event: MouseEvent) {
-      const container = this.$refs.container as HTMLElement
-      if (container && !container.contains(event.target as Node)) {
-        this.isOpen = false
-      }
-    },
     resetData() {
       this.selectedValues = []
-      this.isOpen = false
       this.$emit('update:modelValue', this.selectedValues)
     }
   }
