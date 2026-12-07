@@ -37,6 +37,7 @@ use App\Service\MessageHelper;
 use App\Service\RequestDataExtractor;
 use App\Service\Signalement\ProcedureEngageeService;
 use App\Service\Signalement\Suivi\SuiviDescriptionHelper;
+use App\Service\Signalement\Suivi\SuiviMentionExtractor;
 use App\Service\Signalement\TabOrientation\TabOrientationService;
 use App\Service\SignalementAddressContentService;
 use App\Utils\FormHelper;
@@ -393,6 +394,7 @@ class SignalementActionController extends AbstractController
         Suivi $suivi,
         EntityManagerInterface $entityManager,
         FormFactoryInterface $formFactory,
+        SuiviMentionExtractor $suiviMentionExtractor,
     ): JsonResponse {
         $this->denyAccessUnlessGranted(SuiviVoter::SUIVI_EDIT, $suivi);
         $suivi->setSuiviTransformerService(null); // bloque la génération du html des suivi liées dans la description du suivi a editer (textarea)
@@ -431,6 +433,7 @@ class SignalementActionController extends AbstractController
             'form' => $form,
             'formId' => 'panel-edit-suivi-form',
             'signalement' => $suivi->getSignalement(),
+            'mentionPartners' => $suiviMentionExtractor->getMentionablePartners($suivi->getSignalement()),
         ]);
 
         return $this->json(['content' => $html]);

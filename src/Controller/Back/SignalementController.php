@@ -52,6 +52,7 @@ use App\Service\Signalement\PhotoHelper;
 use App\Service\Signalement\SignalementDesordresProcessor;
 use App\Service\Signalement\SignalementQualificationNde;
 use App\Service\Signalement\SignalementSameAddressArreteFinder;
+use App\Service\Signalement\Suivi\SuiviMentionExtractor;
 use App\Service\Signalement\Suivi\SuiviSeenMarker;
 use App\Service\Signalement\TabOrientation\TabOrientationService;
 use App\Service\SignalementAddressContentService;
@@ -105,6 +106,7 @@ class SignalementController extends AbstractController
         SignalementSameAddressArreteFinder $arreteFinder,
         SignalementAddressContentService $signalementAddressContentService,
         PersonalNoteRepository $personalNoteRepository,
+        SuiviMentionExtractor $suiviMentionExtractor,
         JobEventQuery $jobEventQuery,
         TabOrientationService $tabOrientationService,
     ): Response {
@@ -317,6 +319,7 @@ class SignalementController extends AbstractController
             'adminCancelInjonctionProcedureForm' => $adminCancelInjonctionProcedureForm,
             'procedureEngageeForm' => $procedureEngageeForm,
             'tabOrientationItems' => $tabOrientationService->getTabOrientationItems($signalement),
+            'mentionPartners' => $suiviMentionExtractor->getMentionablePartners($signalement),
         ];
 
         return $this->render('back/signalement/view.html.twig', $twigParams);

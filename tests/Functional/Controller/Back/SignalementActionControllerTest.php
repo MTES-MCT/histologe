@@ -5,12 +5,15 @@ namespace App\Tests\Functional\Controller\Back;
 use App\Entity\Affectation;
 use App\Entity\Enum\AffectationStatus;
 use App\Entity\Enum\MotifClotureUsager;
+use App\Entity\Enum\NotificationType;
 use App\Entity\Enum\ProcedureCategory;
 use App\Entity\Enum\ProcedureType;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\Enum\TravauxMiseEnConformite;
 use App\Entity\File;
+use App\Entity\Notification;
+use App\Entity\Partner;
 use App\Entity\SignalementProcedure;
 use App\Entity\Suivi;
 use App\Entity\UserSignalementSubscription;
@@ -377,6 +380,22 @@ class SignalementActionControllerTest extends WebTestCase
         $this->assertTrue($suivi->getIsVisibleForUsager());
     }
 
+    public function testEditSuiviFormContainsMentionPartners(): void
+    {
+        $description = 'Un petit message de rappel afin d&#039;y revenir plus tard';
+        $suivi = $this->suiviRepository->findOneBy(['description' => $description]);
+        $suivi->setCreatedAt(new \DateTimeImmutable('-2 minutes'));
+        $this->client->getContainer()->get('doctrine')->getManager()->flush();
+
+        $route = $this->router->generate('back_signalement_edit_suivi', ['suivi' => $suivi->getId()]);
+        $this->client->request('GET', $route);
+
+        $this->assertResponseIsSuccessful();
+        $response = json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertArrayHasKey('content', $response);
+        $this->assertStringContainsString('data-mention-partners="[', $response['content']);
+    }
+
     public function testEditSuiviWithEmptyDescription(): void
     {
         $description = 'Un petit message de rappel afin d&#039;y revenir plus tard';
@@ -741,6 +760,47 @@ class SignalementActionControllerTest extends WebTestCase
         $this->assertNotNull($existingSuivi);
         $this->assertStringContainsString('a défini les procédures suivantes à engager sur le dossier', $existingSuivi->getDescription());
         $this->assertStringContainsString('Commentaire de test ajout de procédure.', $existingSuivi->getDescription());
+    }
+
+    public function testAddProcedureEngageeWithMentionNotifiesMentionedPartner(): void
+    {
+        $signalement = $this->signalementRepository->findOneBy(['reference' => '2025-04']);
+        $user = $this->userRepository->findOneBy(['email' => 'admin-territoire-30@signal-logement.fr']);
+        $mentionedUser = $this->userRepository->findOneBy(['email' => 'user-partenaire-30@signal-logement.fr']);
+        /** @var Partner $mentionedPartner */
+        $mentionedPartner = $this->entityManager->getRepository(Partner::class)->findOneBy(['nom' => 'CAF 30']);
+
+        if (!$this->userSignalementSubscriptionRepository->findOneBy(['user' => $mentionedUser, 'signalement' => $signalement])) {
+            $subscription = (new UserSignalementSubscription())
+                ->setSignalement($signalement)
+                ->setUser($mentionedUser)
+                ->setCreatedBy($user);
+            $this->entityManager->persist($subscription);
+            $this->entityManager->flush();
+        }
+
+        $this->client->loginUser($user);
+
+        $route = $this->router->generate('back_signalement_edit_procedure_engagee', ['uuid' => $signalement->getUuid()]);
+        $this->client->request('POST', $route, [
+            'procedure_engagee' => [
+                'procedureEngagees' => [ProcedureType::NON_DECENCE->value],
+                'commentaire' => '<p>Merci de vérifier avec <span class="text-mentioned" data-partner-id="'.$mentionedPartner->getId().'">@'.$mentionedPartner->getNom().'</span></p>',
+                '_token' => $this->generateCsrfToken($this->client, 'procedure_engagee'),
+            ],
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $suivi = $this->suiviRepository->findOneBy(['signalement' => $signalement, 'category' => SuiviCategory::ADD_OR_EDIT_PROCEDURE_ENGAGEE]);
+        $this->assertNotNull($suivi);
+        $this->assertStringContainsString('data-partner-id="'.$mentionedPartner->getId().'"', $suivi->getDescription(raw: true));
+
+        $mentionNotification = $this->entityManager->getRepository(Notification::class)->findOneBy([
+            'user' => $mentionedUser,
+            'suivi' => $suivi,
+            'type' => NotificationType::NOUVELLE_MENTION,
+        ]);
+        $this->assertNotNull($mentionNotification);
     }
 
     public function testAddProcedureEngageeForRTOnSignalementClosed(): void
