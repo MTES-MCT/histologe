@@ -31,14 +31,16 @@ class SignalementReferenceQuery
      */
     public function findLastReferenceByTerritory(Territory $territory): ?array
     {
-        $year = (new \DateTime())->format('Y');
+        $startDate = (new \DateTimeImmutable())->setDate((int) date('Y'), 1, 1)->setTime(0, 0);
+        $endDate = $startDate->modify('+1 year');
         $queryBuilder = $this->entityManager->createQueryBuilder()->from(Signalement::class, 's')
             ->select('s.reference')
             ->addSelect("SUBSTRING_INDEX(s.reference, '-', 1) AS year")
             ->addSelect("CAST(SUBSTRING_INDEX(s.reference, '-', -1) AS SIGNED) AS reference_index")
             ->innerJoin('s.address', 'address')
-            ->where('YEAR(s.createdAt) = :year')
-            ->setParameter('year', $year)
+            ->andWhere('s.createdAt >= :startDate AND s.createdAt < :endDate')
+            ->setParameter('startDate', $startDate)
+            ->setParameter('endDate', $endDate)
             ->andWhere('address.territory = :territory')
             ->setParameter('territory', $territory)
             ->orderBy('reference_index', \SortDirection::Descending)

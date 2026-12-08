@@ -41,7 +41,11 @@ class SituationStatisticsQuery
             $qb->andWhere('address.territory = :territory')->setParameter('territory', $territory);
         }
         if ($year) {
-            $qb->andWhere('YEAR(s.createdAt) = :year')->setParameter('year', $year);
+            $startDate = (new \DateTimeImmutable())->setDate($year, 1, 1)->setTime(0, 0);
+            $endDate = $startDate->modify('+1 year');
+            $qb->andWhere('s.createdAt >= :startDate AND s.createdAt < :endDate')
+                ->setParameter('startDate', $startDate)
+                ->setParameter('endDate', $endDate);
         }
 
         $qb->groupBy('sit.id');
