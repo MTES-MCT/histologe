@@ -1,46 +1,63 @@
 <template>
-  <div class="app-list-checkboxes" ref="container">
-    <div class="fr-input-group">
-      <label class="fr-label" :for="id">
-        <slot name="label"></slot>
-      </label>
-      <div class="fr-select-group">
-        <div
-          :class="['app-list-checkboxes-display', iconClass]"
-          aria-expanded="false"
-          :aria-controls="'checkboxes-list-' + id"
+  <div class="app-list-checkboxes" :class="containerClass" ref="container">
+    <div class="fr-input-group"
+        @keydown.esc="onEscKeyPressed"
+        @focusout="onFocusOut"
         >
-          <span class="app-list-checkboxes-text" :id="id">
+      <span class="fr-label" :id="labelId">
+        <slot name="label"></slot>
+      </span>
+      <div class="fr-select-group">
+        <button type="button"
+          ref="toggle"
+          :class="['fr-select', 'app-list-checkboxes-display', iconClass]"
+          :aria-labelledby="labelId + ' ' + displayTextId"
+          :aria-expanded="isOpen"
+          :aria-controls="listId"
+          @click="isOpen = !isOpen"
+        >
+          <span :id="displayTextId" class="app-list-checkboxes-text">
             {{ displayText || placeholder }}
           </span>
           <span class="fr-icon-arrow-down-s-line app-list-checkboxes-icon" aria-hidden="true"></span>
-        </div>
-      </div>
-      <div
-        :id="'checkboxes-list-' + id"
-        class="fr-grid-row fr-background--white fr-checkboxes-list fr-collapse"
-      >
-        <div class="fr-col-12 fr-p-3v">
-          <template v-for="(group, groupIndex) in optionGroups" :key="groupIndex">
-            <div v-if="group.title" class="fr-mb-2v">{{ group.title }}</div>
-            <div
-              v-for="option in group.options"
-              :key="option.Id"
-              class="fr-checkbox-group fr-mb-2v"
+        </button>
+
+        <div
+          :id="listId"
+          class="fr-grid-row fr-background--white fr-checkboxes-list"
+          v-show="isOpen"
+          >
+          <div role="group"
+            :aria-labelledby="labelId"
+            class="fr-col-12 fr-p-3v"
             >
-              <input
-                type="checkbox"
-                :id="`${id}-${option.Id}`"
-                :value="option.Id"
-                v-model="selectedValues"
-                @change="onCheckboxChange"
-              />
-              <label class="fr-label" :for="`${id}-${option.Id}`">
-                {{ option.Text }}
-              </label>
-            </div>
-            <hr v-if="groupIndex < optionGroups.length - 1" class="fr-my-2w fr-pb-1v" />
-          </template>
+            <fieldset v-for="(group, groupIndex) in optionGroups"
+              :key="groupIndex"
+              class="fr-fieldset"
+              >
+              <legend v-if="group.title" class="fr-mb-2v"
+                >{{ group.title }}</legend>
+              <div
+                v-for="option in group.options"
+                :key="option.Id"
+                class="fr-fieldset__element fr-mb-2v"
+                >
+                <div class="fr-checkbox-group">
+                  <input
+                    type="checkbox"
+                    :id="`${id}-${option.Id}`"
+                    :value="option.Id"
+                    v-model="selectedValues"
+                    @change="onCheckboxChange"
+                  />
+                  <label class="fr-label" :for="`${id}-${option.Id}`">
+                    {{ option.Text }}
+                  </label>
+                </div>
+              </div>
+              <hr v-if="groupIndex < optionGroups.length - 1" class="fr-my-2w fr-pb-1v" />
+            </fieldset>
+          </div>
         </div>
       </div>
     </div>
@@ -49,7 +66,7 @@
 
 <script lang="ts">
 import { defineComponent, type PropType } from 'vue'
-import type { CheckboxOption, CheckboxGroup } from './AppListCheckboxes.types'
+import type { CheckboxGroup } from './AppListCheckboxes.types'
 
 export default defineComponent({
   name: 'AppListCheckboxes',
@@ -68,6 +85,10 @@ export default defineComponent({
       type: String,
       default: 'Sélectionner des options'
     },
+    containerClass: {
+      type: String,
+      default: ''
+    },
     iconClass: {
       type: String,
       default: ''
@@ -79,6 +100,7 @@ export default defineComponent({
   },
   data() {
     return {
+      isOpen: false,
       selectedValues: [...this.modelValue] as string[]
     }
   },
@@ -89,6 +111,15 @@ export default defineComponent({
         return ''
       }
       return count === 1 ? '1 option sélectionnée' : `${count} options sélectionnées`
+    },
+    listId() {
+      return `checkboxes-list-${this.id}`
+    },
+    labelId() {
+      return `checkboxes-list-${this.id}-label`
+    },
+    displayTextId() {
+      return `checkboxes-list-${this.id}-display-text`
     }
   },
   watch: {
@@ -97,7 +128,17 @@ export default defineComponent({
     },
     modelValue(newValue: string[]) {
       this.selectedValues = [...newValue]
+    },
+    isOpen(open: boolean) {
+      if (open) {
+        document.addEventListener('click', this.handleClickOutside)
+      } else {
+        document.removeEventListener('click', this.handleClickOutside)
+      }
     }
+  },
+  beforeUnmount() {
+    document.removeEventListener('click', this.handleClickOutside)
   },
   methods: {
     onCheckboxChange() {
@@ -105,7 +146,33 @@ export default defineComponent({
     },
     resetData() {
       this.selectedValues = []
+      this.isOpen = false
       this.$emit('update:modelValue', this.selectedValues)
+    },
+    // Gestion du clic en dehors du composant
+    handleClickOutside(event: MouseEvent) {
+      const container = this.$refs.container as HTMLElement
+      if (container && !container.contains(event.target as Node)) {
+        this.isOpen = false
+      }
+    },
+    // Gestion clavier de la touche Echap
+    onEscKeyPressed(event: KeyboardEvent) {
+      if (!this.isOpen) return
+      event.stopPropagation()
+      this.isOpen = false
+      ;(this.$refs.toggle as HTMLButtonElement).focus()
+    },
+    // Gestion clavier de la fermeture de la liste quand on arrive à la fin des checkboxes
+    onFocusOut(event: FocusEvent) {
+      const next = event.relatedTarget as Node | null
+      if (next === null) {
+        return
+      }
+      const container = this.$refs.container as HTMLElement
+      if (!container.contains(next)) {
+        this.isOpen = false
+      }
     }
   }
 })
@@ -119,6 +186,7 @@ export default defineComponent({
 
 .app-list-checkboxes .fr-select-group {
   margin-bottom: 0px;
+  position: relative;
 }
 
 .app-list-checkboxes-display {
@@ -126,11 +194,15 @@ export default defineComponent({
   display: flex;
   align-items: center;
   justify-content: space-between;
+
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  border: none;
   min-height: 2.5rem;
   margin-top: 0.5rem;
   padding: 0.5rem 3rem 0.5rem 1rem;
   background-color: #eeeeee;
-  border-bottom: 2px solid var(--border-plain-grey);
   cursor: pointer;
   transition: border-color 0.2s;
 }
@@ -154,6 +226,8 @@ export default defineComponent({
 
 .fr-checkboxes-list {
   position: absolute;
+  top: 100%;
+  left: 0;
   width: 100%;
   z-index: 1;
   max-height: 400px;
@@ -174,5 +248,24 @@ export default defineComponent({
 .fr-checkbox-group label {
   margin: 0;
   cursor: pointer;
+}
+
+.app-list-checkboxes.label-on-left .fr-select-group {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-list-checkboxes.label-on-left > .fr-input-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-list-checkboxes.label-on-left > .fr-input-group > .fr-label {
+  flex-shrink: 0;
+}
+
+.app-list-checkboxes.label-on-left .app-list-checkboxes-display {
+  margin-top: 0;
 }
 </style>
