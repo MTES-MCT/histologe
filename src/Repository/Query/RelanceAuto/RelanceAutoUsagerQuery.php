@@ -102,7 +102,7 @@ class RelanceAutoUsagerQuery
      */
     public function countSignalementsToRecalculate(): int
     {
-        return (int) $this->createRecalculationSelectionQueryBuilder()
+        return (int) $this->createSignalementsToRecalculateQueryBuilder()
             ->select('COUNT(s.id)')
             ->getQuery()
             ->getSingleScalarResult();
@@ -114,7 +114,7 @@ class RelanceAutoUsagerQuery
     public function findSignalementIdsToRecalculate(int $afterId, int $limit): array
     {
         /** @var list<int> $ids */
-        $ids = $this->createRecalculationSelectionQueryBuilder()
+        $ids = $this->createSignalementsToRecalculateQueryBuilder()
             ->select('s.id')
             ->andWhere('s.id > :afterId')
             ->setParameter('afterId', $afterId)
@@ -126,7 +126,7 @@ class RelanceAutoUsagerQuery
         return $ids;
     }
 
-    private function createRecalculationSelectionQueryBuilder(): QueryBuilder
+    private function createSignalementsToRecalculateQueryBuilder(): QueryBuilder
     {
         $suiviQueryBuilder = $this->entityManager->createQueryBuilder()
             ->select('1')

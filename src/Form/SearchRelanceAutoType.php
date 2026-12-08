@@ -8,6 +8,7 @@ use App\Service\ListFilters\SearchRelanceAuto;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
@@ -71,6 +72,7 @@ class SearchRelanceAutoType extends AbstractType
                 'placeholder' => false,
                 'label' => 'Trier par',
             ])
+            ->add('page', HiddenType::class)
         ;
 
         $builder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {

@@ -51,11 +51,7 @@ class RelanceAutomatiqueController extends AbstractController
 
         if ($form->isSubmitted() && !$form->isValid()) {
             $searchRelanceAuto = new SearchRelanceAuto();
-            $form = $this->createForm(SearchRelanceAutoType::class, $searchRelanceAuto);
         }
-
-        $requestedPage = $request->query->get('page');
-        $searchRelanceAuto->setPage(is_scalar($requestedPage) ? (string) $requestedPage : null);
 
         $paginatedResults = $relanceAutoListQuery->findFilteredPaginated(
             $searchRelanceAuto,

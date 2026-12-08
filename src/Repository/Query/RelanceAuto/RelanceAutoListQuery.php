@@ -74,13 +74,6 @@ class RelanceAutoListQuery
                 'CASE WHEN '.$eligible.' THEN 1 ELSE 0 END AS is_eligible',
             );
 
-        if (
-            str_starts_with($orderBy, 'relance_state.next_relance_at')
-            || str_starts_with($orderBy, 'relance_state.last_relance_at')
-        ) {
-            $queryBuilder->orderBy('CASE WHEN '.$orderBy.' IS NULL THEN 1 ELSE 0 END', 'ASC');
-        }
-
         $rows = $queryBuilder
             ->addOrderBy($orderBy, $orderDirection)
             ->addOrderBy('signalement.id', 'ASC')

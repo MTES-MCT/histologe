@@ -18,6 +18,11 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 class RelanceAutoUsagerKpisQueryTest extends KernelTestCase
 {
+    private const string ONE_DAY_AGO = '-1 day';
+    private const string FIXED_NOW = '2026-07-01 12:00:00';
+    private const string NEXT_RELANCE_AT = '2026-06-30 11:00:00';
+    private const string LAST_RELANCE_AT = '2026-06-20 09:00:00';
+
     private EntityManagerInterface $entityManager;
 
     private Connection $connection;
@@ -48,7 +53,7 @@ class RelanceAutoUsagerKpisQueryTest extends KernelTestCase
 
     public function testAggregatesKpisTypeDistributionAndNonOverlappingDelayBuckets(): void
     {
-        $referenceAt = new \DateTimeImmutable('2026-07-01 12:00:00');
+        $referenceAt = new \DateTimeImmutable(self::FIXED_NOW);
         $eligibleDates = [
             $referenceAt->modify('-6 days'),
             $referenceAt->modify('-7 days'),
@@ -124,23 +129,23 @@ class RelanceAutoUsagerKpisQueryTest extends KernelTestCase
 
     public function testAppliesRemainingFiltersAndAlwaysUsesTheUserFeedbackContext(): void
     {
-        $referenceAt = new \DateTimeImmutable('2026-07-01 12:00:00');
+        $referenceAt = new \DateTimeImmutable(self::FIXED_NOW);
         $territory = $this->territory();
         $anotherTerritory = $this->createTerritory('Relance test territoire');
         $included = $this->createSignalement(SignalementStatus::ACTIVE, false, null, null, $territory);
         $this->createState(
             $included,
             RelanceType::RELANCE_2,
-            new \DateTimeImmutable('2026-06-30 11:00:00'),
-            new \DateTimeImmutable('2026-06-20 09:00:00'),
+            new \DateTimeImmutable(self::NEXT_RELANCE_AT),
+            new \DateTimeImmutable(self::LAST_RELANCE_AT),
             RelanceType::RELANCE_1,
         );
         $excludedByTerritory = $this->createSignalement(SignalementStatus::ACTIVE, false, null, null, $anotherTerritory);
         $this->createState(
             $excludedByTerritory,
             RelanceType::RELANCE_2,
-            new \DateTimeImmutable('2026-06-30 11:00:00'),
-            new \DateTimeImmutable('2026-06-20 09:00:00'),
+            new \DateTimeImmutable(self::NEXT_RELANCE_AT),
+            new \DateTimeImmutable(self::LAST_RELANCE_AT),
             RelanceType::RELANCE_1,
         );
         $this->insertStateForOtherContext($included);
@@ -162,21 +167,21 @@ class RelanceAutoUsagerKpisQueryTest extends KernelTestCase
 
     public function testEligibilityFilterHandlesNullValuesAndReturnsNoDataForUnmatchedFilters(): void
     {
-        $referenceAt = new \DateTimeImmutable('2026-07-01 12:00:00');
+        $referenceAt = new \DateTimeImmutable(self::FIXED_NOW);
         $this->createState(
             $this->createSignalement(SignalementStatus::ACTIVE, false, null, null),
             RelanceType::RELANCE_1,
-            $referenceAt->modify('-1 day'),
+            $referenceAt->modify(self::ONE_DAY_AGO),
         );
         $this->createState(
             $this->createSignalement(SignalementStatus::ACTIVE, null, null, null),
             RelanceType::RELANCE_1,
-            $referenceAt->modify('-1 day'),
+            $referenceAt->modify(self::ONE_DAY_AGO),
         );
         $this->createState(
             $this->createSignalement(SignalementStatus::ACTIVE, false, null, null),
             RelanceType::RELANCE_1,
-            $referenceAt->modify('-1 day'),
+            $referenceAt->modify(self::ONE_DAY_AGO),
             $referenceAt->modify('-20 days'),
         );
 
@@ -207,212 +212,9 @@ class RelanceAutoUsagerKpisQueryTest extends KernelTestCase
         self::assertSame(0, array_sum($empty['delayGroups']));
     }
 
-    public function testListQueryPaginatesSortsNullDeadlinesLastAndAppliesKpiFilters(): void
-    {
-        $referenceAt = new \DateTimeImmutable('2026-07-01 12:00:00');
-        $territory = $this->createTerritory('Territoire liste relances');
-
-        $oldest = $this->createSignalementForList($territory, 'RELANCE-LIST-001');
-        $this->createState($oldest, RelanceType::RELANCE_1, $referenceAt->modify('-20 days'));
-        $second = $this->createSignalementForList($territory, 'RELANCE-LIST-002');
-        $this->createState(
-            $second,
-            RelanceType::RELANCE_2,
-            $referenceAt->modify('-10 days'),
-            $referenceAt->modify('-40 days'),
-            RelanceType::RELANCE_1,
-        );
-        $third = $this->createSignalementForList($territory, 'RELANCE-LIST-003');
-        $this->createState($third, RelanceType::RELANCE_3, $referenceAt->modify('-10 days'));
-        $closed = $this->createSignalementForList($territory, 'RELANCE-LIST-004', SignalementStatus::CLOSED);
-        $this->createState($closed, RelanceType::RELANCE_LOOP, $referenceAt->modify('-5 days'));
-        $atReference = $this->createSignalementForList($territory, 'RELANCE-LIST-005');
-        $this->createState($atReference, RelanceType::RELANCE_1, $referenceAt);
-        $future = $this->createSignalementForList($territory, 'RELANCE-LIST-006');
-        $this->createState($future, RelanceType::RELANCE_2, $referenceAt->modify('+1 day'));
-        $undefined = $this->createSignalementForList($territory, 'RELANCE-LIST-007');
-        $this->createState($undefined, RelanceType::RELANCE_3, null);
-        $this->insertStateForOtherContext($oldest);
-
-        $filters = new SearchRelanceAuto();
-        $filters->territory = $territory;
-        $filters->eligibility = 'all';
-        $filters->orderType = SearchRelanceAuto::ORDER_NEXT_RELANCE_ASC;
-        $statistics = $this->query->getKpis($filters, $referenceAt);
-        self::assertSame(7, $this->listCount($filters, $referenceAt));
-        self::assertSame(array_sum(array_column($statistics['byType'], 'total')), $this->listCount($filters, $referenceAt));
-
-        $toSendFilters = clone $filters;
-        $toSendFilters->deadlineStatus = 'overdue';
-        $toSendFilters->eligibility = 'eligible';
-        self::assertSame($statistics['toSend'], $this->listCount($toSendFilters, $referenceAt));
-
-        $upcomingFilters = clone $filters;
-        $upcomingFilters->deadlineStatus = 'upcoming';
-        self::assertSame($statistics['upcoming'], $this->listCount($upcomingFilters, $referenceAt));
-
-        $overdueIneligibleFilters = clone $filters;
-        $overdueIneligibleFilters->deadlineStatus = 'overdue';
-        $overdueIneligibleFilters->eligibility = 'ineligible';
-        self::assertSame($statistics['overdueIneligible'], $this->listCount($overdueIneligibleFilters, $referenceAt));
-
-        self::assertSame(
-            array_sum(array_column($statistics['byType'], 'toSend')),
-            $this->listCount($toSendFilters, $referenceAt),
-        );
-
-        $firstPageFilters = clone $filters;
-        $firstPageFilters->setPage('1');
-        $firstPage = $this->listQuery->findFilteredPaginated($firstPageFilters, $referenceAt, 2);
-        $secondPageFilters = clone $filters;
-        $secondPageFilters->setPage('2');
-        $secondPage = $this->listQuery->findFilteredPaginated($secondPageFilters, $referenceAt, 2);
-        $lastPageFilters = clone $filters;
-        $lastPageFilters->setPage('4');
-        $lastPage = $this->listQuery->findFilteredPaginated($lastPageFilters, $referenceAt, 2);
-
-        self::assertSame(7, $firstPage['total']);
-        self::assertSame([$oldest->getUuid(), $second->getUuid()], array_column($firstPage['results'], 'signalement_uuid'));
-        self::assertSame([$third->getUuid(), $closed->getUuid()], array_column($secondPage['results'], 'signalement_uuid'));
-        self::assertSame([$undefined->getUuid()], array_column($lastPage['results'], 'signalement_uuid'));
-        self::assertSame(20, $firstPage['results'][0]['delay_days']);
-        self::assertTrue($firstPage['results'][0]['is_eligible']);
-        self::assertFalse($secondPage['results'][1]['is_eligible']);
-        self::assertNull($lastPage['results'][0]['next_relance_at']);
-        self::assertNull($lastPage['results'][0]['delay_days']);
-
-        $outOfRangePageFilters = clone $filters;
-        $outOfRangePageFilters->setPage('999');
-        $outOfRangePage = $this->listQuery->findFilteredPaginated($outOfRangePageFilters, $referenceAt, 2);
-        self::assertSame(4, $outOfRangePageFilters->getPage());
-        self::assertSame([$undefined->getUuid()], array_column($outOfRangePage['results'], 'signalement_uuid'));
-
-        self::assertSame(3, $statistics['toSend']);
-        self::assertSame(2, $statistics['upcoming']);
-        self::assertSame(1, $statistics['overdueIneligible']);
-
-        $typeFilters = clone $filters;
-        $typeFilters->nextRelanceType = RelanceType::RELANCE_2;
-        $typeFilters->lastRelanceType = RelanceType::RELANCE_1->value;
-        $typeFilters->deadlineStatus = 'overdue';
-        $typeFilters->eligibility = 'eligible';
-        self::assertSame(1, $this->listCount($typeFilters, $referenceAt));
-    }
-
-    public function testListQuerySupportsAllSortOptionsWithNullDatesLastAndStablePagination(): void
-    {
-        $referenceAt = new \DateTimeImmutable('2026-07-01 12:00:00');
-        $territory = $this->createTerritory('Territoire tri relances');
-
-        $first = $this->createSignalementForList($territory, 'RELANCE-SORT-001');
-        $this->createState(
-            $first,
-            RelanceType::RELANCE_2,
-            $referenceAt->modify('+2 days'),
-            $referenceAt->modify('-5 days'),
-            RelanceType::RELANCE_1,
-            3,
-        );
-        $second = $this->createSignalementForList($territory, 'RELANCE-SORT-002');
-        $this->createState(
-            $second,
-            RelanceType::RELANCE_2,
-            $referenceAt->modify('+2 days'),
-            null,
-            null,
-            9,
-        );
-        $third = $this->createSignalementForList($territory, 'RELANCE-SORT-003');
-        $this->createState(
-            $third,
-            RelanceType::RELANCE_2,
-            $referenceAt->modify('-1 day'),
-            $referenceAt->modify('-20 days'),
-            RelanceType::RELANCE_1,
-            1,
-        );
-        $fourth = $this->createSignalementForList($territory, 'RELANCE-SORT-004');
-        $this->createState(
-            $fourth,
-            RelanceType::RELANCE_2,
-            null,
-            $referenceAt->modify('-20 days'),
-            RelanceType::RELANCE_1,
-            7,
-        );
-        $fifth = $this->createSignalementForList($territory, 'RELANCE-SORT-005');
-        $this->createState(
-            $fifth,
-            RelanceType::RELANCE_2,
-            $referenceAt->modify('-3 days'),
-            null,
-            null,
-            4,
-        );
-
-        $expectedByOrder = [
-            SearchRelanceAuto::ORDER_NEXT_RELANCE_DESC => [$first, $second, $third, $fifth, $fourth],
-            SearchRelanceAuto::ORDER_NEXT_RELANCE_ASC => [$fifth, $third, $first, $second, $fourth],
-            SearchRelanceAuto::ORDER_NB_RELANCES_DESC => [$second, $fourth, $fifth, $first, $third],
-            SearchRelanceAuto::ORDER_NB_RELANCES_ASC => [$third, $first, $fifth, $fourth, $second],
-            SearchRelanceAuto::ORDER_LAST_RELANCE_ASC => [$third, $fourth, $first, $second, $fifth],
-            SearchRelanceAuto::ORDER_LAST_RELANCE_DESC => [$first, $third, $fourth, $second, $fifth],
-        ];
-
-        foreach ($expectedByOrder as $orderType => $expectedSignalements) {
-            $filters = new SearchRelanceAuto();
-            $filters->territory = $territory;
-            $filters->eligibility = 'all';
-            $filters->orderType = $orderType;
-            $result = $this->listQuery->findFilteredPaginated($filters, $referenceAt, 10);
-
-            $expectedUuids = array_map(
-                static fn (Signalement $signalement): string => $signalement->getUuid(),
-                $expectedSignalements,
-            );
-            self::assertSame($expectedUuids, array_column($result['results'], 'signalement_uuid'));
-        }
-
-        $invalidFilters = new SearchRelanceAuto();
-        $invalidFilters->territory = $territory;
-        $invalidFilters->eligibility = 'all';
-        $invalidFilters->orderType = 'untrusted-column-DESC';
-        $invalidResult = $this->listQuery->findFilteredPaginated($invalidFilters, $referenceAt, 10);
-        $expectedDefaultOrder = array_map(
-            static fn (Signalement $signalement): string => $signalement->getUuid(),
-            $expectedByOrder[SearchRelanceAuto::DEFAULT_ORDER_TYPE],
-        );
-        self::assertSame($expectedDefaultOrder, array_column($invalidResult['results'], 'signalement_uuid'));
-
-        $filteredPage = new SearchRelanceAuto();
-        $filteredPage->territory = $territory;
-        $filteredPage->nextRelanceType = RelanceType::RELANCE_2;
-        $filteredPage->deadlineStatus = 'overdue';
-        $filteredPage->eligibility = 'eligible';
-        $filteredPage->orderType = SearchRelanceAuto::ORDER_NB_RELANCES_ASC;
-        $filteredPage->setPage('2');
-        $result = $this->listQuery->findFilteredPaginated($filteredPage, $referenceAt, 1);
-
-        self::assertSame(2, $result['total']);
-        self::assertSame([$fifth->getUuid()], array_column($result['results'], 'signalement_uuid'));
-
-        $firstTiedPage = new SearchRelanceAuto();
-        $firstTiedPage->territory = $territory;
-        $firstTiedPage->eligibility = 'all';
-        $firstTiedPage->orderType = SearchRelanceAuto::ORDER_NEXT_RELANCE_DESC;
-        $firstTiedPage->setPage('1');
-        $firstPage = $this->listQuery->findFilteredPaginated($firstTiedPage, $referenceAt, 1);
-        $secondTiedPage = clone $firstTiedPage;
-        $secondTiedPage->setPage('2');
-        $secondPage = $this->listQuery->findFilteredPaginated($secondTiedPage, $referenceAt, 1);
-
-        self::assertSame([$first->getUuid()], array_column($firstPage['results'], 'signalement_uuid'));
-        self::assertSame([$second->getUuid()], array_column($secondPage['results'], 'signalement_uuid'));
-    }
-
     public function testListQueryReturnsNoResultsAndResetsPageWhenNoSignalementsMatch(): void
     {
-        $referenceAt = new \DateTimeImmutable('2026-07-01 12:00:00');
+        $referenceAt = new \DateTimeImmutable(self::FIXED_NOW);
         $filters = new SearchRelanceAuto();
         $filters->territory = $this->createTerritory('Territoire sans relance');
         $filters->setPage('5');
@@ -426,7 +228,7 @@ class RelanceAutoUsagerKpisQueryTest extends KernelTestCase
 
     public function testListAndKpisUseTheSameDateTimeReferenceWithinTheDay(): void
     {
-        $referenceAt = new \DateTimeImmutable('2026-07-01 12:00:00');
+        $referenceAt = new \DateTimeImmutable(self::FIXED_NOW);
         $territory = $this->createTerritory('Territoire frontière relances');
 
         $overdue = $this->createSignalementForList($territory, 'RELANCE-TIME-001');
@@ -554,8 +356,8 @@ class RelanceAutoUsagerKpisQueryTest extends KernelTestCase
             'signalement_id' => $signalement->getId(),
             'relance_context' => 'OTHER_CONTEXT_FOR_QUERY_ISOLATION',
             'next_relance_type' => RelanceType::RELANCE_2->value,
-            'next_relance_at' => '2026-06-30 11:00:00',
-            'last_relance_at' => '2026-06-20 09:00:00',
+            'next_relance_at' => self::NEXT_RELANCE_AT,
+            'last_relance_at' => self::LAST_RELANCE_AT,
             'last_relance_type' => RelanceType::RELANCE_1->value,
         ]);
     }

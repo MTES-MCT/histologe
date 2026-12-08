@@ -16,6 +16,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 class RelanceAutoUsagerQueryTest extends KernelTestCase
 {
+    private const string RELANCE_CHECK_DATE = '2030-06-15 12:00:00';
+    private const string ONE_DAY_AGO = '-1 day';
+
     private EntityManagerInterface $entityManager;
 
     protected function setUp(): void
@@ -30,12 +33,12 @@ class RelanceAutoUsagerQueryTest extends KernelTestCase
 
     public function testSelectionIsIndependentForEachRelanceType(): void
     {
-        $referenceAt = new \DateTimeImmutable('2030-06-15 12:00:00');
+        $referenceAt = new \DateTimeImmutable(self::RELANCE_CHECK_DATE);
         $signalementIdsByType = [];
 
         foreach (RelanceType::cases() as $type) {
             $signalement = $this->createSignalement();
-            $this->createState($signalement, $type, $referenceAt->modify('-1 day'));
+            $this->createState($signalement, $type, $referenceAt->modify(self::ONE_DAY_AGO));
             $signalementIdsByType[$type->value] = $this->signalementId($signalement);
         }
 
@@ -49,7 +52,7 @@ class RelanceAutoUsagerQueryTest extends KernelTestCase
 
     public function testSelectionRequiresAnOverdueNonNullDeadlineAndAnExistingState(): void
     {
-        $referenceAt = new \DateTimeImmutable('2030-06-15 12:00:00');
+        $referenceAt = new \DateTimeImmutable(self::RELANCE_CHECK_DATE);
         $overdueSignalement = $this->createSignalement();
         $futureSignalement = $this->createSignalement();
         $dueNowSignalement = $this->createSignalement();
@@ -70,9 +73,9 @@ class RelanceAutoUsagerQueryTest extends KernelTestCase
 
     public function testSelectionExcludesEveryNonActiveStatus(): void
     {
-        $referenceAt = new \DateTimeImmutable('2030-06-15 12:00:00');
+        $referenceAt = new \DateTimeImmutable(self::RELANCE_CHECK_DATE);
         $activeSignalement = $this->createSignalement();
-        $this->createState($activeSignalement, RelanceType::RELANCE_1, $referenceAt->modify('-1 day'));
+        $this->createState($activeSignalement, RelanceType::RELANCE_1, $referenceAt->modify(self::ONE_DAY_AGO));
 
         foreach (SignalementStatus::cases() as $status) {
             if (SignalementStatus::ACTIVE === $status) {
@@ -80,7 +83,7 @@ class RelanceAutoUsagerQueryTest extends KernelTestCase
             }
 
             $signalement = $this->createSignalement(status: $status);
-            $this->createState($signalement, RelanceType::RELANCE_1, $referenceAt->modify('-1 day'));
+            $this->createState($signalement, RelanceType::RELANCE_1, $referenceAt->modify(self::ONE_DAY_AGO));
         }
 
         self::assertSame(
@@ -91,13 +94,13 @@ class RelanceAutoUsagerQueryTest extends KernelTestCase
 
     public function testSelectionRequiresExplicitlyNotImportedSignalements(): void
     {
-        $referenceAt = new \DateTimeImmutable('2030-06-15 12:00:00');
+        $referenceAt = new \DateTimeImmutable(self::RELANCE_CHECK_DATE);
         $notImportedSignalement = $this->createSignalement(isImported: false);
         $importedSignalement = $this->createSignalement(isImported: true);
         $unknownImportSignalement = $this->createSignalement(isImported: null);
 
         foreach ([$notImportedSignalement, $importedSignalement, $unknownImportSignalement] as $signalement) {
-            $this->createState($signalement, RelanceType::RELANCE_1, $referenceAt->modify('-1 day'));
+            $this->createState($signalement, RelanceType::RELANCE_1, $referenceAt->modify(self::ONE_DAY_AGO));
         }
 
         self::assertSame(
@@ -108,13 +111,13 @@ class RelanceAutoUsagerQueryTest extends KernelTestCase
 
     public function testSelectionAcceptsFalseOrNullVacancyAndExcludesTrue(): void
     {
-        $referenceAt = new \DateTimeImmutable('2030-06-15 12:00:00');
+        $referenceAt = new \DateTimeImmutable(self::RELANCE_CHECK_DATE);
         $notVacantSignalement = $this->createSignalement(isLogementVacant: false);
         $unspecifiedVacancySignalement = $this->createSignalement(isLogementVacant: null);
         $vacantSignalement = $this->createSignalement(isLogementVacant: true);
 
         foreach ([$notVacantSignalement, $unspecifiedVacancySignalement, $vacantSignalement] as $signalement) {
-            $this->createState($signalement, RelanceType::RELANCE_1, $referenceAt->modify('-1 day'));
+            $this->createState($signalement, RelanceType::RELANCE_1, $referenceAt->modify(self::ONE_DAY_AGO));
         }
 
         self::assertSame(
@@ -125,13 +128,13 @@ class RelanceAutoUsagerQueryTest extends KernelTestCase
 
     public function testSelectionAcceptsFalseOrNullAbandonRequestAndExcludesTrue(): void
     {
-        $referenceAt = new \DateTimeImmutable('2030-06-15 12:00:00');
+        $referenceAt = new \DateTimeImmutable(self::RELANCE_CHECK_DATE);
         $noAbandonRequestSignalement = $this->createSignalement(isUsagerAbandonProcedure: false);
         $unspecifiedAbandonRequestSignalement = $this->createSignalement(isUsagerAbandonProcedure: null);
         $abandonRequestSignalement = $this->createSignalement(isUsagerAbandonProcedure: true);
 
         foreach ([$noAbandonRequestSignalement, $unspecifiedAbandonRequestSignalement, $abandonRequestSignalement] as $signalement) {
-            $this->createState($signalement, RelanceType::RELANCE_1, $referenceAt->modify('-1 day'));
+            $this->createState($signalement, RelanceType::RELANCE_1, $referenceAt->modify(self::ONE_DAY_AGO));
         }
 
         self::assertSame(
@@ -142,7 +145,7 @@ class RelanceAutoUsagerQueryTest extends KernelTestCase
 
     public function testSelectionAppliesLimitAndStableDeadlineThenIdOrderWithoutDuplicates(): void
     {
-        $referenceAt = new \DateTimeImmutable('2030-06-15 12:00:00');
+        $referenceAt = new \DateTimeImmutable(self::RELANCE_CHECK_DATE);
         $sameDeadlineAt = $referenceAt->modify('-2 hours');
         $firstWithSameDeadline = $this->createSignalement();
         $secondWithSameDeadline = $this->createSignalement();
@@ -167,10 +170,10 @@ class RelanceAutoUsagerQueryTest extends KernelTestCase
 
     public function testCompositeUniquenessAndSelectionExcludeOtherStoredContexts(): void
     {
-        $referenceAt = new \DateTimeImmutable('2030-06-15 12:00:00');
+        $referenceAt = new \DateTimeImmutable(self::RELANCE_CHECK_DATE);
         $withBothContexts = $this->createSignalement();
         $withOtherContextOnly = $this->createSignalement();
-        $this->createState($withBothContexts, RelanceType::RELANCE_1, $referenceAt->modify('-1 day'));
+        $this->createState($withBothContexts, RelanceType::RELANCE_1, $referenceAt->modify(self::ONE_DAY_AGO));
         $connection = $this->entityManager->getConnection();
         $otherContext = '__test_non_hydratable__';
 

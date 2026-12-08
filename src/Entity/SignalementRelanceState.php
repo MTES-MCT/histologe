@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Entity\Behaviour\TimestampableTrait;
 use App\Entity\Enum\RelanceContext;
 use App\Entity\Enum\RelanceType;
 use App\Repository\SignalementRelanceStateRepository;
@@ -10,8 +11,11 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: SignalementRelanceStateRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_relance_state_signalement_context', columns: ['signalement_id', 'relance_context'])]
 #[ORM\Index(name: 'idx_relance_state_context_type_at', columns: ['relance_context', 'next_relance_type', 'next_relance_at'])]
+#[ORM\HasLifecycleCallbacks]
 class SignalementRelanceState
 {
+    use TimestampableTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -51,6 +55,7 @@ class SignalementRelanceState
         $this->signalement = $signalement;
         $this->nextRelanceType = $nextRelanceType;
         $this->relanceContext = $relanceContext;
+        $this->createdAt = new \DateTimeImmutable();
     }
 
     public function getId(): ?int

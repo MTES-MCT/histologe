@@ -130,14 +130,14 @@ class SignalementController extends AbstractController
         }
         $this->denyAccessUnlessGranted(SignalementVoter::SIGN_VIEW, $signalement);
 
-        $nextRelanceTypeLabel = null;
+        $lastRelanceTypeLabel = null;
         if ($this->isGranted('ROLE_ADMIN') && $relanceUsagerEligibilitySpecification->isSatisfiedBy($signalement)) {
             $relanceState = $signalementRelanceStateRepository->findOneBy([
                 'signalement' => $signalement,
                 'relanceContext' => RelanceContext::FEEDBACK_USAGER,
             ]);
             if (null !== $relanceState?->getLastRelanceType()) {
-                $nextRelanceTypeLabel = RelanceType::relanceTypeLabel($relanceState->getLastRelanceType());
+                $lastRelanceTypeLabel = RelanceType::relanceTypeLabel($relanceState->getLastRelanceType());
             }
         }
 
@@ -302,7 +302,7 @@ class SignalementController extends AbstractController
             'affectation' => $affectation,
             'isDanger' => $infoDesordres['isDanger'],
             'signalement' => $signalement,
-            'nextRelanceTypeLabel' => $nextRelanceTypeLabel,
+            'lastRelanceTypeLabel' => $lastRelanceTypeLabel,
             'epciOccupant' => $epciOccupant,
             'partner' => $partner,
             'partners' => $partners,

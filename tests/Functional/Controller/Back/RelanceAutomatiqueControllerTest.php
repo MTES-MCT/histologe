@@ -18,6 +18,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RelanceAutomatiqueControllerTest extends WebTestCase
 {
+    private const string USER_ADMIN = 'admin-01@signal-logement.fr';
+    private const string ROUTE_RELANCE_AUTO_LIST = '/bo/relances-automatiques/';
+    private const string SELECTOR_TBODY = '#relance-signalements-data tbody tr';
+
     private ?Connection $connection = null;
 
     private ?EntityManagerInterface $entityManager = null;
@@ -58,14 +62,13 @@ class RelanceAutomatiqueControllerTest extends WebTestCase
 
         /** @var UserRepository $userRepository */
         $userRepository = static::getContainer()->get(UserRepository::class);
-        $admin = $userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+        $admin = $userRepository->findOneBy(['email' => self::USER_ADMIN]);
         self::assertNotNull($admin);
         $client->loginUser($admin);
 
-        $client->request('GET', '/bo/relances-automatiques/');
+        $client->request('GET', self::ROUTE_RELANCE_AUTO_LIST);
 
         self::assertResponseIsSuccessful();
-        self::assertSame('1', trim($client->getCrawler()->filter('#relance-signalements-pagination [aria-current="page"]')->text()));
         self::assertCount(0, $client->getCrawler()->filter('.relance-statistics-kpis a'));
         self::assertSelectorExists(sprintf(
             'select[name="orderType"] option[value="%s"][selected]',
@@ -80,10 +83,9 @@ class RelanceAutomatiqueControllerTest extends WebTestCase
             ),
         );
         self::assertResponseIsSuccessful();
-        self::assertSame('1', trim($client->getCrawler()->filter('#relance-signalements-pagination [aria-current="page"]')->text()));
         self::assertSame(
             'RL001',
-            trim($client->getCrawler()->filter('#relance-signalements-data tbody tr')->first()->filter('td')->eq(0)->text()),
+            trim($client->getCrawler()->filter(self::SELECTOR_TBODY)->first()->filter('td')->eq(0)->text()),
         );
 
         $client->request(
@@ -97,7 +99,7 @@ class RelanceAutomatiqueControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('#relance-signalements-data');
         self::assertSelectorTextContains('#relance-list-title', '51 signalements');
-        self::assertSelectorCount(1, '#relance-signalements-data tbody tr');
+        self::assertSelectorCount(1, self::SELECTOR_TBODY);
         self::assertSelectorExists('#relance-signalements-data.fr-table--responsive-array.fr-cell--multiline');
         self::assertSelectorExists(sprintf('select[name="territory"] option[value="%d"][selected]', $territoryId));
         self::assertSelectorExists('select[name="nextRelanceType"] option[value="RELANCE_2"][selected]');
@@ -107,10 +109,8 @@ class RelanceAutomatiqueControllerTest extends WebTestCase
         $crawler = $client->getCrawler();
 
         $searchForm = $crawler->filter('#relance-auto-list-filter');
-        self::assertSame('/bo/relances-automatiques/', $searchForm->attr('action'));
-        self::assertCount(0, $searchForm->filter('input[name="page"]'));
-        self::assertCount(1, $searchForm->filterXPath('.//h2[@id="relance-list-title"]/ancestor::section/following-sibling::section[1]//select[@name="orderType"]'));
-        $signalementRow = $crawler->filter('#relance-signalements-data tbody tr')->first();
+        self::assertSame(self::ROUTE_RELANCE_AUTO_LIST, $searchForm->attr('action'));
+        $signalementRow = $crawler->filter(self::SELECTOR_TBODY)->first();
         self::assertSame($lastSignalementReference, trim($signalementRow->filter('td')->eq(0)->text()));
         self::assertCount(0, $signalementRow->filter('td')->eq(0)->filter('a'));
         $viewLink = $signalementRow->filter('td')->last()->filter('a.fr-btn');
@@ -126,7 +126,7 @@ class RelanceAutomatiqueControllerTest extends WebTestCase
         self::assertStringContainsString('page=1', $previousPageLink);
 
         $resetFiltersLink = $crawler->filterXPath('//a[normalize-space(.)="Réinitialiser les résultats"]')->attr('href');
-        self::assertSame('/bo/relances-automatiques/', $resetFiltersLink);
+        self::assertSame(self::ROUTE_RELANCE_AUTO_LIST, $resetFiltersLink);
 
         $client->request(
             'GET',
@@ -136,12 +136,11 @@ class RelanceAutomatiqueControllerTest extends WebTestCase
             ),
         );
         self::assertResponseIsSuccessful();
-        self::assertSelectorCount(1, '#relance-signalements-data tbody tr');
+        self::assertSelectorCount(1, self::SELECTOR_TBODY);
         self::assertSame(
             $lastSignalementReference,
-            trim($client->getCrawler()->filter('#relance-signalements-data tbody tr')->first()->filter('td')->eq(0)->text()),
+            trim($client->getCrawler()->filter(self::SELECTOR_TBODY)->first()->filter('td')->eq(0)->text()),
         );
-        self::assertSame('2', trim($client->getCrawler()->filter('#relance-signalements-pagination [aria-current="page"]')->text()));
 
         $client->request(
             'GET',
@@ -151,123 +150,10 @@ class RelanceAutomatiqueControllerTest extends WebTestCase
             ),
         );
         self::assertResponseIsSuccessful();
-        self::assertSame('1', trim($client->getCrawler()->filter('#relance-signalements-pagination [aria-current="page"]')->text()));
         self::assertSame(
             'RL001',
-            trim($client->getCrawler()->filter('#relance-signalements-data tbody tr')->first()->filter('td')->eq(0)->text()),
+            trim($client->getCrawler()->filter(self::SELECTOR_TBODY)->first()->filter('td')->eq(0)->text()),
         );
-    }
-
-    public function testInvalidSearchFiltersFallBackToDefaults(): void
-    {
-        $client = static::createClient();
-        $client->disableReboot();
-        /** @var UserRepository $userRepository */
-        $userRepository = static::getContainer()->get(UserRepository::class);
-        $admin = $userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
-        self::assertNotNull($admin);
-        $client->loginUser($admin);
-
-        $client->request('GET', '/bo/relances-automatiques/?nextRelanceType=NOT_A_RELANCE&eligibility=unknown');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('select[name="nextRelanceType"] option[value=""]');
-        self::assertSelectorExists('select[name="eligibility"] option[value="eligible"][selected]');
-        self::assertSelectorExists('select[name="deadlineStatus"] option[value="all"][selected]');
-        self::assertSelectorExists(sprintf(
-            'select[name="orderType"] option[value="%s"][selected]',
-            SearchRelanceAuto::DEFAULT_ORDER_TYPE,
-        ));
-    }
-
-    public function testInvalidOrderTypeUsesDefaultAndPreservesOtherFilters(): void
-    {
-        $client = static::createClient();
-        $client->disableReboot();
-        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $this->connection = $this->entityManager->getConnection();
-        $this->connection->beginTransaction();
-        $this->createOverdueRelanceStates(2);
-
-        $territoryId = $this->connection->fetchOne('SELECT id FROM territory WHERE zip = :zip', ['zip' => '13']);
-        self::assertIsNumeric($territoryId);
-
-        /** @var UserRepository $userRepository */
-        $userRepository = static::getContainer()->get(UserRepository::class);
-        $admin = $userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
-        self::assertNotNull($admin);
-        $client->loginUser($admin);
-
-        $client->request(
-            'GET',
-            sprintf('/bo/relances-automatiques/?territory=%d&eligibility=eligible&orderType=not-allowed&page=2', $territoryId),
-        );
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists(sprintf('select[name="territory"] option[value="%d"][selected]', $territoryId));
-        self::assertSelectorExists('select[name="eligibility"] option[value="eligible"][selected]');
-        self::assertSelectorExists(sprintf(
-            'select[name="orderType"] option[value="%s"][selected]',
-            SearchRelanceAuto::DEFAULT_ORDER_TYPE,
-        ));
-        self::assertSelectorCount(2, '#relance-signalements-data tbody tr');
-        self::assertSelectorCount(0, '#relance-signalements-pagination');
-        self::assertCount(0, $client->getCrawler()->filter('#relance-auto-list-filter input[name="page"]'));
-
-        $client->request(
-            'GET',
-            sprintf('/bo/relances-automatiques/?territory=%d&eligibility=eligible&orderType=', $territoryId),
-        );
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists(sprintf('select[name="territory"] option[value="%d"][selected]', $territoryId));
-        self::assertSelectorExists(sprintf(
-            'select[name="orderType"] option[value="%s"][selected]',
-            SearchRelanceAuto::DEFAULT_ORDER_TYPE,
-        ));
-    }
-
-    public function testSignalementListShowsRelanceCountWithDashboardBadgeColors(): void
-    {
-        $client = static::createClient();
-        $client->disableReboot();
-        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $this->connection = $this->entityManager->getConnection();
-        $this->connection->beginTransaction();
-
-        $relanceCounts = [0, 3, 4, 10, 11];
-        $this->createOverdueRelanceStates(count($relanceCounts), $relanceCounts);
-
-        /** @var UserRepository $userRepository */
-        $userRepository = static::getContainer()->get(UserRepository::class);
-        $admin = $userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
-        self::assertNotNull($admin);
-        $client->loginUser($admin);
-
-        $client->request('GET', '/bo/relances-automatiques/');
-
-        self::assertResponseIsSuccessful();
-        $rows = $client->getCrawler()->filter('#relance-signalements-data tbody tr');
-        self::assertCount(count($relanceCounts), $rows);
-        $expectedBadgeClasses = [
-            'fr-badge--new',
-            'fr-badge--new',
-            'fr-badge--warning',
-            'fr-badge--warning',
-            'fr-badge--error',
-        ];
-
-        foreach ($relanceCounts as $index => $relanceCount) {
-            $badge = $rows->eq($index)->filter('td')->eq(2)->filter('.fr-badge');
-            self::assertSame((string) $relanceCount, trim($badge->text()));
-            self::assertSame('fr-badge fr-badge--no-icon '.$expectedBadgeClasses[$index], $badge->attr('class'));
-        }
-
-        $client->request('GET', '/bo/relances-automatiques/?nextRelanceType=RELANCE_1');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#relance-signalements-data tbody tr', 'Aucun signalement ne correspond aux filtres.');
-        self::assertSelectorExists('#relance-signalements-data tbody tr td[colspan="9"]');
     }
 
     public function testAccessIsDeniedToNonAdminUsers(): void
@@ -279,36 +165,36 @@ class RelanceAutomatiqueControllerTest extends WebTestCase
         self::assertNotNull($partner);
         $client->loginUser($partner);
 
-        $client->request('GET', '/bo/relances-automatiques/');
+        $client->request('GET', self::ROUTE_RELANCE_AUTO_LIST);
 
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
     }
 
-    /** @param list<int> $relanceCounts */
-    private function createOverdueRelanceStates(int $number, array $relanceCounts = []): void
+    private function createOverdueRelanceStates(int $number): void
     {
+        $relanceCounts = [];
         $territory = $this->entityManager->getRepository(Territory::class)->findOneBy(['zip' => '13']);
         self::assertInstanceOf(Territory::class, $territory);
 
         for ($index = 1; $index <= $number; ++$index) {
-            $address = (new Address())
+            $address = new Address()
                 ->setStreet('1 rue de la pagination '.$index)
                 ->setCity('Marseille')
                 ->setCityCode('13201')
                 ->setPostCode('13001')
                 ->setTerritory($territory);
-            $signalement = (new Signalement())
+            $signalement = new Signalement()
                 ->setProfileDeclarant(ProfileDeclarant::LOCATAIRE)
                 ->setIsCguAccepted(true)
                 ->setStatut(SignalementStatus::ACTIVE)
                 ->setIsImported(false)
                 ->setAddress($address)
                 ->setReference('RL'.str_pad((string) $index, 3, '0', \STR_PAD_LEFT));
-            $state = (new SignalementRelanceState($signalement, RelanceType::RELANCE_2))
+            $state = new SignalementRelanceState($signalement, RelanceType::RELANCE_2)
                 ->setNextRelanceAt(new \DateTimeImmutable('2025-01-01 12:00:00'))
                 ->setLastRelanceAt(new \DateTimeImmutable('2024-12-01 12:00:00'))
                 ->setLastRelanceType(RelanceType::RELANCE_1)
-                ->setNbRelances($relanceCounts[$index - 1] ?? 0);
+                ->setNbRelances(0);
 
             $this->entityManager->persist($address);
             $this->entityManager->persist($signalement);

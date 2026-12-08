@@ -8,8 +8,8 @@
                 <span class="fr-badge fr-badge--warning fr-badge--no-icon">Nouveau</span>
             {% elseif signalement.statut is same as enum('App\\Entity\\Enum\\SignalementStatus').ACTIVE %}
                 <span class="fr-badge fr-badge--success fr-badge--no-icon">En cours</span>
-                {% if nextRelanceTypeLabel is not null %}
-                    <span id="relance-next-type" class="fr-badge fr-badge--info fr-badge--no-icon">{{ nextRelanceTypeLabel }}</span>
+                {% if lastRelanceTypeLabel is not null %}
+                    <span id="relance-last-type" class="fr-badge fr-badge--info fr-badge--no-icon">{{ lastRelanceTypeLabel }}</span>
                 {% endif %}
             {% elseif signalement.statut is same as enum('App\\Entity\\Enum\\SignalementStatus').REFUSED %}
                 <span class="fr-badge fr-badge--new fr-badge--no-icon">Refusé</span>
