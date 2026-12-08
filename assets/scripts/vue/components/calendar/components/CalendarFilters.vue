@@ -11,19 +11,21 @@
       />
     </div>
 
-    <fieldset
+    <div
       v-else-if="operators.length > 0"
       class="calendar-filters__field calendar-filters__fieldset"
     >
-      <legend class="fr-label">Opérateur</legend>
       <AppListCheckboxes
         id="calendar-filter-operators"
+        container-class="label-on-left"
         :model-value="modelValue.operateurs"
         :option-groups="operatorGroups"
         placeholder="Tous les opérateurs"
         @update:model-value="onOperatorsChange"
-      />
-    </fieldset>
+      >
+        <template #label>Opérateurs</template>
+      </AppListCheckboxes>
+    </div>
 
     <button
       type="button"
@@ -120,12 +122,6 @@ const toggleUniquementMesDossiers = (): void => {
     margin: 0;
     padding: 0;
     border: 0;
-  }
-
-  /* Legend flottant : affiché comme un élément ordinaire, à gauche du champ (et non incrusté dans la bordure) */
-  .calendar-filters .calendar-filters__fieldset > legend {
-    float: left;
-    padding: 0;
   }
 
   /* AppListCheckboxes affiche un label vide quand on ne lui passe pas de slot */
