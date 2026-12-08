@@ -5,6 +5,8 @@ namespace App\Tests\Functional\Repository;
 use App\Entity\Enum\NotificationType;
 use App\Entity\Notification;
 use App\Entity\Signalement;
+use App\Entity\Suivi;
+use App\Entity\SuiviView;
 use App\Entity\User;
 use App\Repository\Behaviour\NotificationCleaner;
 use App\Repository\Behaviour\NotificationDeleter;
@@ -59,11 +61,13 @@ class NotificationRepositoryTest extends KernelTestCase
         bool $isSeen = false,
         bool $deleted = false,
         bool $waitMailingSummary = false,
+        ?Suivi $suivi = null,
     ): Notification {
         $notification = (new Notification())
             ->setUser($this->user)
             ->setType($type)
             ->setSignalement($signalement)
+            ->setSuivi($suivi)
             ->setIsSeen($isSeen)
             ->setDeleted($deleted)
             ->setWaitMailingSummary($waitMailingSummary);
@@ -119,6 +123,47 @@ class NotificationRepositoryTest extends KernelTestCase
         $this->assertFalse($suivi->getIsSeen());
     }
 
+    public function testMarkUserNotificationsAsSeenMarksAttachedSuivisAsViewedWithoutDuplicates(): void
+    {
+        $suivi = $this->entityManager->getRepository(Suivi::class)->findOneBy(['signalement' => $this->signalement]);
+        $this->assertInstanceOf(Suivi::class, $suivi);
+
+        $existingViews = $this->entityManager->getRepository(SuiviView::class)->findBy([
+            'suivi' => $suivi,
+            'user' => $this->user,
+            'usager' => false,
+        ]);
+        foreach ($existingViews as $existingView) {
+            $this->entityManager->remove($existingView);
+        }
+        $this->entityManager->flush();
+
+        $notifSuivi = $this->createNotification(NotificationType::NOUVEAU_SUIVI, $this->signalement, suivi: $suivi);
+        $notifMentionSameSuivi = $this->createNotification(NotificationType::NOUVELLE_MENTION, $this->signalement, suivi: $suivi);
+        $notifAbonnementWithoutSuivi = $this->createNotification(NotificationType::NOUVEL_ABONNEMENT, $this->signalement);
+        $this->entityManager->flush();
+
+        $this->notificationUpdater->markAsSeenForUser($this->user, [
+            $notifSuivi->getId(),
+            $notifMentionSameSuivi->getId(),
+            $notifAbonnementWithoutSuivi->getId(),
+        ]);
+
+        // Rejouer avec une nouvelle notification sur un suivi déjà vu ne doit pas lever d'erreur d'unicité
+        $notifAlreadyViewedSuivi = $this->createNotification(NotificationType::NOUVEAU_SUIVI, $this->signalement, suivi: $suivi);
+        $this->entityManager->flush();
+        $this->notificationUpdater->markAsSeenForUser($this->user, [$notifAlreadyViewedSuivi->getId()]);
+
+        $this->entityManager->clear();
+
+        $views = $this->entityManager->getRepository(SuiviView::class)->findBy([
+            'suivi' => $suivi->getId(),
+            'user' => $this->user->getId(),
+            'usager' => false,
+        ]);
+        $this->assertCount(1, $views);
+    }
+
     public function testDeleteUserNotificationsIncludesMentionButNotUsager(): void
     {
         $mention = $this->createNotification(NotificationType::NOUVELLE_MENTION);
@@ -162,12 +207,16 @@ class NotificationRepositoryTest extends KernelTestCase
             ->setParameter('date', new \DateTimeImmutable('-40 days'))
             ->setParameter('ids', [$old->getId(), $oldUsager->getId()])
             ->execute();
+        $this->entityManager->createQuery('UPDATE App\Entity\Notification n SET n.createdAt = :date WHERE n.id = :id')
+            ->setParameter('date', (new \DateTimeImmutable('-30 days'))->setTime(23, 59, 59))
+            ->setParameter('id', $old->getId())
+            ->execute();
         $this->entityManager->clear();
 
         $this->notificationCleaner->cleanOlderThan();
         $this->entityManager->clear();
 
-        $this->assertNull($this->notificationRepository->find($old->getId()));
+        $this->assertNull($old = $this->notificationRepository->find($old->getId()));
         $this->assertNotNull($this->notificationRepository->find($oldUsager->getId()));
     }
 

@@ -25,6 +25,7 @@ twig:
         document_ia_enable: '%env(bool:DOCUMENT_IA_ENABLE)%'
         s3_enable: '%env(bool:S3_ENABLE)%'
         feature_calendar: '%env(bool:FEATURE_CALENDAR)%'
+        feature_suivi_seen_by_partners: '%env(bool:FEATURE_SUIVI_SEEN_BY_PARTNERS)%'
     paths:
         # point this wherever your images live
         '%kernel.project_dir%/public/img': images
