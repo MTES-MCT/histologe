@@ -66,7 +66,7 @@ test('calendar for admin', async ({ page, context }) => {
 
   // Filtres : territoire, pas d'opérateur, "mes dossiers" désactivé
   await expect(page.getByLabel('Territoire')).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Opérateur' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Opérateurs/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Afficher uniquement mes dossiers' })).toHaveAttribute('aria-pressed', 'false');
 
   // Vue mois par défaut, puis semaine et liste
@@ -90,7 +90,7 @@ test('calendar for RT', async ({ page, context }) => {
   await openCalendar(page, 'admin-territoire-13-01@signal-logement.fr');
 
   // Filtres : opérateurs, pas de territoire, "mes dossiers" désactivé
-  await expect(page.getByRole('group', { name: 'Opérateur' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Opérateurs/ })).toBeVisible();
   await expect(page.getByLabel('Territoire')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Afficher uniquement mes dossiers' })).toHaveAttribute('aria-pressed', 'false');
 
@@ -120,7 +120,7 @@ test('calendar for Agent', async ({ page, context }) => {
 
   // Filtres : ni territoire, ni opérateur, "mes dossiers" activé par défaut
   await expect(page.getByLabel('Territoire')).toHaveCount(0);
-  await expect(page.getByRole('group', { name: 'Opérateur' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Opérateurs/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Afficher uniquement mes dossiers' })).toHaveAttribute('aria-pressed', 'true');
 
   // Vue mois (J+2 toujours visible) : le club réservé aux RT n'est pas affiché
