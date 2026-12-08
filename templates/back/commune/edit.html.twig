@@ -78,6 +78,25 @@
                     </p>
                 </div>
             {% endif %}
+            {% if communePostCodes and communePostCodes|length > 0 %}
+                <div class="fr-alert {% if commune.codePostal in communePostCodes %}fr-alert--success{% else %}fr-alert--error{% endif %}">
+                    <p>
+                        L'API Découpage administratif retourne un résultat pour cette commune (Code INSEE {{ commune.codeInsee }}).
+                        <br>
+                        {% if communePostCodes|length == 1 %}
+                            Le code postal retourné est : {{ communePostCodes[0] }}.
+                        {% else %}
+                            Les codes postaux retournés sont : {{ communePostCodes|join(', ') }}.
+                        {% endif %}
+                    </p>
+                </div>
+            {% else %}
+                <div class="fr-alert fr-alert--error">
+                    <p>
+                        L'API Découpage administratif ne retourne aucun code postal pour cette commune (Code INSEE {{ commune.codeInsee }}).
+                    </p>
+                </div>
+            {% endif %}
             {% if countSignalementsWithCommune > 0 %}
                 <div class="fr-alert fr-alert--warning">
                     <p>
@@ -134,25 +153,6 @@
                     </p>
                     <ul class="fr-mt-2v">
                         {% for address in inconsistentAddresses %}
-                            <li>
-                                {{ address.full }} : <br>
-                                {% for signalement in address.signalements %}
-                                    <a href="{{ path('back_signalement_view', {uuid: signalement.uuid}) }}">#{{ signalement.reference }}</a><br>
-                                {% endfor %}
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            {% endif %}
-            {% if inconsistentPostCodes|length > 0 %}
-                <div class="fr-alert fr-alert--warning fr-mt-2v">
-                    <p>
-                        Attention, il y a {{ inconsistentPostCodes|length }} adresse(s) avec un code postal différent du code postal actuel ({{ commune.codePostal }}).
-                        <br>
-                        Voici la liste des signalements concernés et le code postal enregistré :
-                    </p>
-                    <ul class="fr-mt-2v">
-                        {% for address in inconsistentPostCodes %}
                             <li>
                                 {{ address.full }} : <br>
                                 {% for signalement in address.signalements %}
