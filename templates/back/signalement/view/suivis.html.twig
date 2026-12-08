@@ -66,6 +66,7 @@
             {% if suivi.isVisibleForUsager and suivi.category not in enum('App\\Entity\\Enum\\SuiviCategory').categoriesSubmittedByUsager %}
                 <span class="fr-badge fr-badge--{{ suivi.isSeenByUsager ? 'success fr-background--notif-info' : 'error fr-background--notif-error' }} fr-mt-1v">{{ suivi.isSeenByUsager ? 'Lu par l\'usager' : 'Non lu par l\'usager' }}</span>
             {% endif %}
+            {% include 'back/signalement/view/_suivis-seen-by-partners.html.twig' %}
         </div>
         {% if is_granted('SUIVI_DELETE', suivi) or is_granted('SUIVI_EDIT', suivi) %}
             <div class="fr-col-1 fr-text--right">

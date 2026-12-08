@@ -6,10 +6,12 @@ use App\Entity\Enum\AffectationStatus;
 use App\Entity\Enum\ProcedureCategory;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Signalement;
+use App\Entity\SuiviView;
 use App\Entity\Tag;
 use App\Repository\AffectationRepository;
 use App\Repository\SignalementRepository;
 use App\Repository\SuiviRepository;
+use App\Repository\SuiviViewRepository;
 use App\Repository\TagRepository;
 use App\Repository\UserRepository;
 use App\Tests\SessionHelper;
@@ -56,6 +58,54 @@ class SignalementControllerTest extends WebTestCase
                     '#'.$signalement->getReference(),
                     $signalement->getReference()
                 );
+        }
+    }
+
+    public function testSuivisSeenByPartners(): void
+    {
+        $client = static::createClient();
+        /** @var SignalementRepository $signalementRepository */
+        $signalementRepository = static::getContainer()->get(SignalementRepository::class);
+        $signalement = $signalementRepository->findOneBy(['reference' => '2023-26']);
+        self::assertNotNull($signalement);
+        $suiviIds = $signalement->getSuivis()->map(static fn ($suivi) => $suivi->getId())->toArray();
+        self::assertNotEmpty($suiviIds);
+        /** @var UrlGeneratorInterface $generatorUrl */
+        $generatorUrl = static::getContainer()->get(UrlGeneratorInterface::class);
+        $route = $generatorUrl->generate('back_signalement_view', ['uuid' => $signalement->getUuid()]);
+
+        $steps = [
+            ['admin-territoire-13-01@signal-logement.fr', 'Non lu par les partenaires'],
+            ['admin-territoire-13-02@signal-logement.fr', 'Non lu par les partenaires'],
+            ['user-13-01@signal-logement.fr', 'Vu par 2 partenaires'],
+            ['user-13-02@signal-logement.fr', 'Vu par 3 partenaires'],
+            ['user-13-06@signal-logement.fr', 'Vu par tous les partenaires'],
+            ['user-13-06@signal-logement.fr', 'Vu par tous les partenaires'],
+        ];
+        $expectedUserIds = [];
+        foreach ($steps as [$email, $expectedText]) {
+            /** @var UserRepository $userRepository */
+            $userRepository = static::getContainer()->get(UserRepository::class);
+            $user = $userRepository->findOneBy(['email' => $email]);
+            self::assertNotNull($user, $email);
+            $expectedUserIds[$user->getId()] = $user->getId();
+            $client->loginUser($user);
+            $crawler = $client->request('GET', $route);
+            self::assertResponseIsSuccessful();
+
+            $suiviRows = $crawler->filter('#list-suivis .suivi-item');
+            self::assertCount(count($suiviIds), $suiviRows);
+            foreach ($suiviRows as $row) {
+                self::assertStringContainsString($expectedText, $row->textContent, $email);
+            }
+
+            /** @var SuiviViewRepository $suiviViewRepository */
+            $suiviViewRepository = static::getContainer()->get(SuiviViewRepository::class);
+            foreach ($suiviIds as $suiviId) {
+                $views = $suiviViewRepository->findBy(['suivi' => $suiviId, 'usager' => false]);
+                $actualUserIds = array_map(static fn (SuiviView $view) => $view->getUser()->getId(), $views);
+                self::assertEqualsCanonicalizing(array_values($expectedUserIds), $actualUserIds, $email);
+            }
         }
     }
 

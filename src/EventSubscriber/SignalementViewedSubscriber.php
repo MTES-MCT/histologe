@@ -6,6 +6,7 @@ use App\Entity\Enum\NotificationType;
 use App\Entity\Signalement;
 use App\Event\SignalementViewedEvent;
 use App\Event\SuiviViewedEvent;
+use App\Manager\SuiviViewedManager;
 use App\Repository\NotificationRepository;
 use App\Security\User\SignalementUser;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,6 +18,7 @@ class SignalementViewedSubscriber implements EventSubscriberInterface
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly NotificationRepository $notificationRepository,
+        private readonly SuiviViewedManager $suiviViewedManager,
     ) {
     }
 
@@ -37,6 +39,7 @@ class SignalementViewedSubscriber implements EventSubscriberInterface
             user: $user,
             includedNotificationTypes: NotificationType::getForAgent()
         );
+        $this->suiviViewedManager->markViewedForUserAndSignalement(user: $user, signalement: $signalement);
 
         $this->entityManager->flush();
     }

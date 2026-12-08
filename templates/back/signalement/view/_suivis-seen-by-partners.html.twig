@@ -1,0 +1,31 @@
+{% if feature_suivi_seen_by_partners %}
+    {% set seenByPartnerData = suivi.getSeenByPartnerData() %}
+    {% set createdByPartner = suivi.createdby?.getPartnerInTerritoryOrFirstOneOrNull(signalement.address.territory) %}
+    {% set expectedPartnerIds = signalement.affectations|filter(a => a.statut is not same as enum('App\\Entity\\Enum\\AffectationStatus').REFUSED)|map(a => a.partner.id) %}
+    {# aucune vue ou vu uniquement par le partenaire auteur #}
+    {% if expectedPartnerIds|length == 0 or seenByPartnerData.partnerIds|length == 0 or (createdByPartner is not null and seenByPartnerData.partnerIds|length == 1 and seenByPartnerData.partnerIds|first == createdByPartner.id) %}
+        <div class="fr-text-default--error fr-mt-1v">
+            <span class="fr-icon-error-line" aria-hidden="true"></span> 
+            Non lu par les partenaires
+        </div>
+    {% elseif expectedPartnerIds|filter(id => id not in seenByPartnerData.partnerIds)|length == 0 %}
+        <div class="fr-text-default--success fr-mt-1v" aria-describedby="tooltip_suivi_seen_by_partners_{{ suivi.id }}">
+            <span class="fr-icon-checkbox-circle-fill" aria-hidden="true"></span> 
+            Vu par tous les partenaires
+        </div>
+    {% else %}
+        <div class="fr-text-default--success fr-mt-1v" aria-describedby="tooltip_suivi_seen_by_partners_{{ suivi.id }}">
+            <span class="fr-icon-checkbox-circle-line" aria-hidden="true"></span> 
+            Vu par {{seenByPartnerData.partnerIds|length}} partenaire{{ seenByPartnerData.partnerIds|length > 1 ? 's' : '' }}
+        </div>
+    {% endif %}
+
+    {% if seenByPartnerData.partnerIds|length > 0 %}
+        <span class="fr-tooltip fr-placement" id="tooltip_suivi_seen_by_partners_{{ suivi.id }}" role="tooltip">
+            {% for item in seenByPartnerData.partners %}
+                <div><strong>{{item.partner.nom}}</strong></div>
+                {% for user in item.users %}{{ user.nomComplet }}<br>{% endfor %}
+            {% endfor %}
+        </span>
+    {% endif %}
+{% endif %}
