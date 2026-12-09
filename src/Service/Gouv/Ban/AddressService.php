@@ -12,6 +12,7 @@ class AddressService
 {
     private const string API_URL = 'https://data.geopf.fr/geocodage/search/?q=';
     private const string API_PARAM_LIMIT = '&limit=1';
+    private const string GEO_API_COMMUNE_URL = 'https://geo.api.gouv.fr/communes/%s?fields=codesPostaux';
     public const float SCORE_IF_BAN_ID_ACCEPTED = 0.9;
 
     public function __construct(
@@ -57,6 +58,23 @@ class AddressService
         }
 
         return null;
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getPostCodesByCityCode(string $cityCode): array
+    {
+        try {
+            $response = $this->httpClient->request('GET', sprintf(self::GEO_API_COMMUNE_URL, urlencode($cityCode)));
+            if (Response::HTTP_OK === $response->getStatusCode()) {
+                return $response->toArray()['codesPostaux'] ?? [];
+            }
+        } catch (\Throwable $exception) {
+            $this->logger->error($exception->getMessage());
+        }
+
+        return [];
     }
 
     public function getAddress(string $address): BanAddress
