@@ -63,4 +63,16 @@ class AddressRepository extends ServiceEntityRepository
 
         return $qb->getQuery()->getResult();
     }
+
+    /**
+     * @return Address[]
+     */
+    public function findWithInconsistentCodePostal(Commune $commune): array
+    {
+        $qb = $this->createQueryBuilder('a');
+        $qb->where('a.cityCode = :communeCode')->setParameter('communeCode', $commune->getCodeInsee());
+        $qb->andWhere('a.postCode != :postCode')->setParameter('postCode', $commune->getCodePostal());
+
+        return $qb->getQuery()->getResult();
+    }
 }

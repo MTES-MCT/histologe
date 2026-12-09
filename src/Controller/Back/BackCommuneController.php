@@ -78,8 +78,10 @@ class BackCommuneController extends AbstractController
         AddressService $addressService,
     ): Response {
         $poiCommune = $addressService->getMunicipalityByCityCode($commune->getNom(), $commune->getCodeInsee());
+        $communePostCodes = $addressService->getPostCodesByCityCode($commune->getCodeInsee());
         $countSignalementsWithCommune = $communeStatisticsQuery->countForCommune($commune);
         $inconsistentAddresses = $addressRepository->findWithInconsistentCommuneName($commune);
+        $inconsistentPostCodes = $addressRepository->findWithInconsistentCodePostal($commune);
         $form = $this->createForm(CommuneType::class, $commune);
         $originalNom = $commune->getNom();
         $originalInsee = $commune->getCodeInsee();
@@ -184,12 +186,14 @@ class BackCommuneController extends AbstractController
             'commune' => $commune,
             'countSignalementsWithCommune' => $countSignalementsWithCommune,
             'inconsistentAddresses' => $inconsistentAddresses,
+            'inconsistentPostCodes' => $inconsistentPostCodes,
             'countAddressesWithInsee' => $countAddressesWithInsee,
             'countWithAutoAffectationRulesWithInseeToInclude' => $countWithAutoAffectationRulesWithInseeToInclude,
             'countWithAutoAffectationRulesWithInseeToExclude' => $countWithAutoAffectationRulesWithInseeToExclude,
             'countWithPartenairesWithInsee' => $countWithPartenairesWithInsee,
             'countWithTerritoriesWithInsee' => $countWithTerritoriesWithInsee,
             'poiCommune' => $poiCommune,
+            'communePostCodes' => $communePostCodes,
         ]);
     }
 }
