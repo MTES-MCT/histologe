@@ -126,19 +126,14 @@ suivis:
   is_public: 1
   signalement: "00000000-0000-0000-2025-000000000012"
   category: "INJONCTION_BAILLEUR_REPONSE_OUI_AVEC_AIDE"
+  created_at: "-70 days"
 - 
   created_by: viens@ramontafrez.com
   description: "Je veux faire les travaux, mais je ne sais pas comment m'y prendre."
   is_public: 0
   signalement: "00000000-0000-0000-2025-000000000012"
   category: "INJONCTION_BAILLEUR_REPONSE_COMMENTAIRE"
-- 
-  created_by: viens@ramontafrez.com
-  description: "Tout a été fait, le locataire est extrêmement satisfait."
-  is_public: 0
-  signalement: "00000000-0000-0000-2025-000000000012"
-  type: 2
-  category: "MESSAGE_BAILLEUR"
+  created_at: "-70 days"
 - 
   created_by: fox.mulder@fbi.com
   description: "Le bailleur est vraiment casse pied, Je n'en peux plus de lui !"
@@ -146,6 +141,21 @@ suivis:
   signalement: "00000000-0000-0000-2025-000000000012"
   type: 2
   category: "MESSAGE_USAGER"
+  created_at: "-68 days"
+- 
+  created_by: null
+  description: ""
+  is_public: 1
+  signalement: "00000000-0000-0000-2025-000000000012"
+  category: "INJONCTION_BAILLEUR_REMINDER_FOR_USAGER"
+  created_at: "-35 days"
+- 
+  created_by: viens@ramontafrez.com
+  description: "Tout a été fait, le locataire est extrêmement satisfait."
+  is_public: 0
+  signalement: "00000000-0000-0000-2025-000000000012"
+  type: 2
+  category: "MESSAGE_BAILLEUR"
 - 
   created_by: user-34-01@signal-logement.fr
   description: "Suivi privé : le bailleur indique avoir fait les travaux mais le locataire dément."

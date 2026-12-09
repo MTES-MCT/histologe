@@ -654,6 +654,10 @@ class SignalementRepository extends ServiceEntityRepository
     }
 
     /**
+     * Retourne les dossiers en injonction dont le bailleur ou l'usager n'a pas répondu depuis la date limite.
+     * Cas particulier : côté usager, le 2e rappel depuis son dernier message (ou, à défaut, depuis la réponse du bailleur) est
+     * un rappel spécifique : $isUsagerSecondReminder permet de récupérer soit ces dossiers, soit tous les autres.
+     *
      * @return Signalement[]
      *
      * @throws \Exception
@@ -661,6 +665,7 @@ class SignalementRepository extends ServiceEntityRepository
     public function findInjonctionToRemind(
         \DateTimeImmutable $beforeDate,
         string $recipient, // bailleur ou usager
+        bool $isUsagerSecondReminder = false, // uniquement pour l'usager
     ): array {
         $qb = $this->createQueryBuilder('s');
         $qb->where('s.statut = :statut');
@@ -697,7 +702,6 @@ class SignalementRepository extends ServiceEntityRepository
                 )
             )
         );
-        $isUsager = 'usager' === $recipient;
         // Aucune demande de clôture de la part du bailleur en cours : le suivi mensuel classique est alors
         // remplacé par les relances dédiées de la démarche de clôture (côté usager comme côté bailleur).
         $qb->andWhere(
@@ -713,9 +717,23 @@ class SignalementRepository extends ServiceEntityRepository
             )
         );
         $qb->setParameter('category_demande_cloture', SuiviCategory::INJONCTION_BAILLEUR_DEMANDE_CLOTURE_PAR_BAILLEUR);
+        $isUsager = 'usager' === $recipient;
         $qb->setParameter('category_list', $isUsager
-            ? array_merge(SuiviCategory::categoriesSubmittedByUsager(), [SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER])
+            ? array_merge(SuiviCategory::categoriesSubmittedByUsager(), SuiviCategory::injonctionReminderUsagerCategories())
             : array_merge(SuiviCategory::categoriesSubmittedByBailleur(), [SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_BAILLEUR]));
+
+        if ($isUsager) {
+            // Nombre de rappels envoyés à l'usager depuis son dernier message
+            $countRemindersDql = 'SELECT COUNT(su4.id) FROM '.Suivi::class.' su4'
+                .' WHERE su4.signalement = s AND su4.category IN (:reminderUsagerCategories)'
+                .' AND NOT EXISTS ('
+                .'SELECT 1 FROM '.Suivi::class.' su5'
+                .' WHERE su5.signalement = s AND su5.category IN (:reponseUsagerCategories) AND su5.createdAt >= su4.createdAt'
+                .')';
+            $qb->andWhere(\sprintf('1 %s (%s)', $isUsagerSecondReminder ? '=' : '<>', $countRemindersDql))
+                ->setParameter('reminderUsagerCategories', SuiviCategory::injonctionReminderUsagerCategories())
+                ->setParameter('reponseUsagerCategories', SuiviCategory::categoriesSubmittedByUsager());
+        }
 
         $qb->setParameter('statut', SignalementStatus::INJONCTION_BAILLEUR)
             ->setParameter('date', $beforeDate)
@@ -878,7 +896,7 @@ class SignalementRepository extends ServiceEntityRepository
                     ->select('1')
                     ->join('s3.suivis', 'su3')
                     ->where('s3 = s')
-                    ->andWhere('su3.category = :reminderUsager')
+                    ->andWhere('su3.category IN (:reminderUsagerCategories)')
                     ->andWhere('su3.createdAt <= :beforeDate')
                     ->andWhere(
                         $qb->expr()->orX(
@@ -902,7 +920,7 @@ class SignalementRepository extends ServiceEntityRepository
         );
 
         $qb->setParameter('reminderBailleur', SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_BAILLEUR)
-            ->setParameter('reminderUsager', SuiviCategory::INJONCTION_BAILLEUR_REMINDER_FOR_USAGER)
+            ->setParameter('reminderUsagerCategories', SuiviCategory::injonctionReminderUsagerCategories())
             ->setParameter('reponseBailleurCategories', SuiviCategory::categoriesSubmittedByBailleur())
             ->setParameter('reponseUsagerCategories', SuiviCategory::categoriesSubmittedByUsager())
             ->setParameter('beforeDate', $beforeDate);
