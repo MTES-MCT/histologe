@@ -304,7 +304,8 @@ class DossiersDernierActionTabBodyLoaderTest extends KernelTestCase
     {
         $clubEvent = (new ClubEvent())
             ->setName('Club SA')
-            ->setDateEvent(new \DateTimeImmutable($dateEvent));
+            ->setDateEvent(new \DateTimeImmutable($dateEvent))
+            ->setDescription(null);
         $this->setEntityId($clubEvent, 20);
 
         return $clubEvent;
