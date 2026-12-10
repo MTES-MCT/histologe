@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Service\DashboardTabPanel\TabBodyLoader;
 
 use App\Entity\Address;
 use App\Entity\ClubEvent;
+use App\Entity\Enum\InterventionType;
 use App\Entity\Intervention;
 use App\Entity\Signalement;
 use App\Entity\Territory;
@@ -173,7 +174,11 @@ class DossiersDernierActionTabBodyLoaderTest extends KernelTestCase
 
         $data = $this->loadWithCalendar($intervention, $clubEvent);
 
-        $this->assertEquals(['name' => 'Visite #2026-12', 'dateEvent' => $intervention->getScheduledAt()], $data['nextEvent']);
+        $this->assertEquals([
+            'id' => 'visite-10',
+            'name' => 'Visite #2026-12',
+            'dateEvent' => $intervention->getScheduledAt(),
+        ], $data['nextEvent']);
     }
 
     public function testLoadWithCalendarNextEventIsClubEventWhenBeforeVisite(): void
@@ -183,16 +188,25 @@ class DossiersDernierActionTabBodyLoaderTest extends KernelTestCase
 
         $data = $this->loadWithCalendar($intervention, $clubEvent);
 
-        $this->assertSame(['name' => 'Club SA', 'dateEvent' => $clubEvent->getDateEvent()], $data['nextEvent']);
+        $this->assertSame([
+            'id' => 'club-20',
+            'name' => 'Club SA',
+            'dateEvent' => $clubEvent->getDateEvent(),
+            'description' => null,
+        ], $data['nextEvent']);
     }
 
     public function testLoadWithCalendarNextEventIsVisiteWithoutClubEvent(): void
     {
-        $intervention = $this->createIntervention('2026-12-01 10:00');
+        $intervention = $this->createIntervention('2026-12-01 10:00', InterventionType::VISITE_CONTROLE);
 
         $data = $this->loadWithCalendar($intervention, null);
 
-        $this->assertEquals(['name' => 'Visite #2026-12', 'dateEvent' => $intervention->getScheduledAt()], $data['nextEvent']);
+        $this->assertEquals([
+            'id' => 'visite_controle-10',
+            'name' => 'Visite #2026-12',
+            'dateEvent' => $intervention->getScheduledAt(),
+        ], $data['nextEvent']);
     }
 
     public function testLoadWithCalendarNextEventIsClubEventWithoutVisite(): void
@@ -201,7 +215,12 @@ class DossiersDernierActionTabBodyLoaderTest extends KernelTestCase
 
         $data = $this->loadWithCalendar(null, $clubEvent);
 
-        $this->assertSame(['name' => 'Club SA', 'dateEvent' => $clubEvent->getDateEvent()], $data['nextEvent']);
+        $this->assertSame([
+            'id' => 'club-20',
+            'name' => 'Club SA',
+            'dateEvent' => $clubEvent->getDateEvent(),
+            'description' => null,
+        ], $data['nextEvent']);
     }
 
     public function testLoadWithCalendarWithoutNextEvent(): void
@@ -264,7 +283,7 @@ class DossiersDernierActionTabBodyLoaderTest extends KernelTestCase
         return $data;
     }
 
-    private function createIntervention(string $scheduledAt): Intervention
+    private function createIntervention(string $scheduledAt, InterventionType $type = InterventionType::VISITE): Intervention
     {
         // getScheduledAt() convertit la date dans le fuseau horaire du territoire du signalement
         $territory = (new Territory())->setTimezone(TimezoneProvider::TIMEZONE_EUROPE_PARIS);
@@ -272,15 +291,28 @@ class DossiersDernierActionTabBodyLoaderTest extends KernelTestCase
             ->setReference('2026-12')
             ->setAddress((new Address())->setTerritory($territory));
 
-        return (new Intervention())
+        $intervention = (new Intervention())
+            ->setType($type)
             ->setScheduledAt(new \DateTimeImmutable($scheduledAt))
             ->setSignalement($signalement);
+        $this->setEntityId($intervention, 10);
+
+        return $intervention;
     }
 
     private function createClubEvent(string $dateEvent): ClubEvent
     {
-        return (new ClubEvent())
+        $clubEvent = (new ClubEvent())
             ->setName('Club SA')
             ->setDateEvent(new \DateTimeImmutable($dateEvent));
+        $this->setEntityId($clubEvent, 20);
+
+        return $clubEvent;
+    }
+
+    private function setEntityId(object $entity, int $id): void
+    {
+        $property = new \ReflectionProperty($entity, 'id');
+        $property->setValue($entity, $id);
     }
 }

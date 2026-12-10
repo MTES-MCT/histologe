@@ -31,8 +31,18 @@ class ClubEventType extends AbstractType
             'help' => '50 caractères maximum.',
             'required' => false,
         ]);
+        $builder->add('description', null, [
+            'label' => 'Description (facultatif)',
+            'help' => '250 caractères maximum.',
+            'required' => false,
+        ]);
         $builder->add('url', null, [
             'label' => 'URL de l\'événement',
+            'help' => '255 caractères maximum.',
+            'required' => false,
+        ]);
+        $builder->add('additionalUrl', null, [
+            'label' => 'URL additionnelle (facultatif)',
             'help' => '255 caractères maximum.',
             'required' => false,
         ]);

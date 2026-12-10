@@ -34,6 +34,16 @@
           <span class="fr-icon-time-line fr-icon--sm" aria-hidden="true"></span>
           {{ timeLabel }}
         </li>
+        <li v-if="eventProps.description">
+          <span class="fr-icon-information-line fr-icon--sm" aria-hidden="true"></span>
+          <span class="fr-sr-only">Description :</span>
+          {{ eventProps.description }}
+        </li>
+        <li v-if="eventProps.additionalUrl">
+          <span class="fr-icon-attachment-line fr-icon--sm" aria-hidden="true"></span>
+          <span class="fr-sr-only">Document joint :</span>
+          <a :href="eventProps.additionalUrl" target="_blank" rel="noopener noreferrer">Document joint</a>
+        </li>
         <li v-if="eventProps.occupant">
           <span class="fr-icon-home-4-line fr-icon--sm" aria-hidden="true"></span>
           <span class="fr-sr-only">Occupant :</span>
@@ -78,8 +88,11 @@ interface Props {
   event: EventApi
   // Élément cliqué, auquel la popup est ancrée
   anchor: HTMLElement
+  autoFocus?: boolean
 }
-const props: Props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  autoFocus: true,
+})
 
 const emit = defineEmits<{
   close: []
@@ -163,7 +176,11 @@ onMounted(() => {
   popover.value.show()
   updatePosition()
   // Focus sur le titre : annoncé par les lecteurs d'écran, indicateur de focus visible
-  title.value?.focus()
+  if (props.autoFocus) {
+    title.value?.focus()
+  } else if (document.activeElement instanceof HTMLElement && popover.value.contains(document.activeElement)) {
+    document.activeElement.blur()
+  }
 
   document.addEventListener('mousedown', onDocumentMouseDown)
   document.addEventListener('keydown', onDocumentKeyDown)
@@ -179,7 +196,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', updatePosition)
 
   // Rend le focus à l'élément d'origine s'il est toujours affiché
-  if (props.anchor.isConnected) {
+  if (props.autoFocus && props.anchor.isConnected) {
     props.anchor.focus({ preventScroll: true })
   }
 })
