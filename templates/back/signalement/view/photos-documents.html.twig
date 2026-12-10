@@ -141,44 +141,46 @@
                                 </div>
                             {% endif %}
 
-                            <button
-                                class="fr-btn fr-btn--sm fr-icon-eye-line open-photo-album" 
-                                data-id="{{ photo.id }}"
-                                title="Voir la photo {{ photo.getDisplayFilename }}"
-                            ></button>
-                            {% if is_granted('FILE_EDIT', photo) %}                   
-                                <button 
-                                    class="fr-btn fr-btn--sm fr-btn--secondary fr-background--white fr-fi-edit-line btn-signalement-file-edit"
-                                    id="file_edit_{{ photo.id }}_{{context}}" 
-                                    title="Editer la photo {{ photo.getDisplayFilename }}"
-                                    aria-controls="panel-edit-file"
-                                    data-panel-open="panel-edit-file"
-                                    data-fr-opened="false"
-                                    data-filename="{{ photo.getDisplayFilename }}"
-                                    data-type="photo" 
-                                    data-file-id="{{ photo.id}}" 
-                                    data-signalement-uuid="{{ photo.signalement.uuid}}" 
-                                    data-description="{{ photo.description }}" 
-                                    data-file-path="{{ sign_url(path('show_file', {uuid: photo.uuid, variant: 'thumb'})) }}"
-                                    data-file-filter="{{ filesFilter }}"
-                                    data-documentType="{{ photo.documentType.name }}" 
-                                    data-createdAt="{{ photo.createdAt is defined ? photo.createdAt|date('d/m/Y') : 'N/R' }}"
-                                    data-partner-name="{{ photo.partner ? photo.partner.nom ~ ' - ' : '' }}"
-                                    data-user-name="{{ photo.uploadedBy.nomComplet ?? 'N/R' }}"
-                                    data-desordreSlug="{{ photo.desordreSlug }}"
-                                    data-signalement-desordres="{{ criteres | json_encode }}"
+                            <div class="photo-actions">
+                                <button
+                                    class="fr-btn fr-btn--sm fr-icon-eye-line open-photo-album" 
+                                    data-id="{{ photo.id }}"
+                                    title="Voir la photo {{ photo.getDisplayFilename }}"
                                 ></button>
-                            {% endif %}
-                            {% if is_granted('FILE_DELETE', photo) %}
-                                <button class="fr-btn fr-btn--sm fr-btn--secondary fr-background--white fr-fi-delete-line btn-signalement-file-delete"
-                                    id="file_delete_{{ photo.id }}_{{context}}" 
-                                    title="Supprimer la photo {{ photo.getDisplayFilename }}"
-                                    aria-controls="fr-modal-delete-file"
-                                    data-fr-opened="false" 
-                                    data-filename="{{ photo.getDisplayFilename }}"
-                                    data-file-id="{{ photo.id}}"                     
-                                ></button>
-                            {% endif %}
+                                {% if is_granted('FILE_EDIT', photo) %}                   
+                                    <button 
+                                        class="fr-btn fr-btn--sm fr-btn--secondary fr-background--white fr-fi-edit-line btn-signalement-file-edit"
+                                        id="file_edit_{{ photo.id }}_{{context}}" 
+                                        title="Editer la photo {{ photo.getDisplayFilename }}"
+                                        aria-controls="panel-edit-file"
+                                        data-panel-open="panel-edit-file"
+                                        data-fr-opened="false"
+                                        data-filename="{{ photo.getDisplayFilename }}"
+                                        data-type="photo" 
+                                        data-file-id="{{ photo.id}}" 
+                                        data-signalement-uuid="{{ photo.signalement.uuid}}" 
+                                        data-description="{{ photo.description }}" 
+                                        data-file-path="{{ sign_url(path('show_file', {uuid: photo.uuid, variant: 'thumb'})) }}"
+                                        data-file-filter="{{ filesFilter }}"
+                                        data-documentType="{{ photo.documentType.name }}" 
+                                        data-createdAt="{{ photo.createdAt is defined ? photo.createdAt|date('d/m/Y') : 'N/R' }}"
+                                        data-partner-name="{{ photo.partner ? photo.partner.nom ~ ' - ' : '' }}"
+                                        data-user-name="{{ photo.uploadedBy.nomComplet ?? 'N/R' }}"
+                                        data-desordreSlug="{{ photo.desordreSlug }}"
+                                        data-signalement-desordres="{{ criteres | json_encode }}"
+                                    ></button>
+                                {% endif %}
+                                {% if is_granted('FILE_DELETE', photo) %}
+                                    <button class="fr-btn fr-btn--sm fr-btn--secondary fr-background--white fr-fi-delete-line btn-signalement-file-delete"
+                                        id="file_delete_{{ photo.id }}_{{context}}" 
+                                        title="Supprimer la photo {{ photo.getDisplayFilename }}"
+                                        aria-controls="fr-modal-delete-file"
+                                        data-fr-opened="false" 
+                                        data-filename="{{ photo.getDisplayFilename }}"
+                                        data-file-id="{{ photo.id}}"                     
+                                    ></button>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                 {% endif %}
