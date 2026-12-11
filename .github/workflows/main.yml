@@ -71,7 +71,7 @@ jobs:
 
       # https://github.com/actions/checkout (official)
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # https://github.com/shivammathur/setup-php (community)
       - name: Setup PHP, extensions and composer with shivammathur/setup-php
