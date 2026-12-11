@@ -24,7 +24,7 @@
           id="filter-search-terms"
           v-model="sharedState.input.filters.adresse"
           :suggestions="addressesSuggestions"
-          :placeholder="'Taper l\'adresse'"
+          :placeholder="loadingZoneAddresses ? 'Chargement des adresses de la zone…' : 'Taper l\'adresse'"
           title="Taper l'adresse"
           :minLengthSearch="3"
           @update:modelValue="notifyChange"
@@ -41,7 +41,7 @@
           v-model="sharedState.input.filters.communeOuEpci"
           :suggestions="communesSuggestions"
           :initSelectedSuggestions="sharedState.input.filters.communeOuEpci"
-          :placeholder="'Commune ou EPCI'"
+          :placeholder="loadingZoneAddresses ? 'Chargement des communes de la zone…' : 'Commune ou EPCI'"
           title="Commune ou EPCI"
           :multiple="false"
           @update:modelValue="notifyChange"
@@ -183,8 +183,8 @@ const arreteTypesGroups = computed<CheckboxGroup[]>(() => {
   return sharedState.arreteTypesGroups
 })
 
-// Suggestions limitées par la zone et la commune sélectionnées (filtrage local)
-const { addressesSuggestions, communesSuggestions } = useFilteredSuggestions({ withZone: true })
+// Suggestions limitées par la zone (adresses de la zone chargées à sa sélection) et la commune sélectionnées
+const { addressesSuggestions, communesSuggestions, loadingZoneAddresses } = useFilteredSuggestions({ withZone: true })
 
 // Filtres actifs
 const activeFilters = computed<ActiveFilter[]>(() => {
@@ -217,7 +217,7 @@ const onTerritoryChange = async (value: string): Promise<void> => {
 /**
  * Quand la zone change
  * - Réinitialise commune et adresse (leurs suggestions dépendent de la zone)
- * - Notifie le changement (pas d'appel settings : le filtrage est local)
+ * - Notifie le changement (pas d'appel settings : les adresses de la zone sont chargées par useFilteredSuggestions)
  */
 const onZoneChange = (value: string | undefined): void => {
   sharedState.input.filters.communeOuEpci = undefined

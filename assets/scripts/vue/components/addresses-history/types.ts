@@ -23,10 +23,10 @@ export enum ArreteType {
   ArreteL51111Impropre = 'ARRETE_L_511_11_IMPROPRE'
 }
 
-export interface AddressWithZones {
+export interface AddressWithCommune {
+  id: number
   address: string
   commune?: string | null
-  zoneIds: number[]
 }
 
 export interface Pagination {
@@ -90,7 +90,7 @@ export interface StoreState {
   user: UserState
   territories: HistoInterfaceSelectOption[]
   addressesSuggestions: string[]
-  addressesWithZones: AddressWithZones[]
+  addressesWithCommune: AddressWithCommune[]
   communes: string[]
   bailleursAndSyndic: string[]
   zones: HistoInterfaceSelectOption[]
@@ -110,6 +110,7 @@ export interface StoreProps {
   baseAjaxUrlAddresses: string
   ajaxurlExportCsv: string
   ajaxurlSettings: string
+  ajaxurlZoneAddresses: string
   platformName: string
   token: string
 }
@@ -133,7 +134,7 @@ export interface SettingsResponse {
   roleLabel?: string
   isMultiTerritoire?: boolean
   territories?: Record<string, { id: string; zip: string; name: string }>
-  addresses?: Record<string, { id: string; address: string; commune?: string | null; zoneIds?: number[] }>
+  addresses?: Record<string, { id: number; address: string; commune?: string | null }>
   communes?: Record<string, string>
   epcis?: Record<string, { code: string; nom: string }>
   zones?: Record<string, { id: number; name: string }>

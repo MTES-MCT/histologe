@@ -26,11 +26,11 @@ class AddressesHistoryQuery
     }
 
     /**
-     * Retourne les adresses avec leur commune (`commune`, arrondissements regroupés sous Paris/Lyon/Marseille)
-     * et les ids des zones qui les contiennent (`zoneIds`), afin que le front puisse filtrer
-     * les listes de suggestions selon la zone ou la commune sélectionnée.
+     * Retourne les adresses avec leur commune (`commune`, arrondissements regroupés sous Paris/Lyon/Marseille),
+     * afin que le front puisse filtrer les listes de suggestions selon la commune sélectionnée.
+     * Les adresses d'une zone sont chargées à part, à la sélection de la zone (findAddressIdsInZone()).
      *
-     * @return array<int, array{id: int, address: string, commune: string|null, zoneIds: array<int, int>}>
+     * @return array<int, array{id: int, address: string, commune: string|null}>
      */
     public function findAllList(?Territory $territory = null): array
     {
@@ -59,11 +59,9 @@ class AddressesHistoryQuery
         */
 
         $addresses = $qb->getQuery()->getArrayResult();
-        $zoneIdsByAddress = $this->findZoneIdsByAddress($territory);
         foreach ($addresses as &$address) {
             $address['commune'] = CommuneHelper::getCommuneFromArrondissement($address['city']);
             unset($address['city']);
-            $address['zoneIds'] = $zoneIdsByAddress[$address['id']] ?? [];
         }
         unset($address);
 
@@ -71,33 +69,27 @@ class AddressesHistoryQuery
     }
 
     /**
-     * @return array<int, array<int, int>> ids des zones indexés par id d'adresse
+     * Ids des adresses situées dans la zone (appartenance géométrique, sur le territoire de la zone).
+     *
+     * @return array<int, int>
      *
      * @throws Exception
      */
-    private function findZoneIdsByAddress(?Territory $territory): array
+    public function findAddressIdsInZone(int $zoneId): array
     {
-        // On part des adresses et on cherche leurs zones via l'index spatial (zone.area en SRID 0) :
-        // sans STRAIGHT_JOIN + FORCE INDEX, MySQL teste ST_Contains sur chaque couple adresse × zone du territoire.
         $sql = '
-            SELECT a.id AS address_id, z.id AS zone_id
+            SELECT DISTINCT a.id
             FROM address a
-            STRAIGHT_JOIN zone z FORCE INDEX (idx_area_spatial) ON ST_Contains(z.area, a.point)
-            WHERE a.point IS NOT NULL
-            AND z.territory_id = a.territory_id
+            JOIN zone z ON z.id = :zoneId
+            WHERE z.territory_id = a.territory_id
+            AND a.point IS NOT NULL
+            AND ST_Contains(z.area, a.point) = 1
         ';
-        $params = [];
-        if ($territory) {
-            $sql .= ' AND a.territory_id = :territoryId';
-            $params['territoryId'] = $territory->getId();
-        }
 
-        $zoneIdsByAddress = [];
-        foreach ($this->entityManager->getConnection()->executeQuery($sql, $params)->fetchAllAssociative() as $row) {
-            $zoneIdsByAddress[(int) $row['address_id']][] = (int) $row['zone_id'];
-        }
-
-        return $zoneIdsByAddress;
+        return array_map(
+            'intval',
+            $this->entityManager->getConnection()->executeQuery($sql, ['zoneId' => $zoneId])->fetchFirstColumn()
+        );
     }
 
     private function buildAllAddressesQueryBuilder(
@@ -300,24 +292,9 @@ class AddressesHistoryQuery
         }
 
         if (!empty($addressesHistorySearchQuery->getZone())) {
-            $connection = $this->entityManager->getConnection();
-            $sql = '
-                SELECT DISTINCT a2.id
-                FROM address a2
-                JOIN zone z ON z.id = :zoneId
-                WHERE z.territory_id = a2.territory_id
-                AND a2.point IS NOT NULL
-                AND ST_Contains(
-                    z.area,
-                    a2.point
-                ) = 1
-            ';
-            $stmt = $connection->prepare($sql);
-            $stmt->bindValue('zoneId', $addressesHistorySearchQuery->getZone());
-            $zonesAddresses = $stmt->executeQuery()->fetchAllAssociative();
+            $addressIds = $this->findAddressIdsInZone((int) $addressesHistorySearchQuery->getZone());
 
-            if (!empty($zonesAddresses)) {
-                $addressIds = array_column($zonesAddresses, 'id');
+            if (!empty($addressIds)) {
                 $qb->andWhere('a.id IN (:zonesAddresses)')
                    ->setParameter('zonesAddresses', $addressIds);
             } else {

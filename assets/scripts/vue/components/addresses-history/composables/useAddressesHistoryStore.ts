@@ -57,7 +57,7 @@ const state = ref<StoreState>({
   },
   territories: [],
   addressesSuggestions: [],
-  addressesWithZones: [],
+  addressesWithCommune: [],
   communes: [],
   bailleursAndSyndic: [],
   zones: [],
@@ -86,6 +86,7 @@ const props = ref<StoreProps>({
   baseAjaxUrlAddresses: '',
   ajaxurlExportCsv: '',
   ajaxurlSettings: '',
+  ajaxurlZoneAddresses: '',
   platformName: '',
   token: ''
 })

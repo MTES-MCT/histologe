@@ -64,16 +64,16 @@ export function useAddressesHistoryFilters() {
     }
 
     store.state.addressesSuggestions = []
-    store.state.addressesWithZones = []
+    store.state.addressesWithCommune = []
     if (response.addresses) {
       for (const id in response.addresses) {
         const address = response.addresses[id]
         if (variableTester.isNotEmpty(address) && address.address) {
           store.state.addressesSuggestions.push(address.address)
-          store.state.addressesWithZones.push({
+          store.state.addressesWithCommune.push({
+            id: address.id,
             address: address.address,
-            commune: address.commune,
-            zoneIds: address.zoneIds ?? []
+            commune: address.commune
           })
         }
       }

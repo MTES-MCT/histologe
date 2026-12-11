@@ -64,11 +64,20 @@ class AddressesHistoryQueryTest extends KernelTestCase
         $this->assertCount(21, $addressesForTerritory);
     }
 
-    public function testFindAllListZoneIdsMatchSpatialContainment(): void
+    public function testFindAllListDoesNotReturnZoneIds(): void
     {
-        // Référence : jointure naïve sans index spatial
-        $rows = $this->entityManager->getConnection()->fetchAllAssociative('
-            SELECT a.id AS address_id, z.id AS zone_id
+        $addresses = $this->addressesHistoryQuery->findAllList();
+
+        $this->assertNotEmpty($addresses);
+        $this->assertSame(['id', 'address', 'commune'], array_keys($addresses[0]));
+    }
+
+    public function testFindAddressIdsInZoneMatchesSpatialContainment(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        // Référence : jointure naïve, toutes zones confondues
+        $rows = $connection->fetchAllAssociative('
+            SELECT z.id AS zone_id, a.id AS address_id
             FROM address a
             JOIN zone z ON z.territory_id = a.territory_id
             WHERE a.point IS NOT NULL
@@ -76,27 +85,17 @@ class AddressesHistoryQueryTest extends KernelTestCase
         ');
         $expected = [];
         foreach ($rows as $row) {
-            $expected[(int) $row['address_id']][] = (int) $row['zone_id'];
+            $expected[(int) $row['zone_id']][] = (int) $row['address_id'];
         }
         $this->assertNotEmpty($expected, 'Les fixtures doivent contenir des adresses situées dans une zone');
 
-        $actual = [];
-        foreach ($this->addressesHistoryQuery->findAllList() as $address) {
-            if (!empty($address['zoneIds'])) {
-                $actual[$address['id']] = $address['zoneIds'];
-            }
+        foreach ($connection->fetchFirstColumn('SELECT id FROM zone') as $zoneId) {
+            $expectedIds = $expected[(int) $zoneId] ?? [];
+            $actualIds = $this->addressesHistoryQuery->findAddressIdsInZone((int) $zoneId);
+            sort($expectedIds);
+            sort($actualIds);
+            $this->assertSame($expectedIds, $actualIds, sprintf('Zone %d', $zoneId));
         }
-
-        foreach ([&$expected, &$actual] as &$zoneIdsByAddress) {
-            ksort($zoneIdsByAddress);
-            foreach ($zoneIdsByAddress as &$zoneIds) {
-                sort($zoneIds);
-            }
-            unset($zoneIds);
-        }
-        unset($zoneIdsByAddress);
-
-        $this->assertSame($expected, $actual);
     }
 
     public function testFindAddressesWithHistoryForSuperAdmin(): void
