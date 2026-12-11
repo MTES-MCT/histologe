@@ -55,7 +55,7 @@ jobs:
         php-versions: ['8.4']
     steps:
       - name: 'Start ClamAV daemon (clamd)'
-        uses: toblux/start-clamd-github-action@v0.2
+        uses: toblux/start-clamd-github-action@c38b64f74d2e919f45cea5df4df541ef9beee0f3 # v0.3
         with:
             unix_socket: $CLAMAV_SOCKET
             tcp_port: $CLAMAV_PORT
@@ -71,11 +71,11 @@ jobs:
 
       # https://github.com/actions/checkout (official)
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       # https://github.com/shivammathur/setup-php (community)
       - name: Setup PHP, extensions and composer with shivammathur/setup-php
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ matrix.php-versions }}
           extensions: mbstring, xml, ctype, iconv, intl, pdo, pdo_mysql, dom, filter, gd, iconv, json, mbstring, sockets
@@ -119,7 +119,7 @@ jobs:
 
       # https://github.com/symfonycorp/security-checker-action
       - name: Security check installed dependencies
-        uses: symfonycorp/security-checker-action@v3
+        uses: symfonycorp/security-checker-action@258311ef7ac571f1310780ef3d79fc5abef642b5 # v5
 
       - name: Lint twig templates
         run: php bin/console lint:twig templates/
