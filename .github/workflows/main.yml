@@ -89,7 +89,7 @@ jobs:
         run: cp .env.ci .env
 
       - name: NPM install
-        uses: actions/setup-node@v2
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
       - run: npm ci --omit=dev
