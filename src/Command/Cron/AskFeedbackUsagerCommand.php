@@ -2,10 +2,12 @@
 
 namespace App\Command\Cron;
 
+use App\Entity\Enum\RelanceType;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\Suivi;
 use App\Manager\SuiviManager;
 use App\Repository\Query\EmailAlert\AskFeedbackUsagerQuery;
+use App\Repository\Query\RelanceAuto\RelanceAutoUsagerQuery;
 use App\Repository\SignalementRepository;
 use App\Service\Mailer\NotificationMail;
 use App\Service\Mailer\NotificationMailerRegistry;
@@ -18,6 +20,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 #[AsCommand(
@@ -39,7 +42,10 @@ class AskFeedbackUsagerCommand extends AbstractCronCommand
         private readonly ParameterBagInterface $parameterBag,
         private readonly AskFeedbackUsagerQuery $askFeedbackUsagerQuery,
         private readonly SignalementRepository $signalementRepository,
+        private readonly RelanceAutoUsagerQuery $relanceAutoUsagerQuery,
         private readonly EntityManagerInterface $entityManager,
+        #[Autowire(env: 'LIMIT_DAILY_RELANCES_BY_REQUEST')]
+        private readonly int $limitDailyRelancesByRequest,
     ) {
         parent::__construct($this->parameterBag);
     }
@@ -51,6 +57,12 @@ class AskFeedbackUsagerCommand extends AbstractCronCommand
             null,
             InputOption::VALUE_NONE,
             'Check how many emails will be sent'
+        );
+        $this->addOption(
+            '--use-relance-state',
+            null,
+            InputOption::VALUE_NONE,
+            'Select signalements from their persisted relance state'
         );
     }
 
@@ -69,6 +81,9 @@ class AskFeedbackUsagerCommand extends AbstractCronCommand
 
             return Command::FAILURE;
         }
+        $useRelanceState = (bool) $input->getOption('use-relance-state');
+        $this->io->comment('Mode de sélection utilisé : '.($useRelanceState ? 'état de relance persistant' : 'historique'));
+
         $nbSignalementsLoopRelance = $this->processSignalementsLoopRelance($input);
         $nbSignalementsThirdRelance = $this->processSignalementsThirdRelance($input);
         $nbSignalementsSecondRelance = $this->processSignalementsSecondRelance($input);
@@ -121,11 +136,11 @@ class AskFeedbackUsagerCommand extends AbstractCronCommand
     protected function processSignalementsLoopRelance(
         InputInterface $input,
     ): int {
-        $signalementsIds = $this->askFeedbackUsagerQuery->findSignalementsForLoopAskFeedbackRelance();
+        $signalementsIds = $this->findSignalementIds($input, RelanceType::RELANCE_LOOP);
         $nbSignalements = $this->sendMailAndCreateSuiviIfNoDebug(
             $input,
             $signalementsIds,
-            NotificationMailerType::TYPE_SIGNALEMENT_FEEDBACK_USAGER_THIRD
+            NotificationMailerType::TYPE_SIGNALEMENT_FEEDBACK_USAGER_THIRD,
         );
         if (!$input->getOption('debug')) {
             $this->io->success(sprintf(
@@ -143,11 +158,11 @@ class AskFeedbackUsagerCommand extends AbstractCronCommand
     protected function processSignalementsThirdRelance(
         InputInterface $input,
     ): int {
-        $signalementsIds = $this->askFeedbackUsagerQuery->findSignalementsForThirdAskFeedbackRelance();
+        $signalementsIds = $this->findSignalementIds($input, RelanceType::RELANCE_3);
         $nbSignalements = $this->sendMailAndCreateSuiviIfNoDebug(
             $input,
             $signalementsIds,
-            NotificationMailerType::TYPE_SIGNALEMENT_FEEDBACK_USAGER_THIRD
+            NotificationMailerType::TYPE_SIGNALEMENT_FEEDBACK_USAGER_THIRD,
         );
         if (!$input->getOption('debug')) {
             $this->io->success(\sprintf(
@@ -165,11 +180,11 @@ class AskFeedbackUsagerCommand extends AbstractCronCommand
     protected function processSignalementsSecondRelance(
         InputInterface $input,
     ): int {
-        $signalementsIds = $this->askFeedbackUsagerQuery->findSignalementsForSecondAskFeedbackRelance();
+        $signalementsIds = $this->findSignalementIds($input, RelanceType::RELANCE_2);
         $nbSignalements = $this->sendMailAndCreateSuiviIfNoDebug(
             $input,
             $signalementsIds,
-            NotificationMailerType::TYPE_SIGNALEMENT_FEEDBACK_USAGER_WITHOUT_RESPONSE
+            NotificationMailerType::TYPE_SIGNALEMENT_FEEDBACK_USAGER_WITHOUT_RESPONSE,
         );
         if (!$input->getOption('debug')) {
             $this->io->success(\sprintf(
@@ -187,11 +202,11 @@ class AskFeedbackUsagerCommand extends AbstractCronCommand
     protected function processSignalementsFirstRelance(
         InputInterface $input,
     ): int {
-        $signalementsIds = $this->askFeedbackUsagerQuery->findSignalementsForFirstAskFeedbackRelance();
+        $signalementsIds = $this->findSignalementIds($input, RelanceType::RELANCE_1);
         $nbSignalements = $this->sendMailAndCreateSuiviIfNoDebug(
             $input,
             $signalementsIds,
-            NotificationMailerType::TYPE_SIGNALEMENT_FEEDBACK_USAGER_WITH_RESPONSE
+            NotificationMailerType::TYPE_SIGNALEMENT_FEEDBACK_USAGER_WITH_RESPONSE,
         );
         if (!$input->getOption('debug')) {
             $this->io->success(\sprintf(
@@ -201,6 +216,29 @@ class AskFeedbackUsagerCommand extends AbstractCronCommand
         }
 
         return $nbSignalements;
+    }
+
+    /**
+     * @return array<int, int|string>
+     *
+     * @throws Exception
+     */
+    private function findSignalementIds(InputInterface $input, RelanceType $relanceType): array
+    {
+        if ($input->getOption('use-relance-state')) {
+            return $this->relanceAutoUsagerQuery->findSignalementIdsToRelance(
+                $relanceType,
+                new \DateTimeImmutable(),
+                $this->limitDailyRelancesByRequest,
+            );
+        }
+
+        return match ($relanceType) {
+            RelanceType::RELANCE_LOOP => $this->askFeedbackUsagerQuery->findSignalementsForLoopAskFeedbackRelance(),
+            RelanceType::RELANCE_3 => $this->askFeedbackUsagerQuery->findSignalementsForThirdAskFeedbackRelance(),
+            RelanceType::RELANCE_2 => $this->askFeedbackUsagerQuery->findSignalementsForSecondAskFeedbackRelance(),
+            RelanceType::RELANCE_1 => $this->askFeedbackUsagerQuery->findSignalementsForFirstAskFeedbackRelance(),
+        };
     }
 
     /** @param array<int, int|string> $signalementsIds */
