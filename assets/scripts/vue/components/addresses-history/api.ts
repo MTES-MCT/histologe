@@ -60,6 +60,31 @@ class AddressesHistoryApi {
   }
 
   /**
+   * Récupère les ids des adresses d'une zone
+   */
+  async getZoneAddressIds(
+    ajaxUrlTemplate: string,
+    zoneId: number,
+    options: AxiosRequestConfig = {}
+  ): Promise<number[]> {
+    try {
+      const url = ajaxUrlTemplate.replace('REPLACE', encodeURIComponent(zoneId.toString()))
+      const response = await axios.get<{ addressIds: number[] }>(url, {
+        ...this.baseConfig,
+        ...options,
+      })
+      return response.data.addressIds
+    } catch (error) {
+      if (axios.isCancel(error)) {
+        throw new Error('Request cancelled')
+      }
+      console.error('Error fetching zone addresses:', error)
+      Sentry.captureException(error)
+      throw error
+    }
+  }
+
+  /**
    * Export (CSV ou XLSX) des adresses correspondant aux filtres actuellement appliqués
    */
   async exportAddresses(
@@ -115,6 +140,7 @@ export function useAddressesHistoryApi(props: {
   ajaxurlAddresses: string
   ajaxurlSettings: string
   ajaxurlExportCsv: string
+  ajaxurlZoneAddresses: string
   token?: string
 }) {
   /**
@@ -142,6 +168,20 @@ export function useAddressesHistoryApi(props: {
   }
 
   /**
+   * Récupère les ids des adresses d'une zone (pour limiter les adresses proposées par les filtres)
+   */
+  const fetchZoneAddressIds = async (
+    zoneId: number,
+    options: AxiosRequestConfig = {}
+  ): Promise<number[]> => {
+    return await addressesHistoryApi.getZoneAddressIds(
+      props.ajaxurlZoneAddresses,
+      zoneId,
+      options
+    )
+  }
+
+  /**
    * Exporte la liste des adresses (au format demandé) et déclenche son téléchargement
    */
   const downloadList = async (format: 'csv' | 'xlsx'): Promise<void> => {
@@ -163,6 +203,7 @@ export function useAddressesHistoryApi(props: {
   return {
     fetchAddresses,
     fetchSettings,
+    fetchZoneAddressIds,
     downloadList,
   }
 }

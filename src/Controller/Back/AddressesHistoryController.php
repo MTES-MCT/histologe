@@ -5,12 +5,15 @@ namespace App\Controller\Back;
 use App\Dto\Request\Signalement\AddressesHistorySearchQuery;
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\User;
+use App\Entity\Zone;
 use App\Factory\AddressesHistoryListViewFactory;
+use App\Factory\SettingsFactory;
 use App\Repository\Query\Address\AddressesHistoryQuery;
 use App\Repository\ZoneRepository;
 use App\Service\Geometry\GeometryFactory;
 use App\Service\InjonctionBailleur\InjonctionBailleurService;
 use App\Service\Signalement\Export\AddressesHistoryExporter;
+use App\Service\Signalement\SearchFilterOptionDataProvider;
 use App\Utils\ExportFormat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Cookie;
@@ -21,6 +24,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Cache\ItemInterface;
+use Symfony\Contracts\Cache\TagAwareCacheInterface;
 
 #[Route('/bo/historique-des-adresses')]
 #[IsGranted('ROLE_ADMIN_TERRITORY')]
@@ -30,6 +35,35 @@ class AddressesHistoryController extends AbstractController
     public function index(): Response
     {
         return $this->render('back/addresses-history/index.html.twig');
+    }
+
+    /**
+     * Ids des adresses de la zone, pour limiter les suggestions du filtre « Zone » côté front.
+     * Calculé à la demande : l'appartenance géométrique est coûteuse pour les zones étendues.
+     */
+    #[Route('/zones/{zone}/addresses', name: 'back_addresses_history_zone_addresses', methods: ['GET'])]
+    public function zoneAddresses(
+        Zone $zone,
+        AddressesHistoryQuery $addressesHistoryQuery,
+        TagAwareCacheInterface $cache,
+    ): JsonResponse {
+        /** @var User $user */
+        $user = $this->getUser();
+        if (!$this->isGranted('ROLE_ADMIN') && !$user->hasPartnerInTerritory($zone->getTerritory())) {
+            throw $this->createAccessDeniedException();
+        }
+
+        // La date de mise à jour dans la clé renouvelle le cache quand la zone est modifiée
+        $cacheKey = sprintf('addresses-history-zone-%d-%d', $zone->getId(), $zone->getUpdatedAt()?->getTimestamp() ?? 0);
+        $addressIds = $cache->get($cacheKey, static function (ItemInterface $item) use ($zone, $addressesHistoryQuery): array {
+            $item->expiresAfter(3600);
+            // Même tag que les settings du contexte historique des adresses pour ce territoire
+            $item->tag([SearchFilterOptionDataProvider::CACHE_TAG.'-'.SettingsFactory::CONTEXT_ADDRESSES_HISTORY.$zone->getTerritory()->getZip()]);
+
+            return $addressesHistoryQuery->findAddressIdsInZone($zone->getId());
+        });
+
+        return $this->json(['addressIds' => $addressIds]);
     }
 
     #[Route('/list/addresses/', name: 'back_addresses_history_list_json')]

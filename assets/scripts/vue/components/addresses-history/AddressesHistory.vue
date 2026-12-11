@@ -91,6 +91,7 @@ const init = async (): Promise<void> => {
   sharedProps.baseAjaxUrlAddresses = initElements.dataset.ajaxurl || ''
   sharedProps.ajaxurlSettings = initElements.dataset.ajaxurlSettings || ''
   sharedProps.ajaxurlExportCsv = initElements.dataset.ajaxurlExportCsv || ''
+  sharedProps.ajaxurlZoneAddresses = initElements.dataset.ajaxurlZoneAddresses || ''
   sharedProps.platformName = initElements.dataset.platformName || ''
 
   // Initialise les filtres depuis l'URL avant de charger les données
