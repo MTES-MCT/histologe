@@ -130,7 +130,7 @@ class ArreteFactory
 
         $arrete = $this->createInstance(
             dateArrete: $arreteImportRow->getDateArrete(),
-            arreteType: ArreteType::from($arreteImportRow->getClassificationArrete()),
+            arreteType: ArreteType::fromLabel($arreteImportRow->getClassificationArrete()),
             address: $address,
             syndic: $arreteImportRow->getDenominationSyndic(),
             identifiantParcellaire: $arreteImportRow->getIdentifiantParcellaire(),
