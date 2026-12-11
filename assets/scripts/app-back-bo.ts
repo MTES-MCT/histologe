@@ -28,6 +28,7 @@ import './vanilla/controllers/back_archived_users_index/back_archived_users_inde
 import './vanilla/controllers/back_auto_affectation_rule/form_auto_affectation_rule.js'
 import './vanilla/controllers/back_api_user/back_api_user.js'
 import './vanilla/controllers/back_bailleur_view/back_bailleur_index.js';
+import './vanilla/controllers/back_bailleur_view/back_bailleur_transfer.js';
 import './vanilla/controllers/back_dashboard/back_dashboard.js';
 import './vanilla/controllers/back_partner_index/back_partner_index.js';
 import './vanilla/controllers/back_partner_view/form_partner.js';

@@ -1,6 +1,12 @@
 {% extends 'back/base_bo.html.twig' %}
 
-{% block title %}Modifier le bailleur {{bailleur.name}}{% endblock %}
+{% block title %}
+    {% if create
+        %}Ajouter un bailleur{%
+    else
+        %}Modifier le bailleur {{bailleur.name}}{%
+    endif %}
+{% endblock %}
 
 {% block content %}
     <section class="fr-pt-4v">
@@ -10,20 +16,22 @@
             'level2Label': '',
             'level3Title': 'Bailleurs',
             'level3Link': path('back_bailleur_index'),
-            'level4Title': 'Modifier le bailleur '~ bailleur.name,
+            'level4Title': create ? 'Ajouter un bailleur' : 'Modifier le bailleur ' ~ bailleur.name,
             'level4Link': '',
         } %}
-        <header>
-            <div class="fr-grid-row">
-                <div class="fr-col-12 fr-text--left">
-                    <h1>Bailleur {{bailleur.name}}</h1>                    
-                    <p>
-                        <span>Remplissez le formulaire ci-dessous pour modifier le bailleur.</span><br>
-                        <span>Le champ nom est obligatoire.</span>
-                    </p>
-                </div>
-            </div>
-        </header>
+        {% if create %}
+            <h1>Nouveau bailleur</h1>
+            <p>
+                <span>Remplissez le formulaire ci-dessous pour créer un nouveau bailleur.</span><br>
+                <span>Tous les champs sont obligatoires.</span>
+            </p>
+        {% else %}
+            <h1>Bailleur {{bailleur.name}}</h1>
+            <p>
+                <span>Remplissez le formulaire ci-dessous pour modifier le bailleur.</span><br>
+                <span>Tous les champs sont obligatoires.</span>
+            </p>
+        {% endif %}
     </section>
 
     <section class="fr-grid-row fr-pt-4v">
@@ -33,6 +41,12 @@
             <div class="fr-grid-row fr-grid-row--gutters">
                 <div class="fr-col-12">
                     {{ form_row(form.name) }}
+                </div>
+                <div class="fr-col-12">
+                    {{ form_row(form.raisonSociale) }}
+                </div>
+                <div class="fr-col-12">
+                    {{ form_row(form.siret) }}
                 </div>
                 <div class="fr-col-12">
                     {{ form_row(form.bailleurTerritories) }}
@@ -51,5 +65,10 @@
         </div>
         {{ form_end(form) }}
     </section>
+
+    {% if not create %}
+        {% include 'back/bailleur/_linked-signalements.html.twig' with { 'linkedSignalements': linkedSignalements } %}
+        {% include 'back/bailleur/_linked-partners.html.twig' with { 'linkedPartners': linkedPartners } %}
+    {% endif %}
 
 {% endblock %}

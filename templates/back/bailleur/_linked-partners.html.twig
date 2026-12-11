@@ -1,0 +1,12 @@
+<section>
+    <h2>Partenaires liés</h2>
+    {% if linkedPartners is not empty %}
+        <ul>
+            {% for partner in linkedPartners %}
+                <li>{{ partner.nom }} (<a href="{{ path('back_partner_view', {'id': partner.id}) }}">Voir</a>)</li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Aucun partenaire lié à ce bailleur.</p>
+    {% endif %}
+</section>

@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Bailleur;
 use App\Entity\Territory;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query\QueryException;
@@ -20,6 +21,24 @@ class TerritoryRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Territory::class);
+    }
+
+    /**
+     * Territoires (distincts) des adresses des signalements rattachés au bailleur.
+     *
+     * @return array<int, Territory>
+     */
+    public function findBySignalementsOfBailleur(Bailleur $bailleur): array
+    {
+        return $this->createQueryBuilder('t')
+            ->innerJoin('t.addresses', 'a')
+            ->innerJoin('a.signalements', 's')
+            ->where('s.bailleur = :bailleur')
+            ->setParameter('bailleur', $bailleur)
+            ->distinct()
+            ->orderBy('t.zip', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
     }
 
     /**
