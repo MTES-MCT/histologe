@@ -77,12 +77,14 @@ class AddressesHistoryQuery
      */
     private function findZoneIdsByAddress(?Territory $territory): array
     {
+        // On part des adresses et on cherche leurs zones via l'index spatial (zone.area en SRID 0) :
+        // sans STRAIGHT_JOIN + FORCE INDEX, MySQL teste ST_Contains sur chaque couple adresse × zone du territoire.
         $sql = '
             SELECT a.id AS address_id, z.id AS zone_id
             FROM address a
-            JOIN zone z ON z.territory_id = a.territory_id
+            STRAIGHT_JOIN zone z FORCE INDEX (idx_area_spatial) ON ST_Contains(z.area, a.point)
             WHERE a.point IS NOT NULL
-            AND ST_Contains(z.area, a.point) = 1
+            AND z.territory_id = a.territory_id
         ';
         $params = [];
         if ($territory) {

@@ -64,6 +64,41 @@ class AddressesHistoryQueryTest extends KernelTestCase
         $this->assertCount(21, $addressesForTerritory);
     }
 
+    public function testFindAllListZoneIdsMatchSpatialContainment(): void
+    {
+        // Référence : jointure naïve sans index spatial
+        $rows = $this->entityManager->getConnection()->fetchAllAssociative('
+            SELECT a.id AS address_id, z.id AS zone_id
+            FROM address a
+            JOIN zone z ON z.territory_id = a.territory_id
+            WHERE a.point IS NOT NULL
+            AND ST_Contains(z.area, a.point) = 1
+        ');
+        $expected = [];
+        foreach ($rows as $row) {
+            $expected[(int) $row['address_id']][] = (int) $row['zone_id'];
+        }
+        $this->assertNotEmpty($expected, 'Les fixtures doivent contenir des adresses situées dans une zone');
+
+        $actual = [];
+        foreach ($this->addressesHistoryQuery->findAllList() as $address) {
+            if (!empty($address['zoneIds'])) {
+                $actual[$address['id']] = $address['zoneIds'];
+            }
+        }
+
+        foreach ([&$expected, &$actual] as &$zoneIdsByAddress) {
+            ksort($zoneIdsByAddress);
+            foreach ($zoneIdsByAddress as &$zoneIds) {
+                sort($zoneIds);
+            }
+            unset($zoneIds);
+        }
+        unset($zoneIdsByAddress);
+
+        $this->assertSame($expected, $actual);
+    }
+
     public function testFindAddressesWithHistoryForSuperAdmin(): void
     {
         $user = $this->entityManager->getRepository(User::class)->findOneBy(['email' => 'admin-01@signal-logement.fr']);

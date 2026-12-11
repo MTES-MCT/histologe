@@ -31,14 +31,14 @@ class SettingsFactory
      */
     public function createInstanceFrom(User $user, ?Territory $territory = null, ?string $context = null): Settings
     {
-        if (self::CONTEXT_ADDRESSES_HISTORY === $context && empty($territory)) {
+        $isAddressesHistoryContext = self::CONTEXT_ADDRESSES_HISTORY === $context;
+
+        if ($isAddressesHistoryContext && empty($territory)) {
             $territories = $this->searchFilterOptionDataProvider->getTerritories($user);
             $territory = $territories[array_key_first($territories)];
         }
 
         $filterOptionData = $this->searchFilterOptionDataProvider->getData($user, $territory, $context);
-
-        $isAddressesHistoryContext = self::CONTEXT_ADDRESSES_HISTORY === $context;
 
         return new Settings(
             user: $user,
