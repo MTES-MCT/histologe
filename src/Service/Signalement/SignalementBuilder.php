@@ -18,6 +18,7 @@ use App\Entity\Signalement;
 use App\Entity\SignalementDraft;
 use App\Entity\Territory;
 use App\Exception\Signalement\DesordreTraitementProcessorNotFound;
+use App\Exception\Signalement\InvalidDesordreValue;
 use App\Exception\Signalement\PrecisionNotFound;
 use App\Factory\Signalement\InformationComplementaireFactory;
 use App\Factory\Signalement\InformationProcedureFactory;
@@ -254,10 +255,14 @@ class SignalementBuilder
                         }
                     } else {
                         // passe par un service spécifique pour évaluer les précisions à ajouter sur ce critère
-                        $desordrePrecisions = $this->desordreTraitementProcessor->findDesordresPrecisionsBy(
-                            $critereToLink,
-                            $this->payload
-                        );
+                        try {
+                            $desordrePrecisions = $this->desordreTraitementProcessor->findDesordresPrecisionsBy(
+                                $critereToLink,
+                                $this->payload
+                            );
+                        } catch (InvalidDesordreValue $exception) {
+                            throw new PrecisionNotFound($slugCritere, $this->signalementDraft->getId(), $exception);
+                        }
                         if (null !== $desordrePrecisions) {
                             foreach ($desordrePrecisions as $desordrePrecision) {
                                 if (null !== $desordrePrecision) {
