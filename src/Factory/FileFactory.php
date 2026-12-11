@@ -26,8 +26,8 @@ class FileFactory
      * @param PartnerType[]   $partnerType
      */
     public function createInstanceFrom(
-        ?string $filename = null,
-        ?string $title = null,
+        string $filename,
+        string $title,
         ?Signalement $signalement = null,
         ?Partner $partner = null,
         ?User $user = null,
@@ -35,7 +35,7 @@ class FileFactory
         ?DocumentType $documentType = null,
         ?string $desordreSlug = null,
         ?string $description = null,
-        ?bool $isWaitingSuivi = false,
+        bool $isWaitingSuivi = false,
         ?bool $isTemp = false,
         ?\DateTimeImmutable $scannedAt = null,
         ?bool $isVariantsGenerated = false,

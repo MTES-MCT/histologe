@@ -1512,7 +1512,7 @@ class Signalement implements EntityHistoryInterface, EntityHistoryCollectionInte
     }
 
     /** @return array<mixed> */
-    public function getJsonContent(): ?array
+    public function getJsonContent(): array
     {
         return $this->jsonContent;
     }

@@ -85,12 +85,12 @@ class Criticite
         return $this;
     }
 
-    public function getCritere(): ?Critere
+    public function getCritere(): Critere
     {
         return $this->critere;
     }
 
-    public function setCritere(?Critere $critere): self
+    public function setCritere(Critere $critere): self
     {
         $this->critere = $critere;
 

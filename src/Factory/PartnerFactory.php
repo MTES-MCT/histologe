@@ -17,9 +17,9 @@ class PartnerFactory
 
     public function createInstanceFrom(
         Territory $territory,
-        ?string $name = null,
-        ?string $email = null,
-        ?PartnerType $type = null,
+        string $name,
+        ?string $email,
+        PartnerType $type,
         ?string $insee = null,
     ): Partner {
         $partner = (new Partner())

@@ -146,12 +146,7 @@ class Critere
 
     public function removeCriticite(Criticite $criticite): self
     {
-        if ($this->criticites->removeElement($criticite)) {
-            // set the owning side to null (unless already changed)
-            if ($criticite->getCritere() === $this) {
-                $criticite->setCritere(null);
-            }
-        }
+        $this->criticites->removeElement($criticite);
 
         return $this;
     }
