@@ -31,7 +31,7 @@ class LoadCriticiteData extends Fixture implements OrderedFixtureInterface
     private function loadCriticite(ObjectManager $manager, array $row): void
     {
         $criticite = (new Criticite())
-            ->setCritere($this->critereRepository->findOneBy(['label' => $row['critere']]))
+            ->setCritere($this->critereRepository->findOneBy(['label' => $row['critere']]) ?? throw new \LogicException('Critere '.$row['critere'].' not found'))
             ->setLabel($row['label'])
             ->setIsArchive($row['is_archive'])
             ->setIsDefault($row['is_default'])

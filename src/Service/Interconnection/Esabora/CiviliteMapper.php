@@ -8,7 +8,7 @@ use App\Service\Interconnection\Esabora\Enum\PersonneQualite;
 
 class CiviliteMapper
 {
-    public static function mapOccupant(Signalement $signalement): ?PersonneQualite
+    public static function mapOccupant(Signalement $signalement): PersonneQualite
     {
         if (!empty($signalement->getCiviliteOccupant())) {
             return 'mme' === $signalement->getCiviliteOccupant() ? PersonneQualite::MADAME : PersonneQualite::MONSIEUR;

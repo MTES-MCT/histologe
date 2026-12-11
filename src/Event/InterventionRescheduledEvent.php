@@ -19,17 +19,17 @@ class InterventionRescheduledEvent extends Event
     ) {
     }
 
-    public function getIntervention(): ?Intervention
+    public function getIntervention(): Intervention
     {
         return $this->intervention;
     }
 
-    public function getUser(): ?User
+    public function getUser(): User
     {
         return $this->user;
     }
 
-    public function getPreviousDate(): ?\DateTimeImmutable
+    public function getPreviousDate(): \DateTimeImmutable
     {
         return $this->previousDate;
     }

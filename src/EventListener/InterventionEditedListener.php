@@ -35,10 +35,10 @@ class InterventionEditedListener
             $before = $event->getOldValue('concludeProcedure') ?? [];
             $after = $event->getNewValue('concludeProcedure') ?? [];
             $before = is_array($before)
-                ? array_map(static fn (string $procedure) => ProcedureType::tryFrom($procedure)->label(), $before)
+                ? array_map(static fn (string $procedure) => ProcedureType::from($procedure)->label(), $before)
                 : [];
             $after = is_array($after)
-                ? array_map(static fn (string $procedure) => ProcedureType::tryFrom($procedure)->label(), $after)
+                ? array_map(static fn (string $procedure) => ProcedureType::from($procedure)->label(), $after)
                 : [];
             sort($before);
             sort($after);
@@ -67,7 +67,7 @@ class InterventionEditedListener
             return '';
         }
 
-        $text = preg_replace('/<br\s*\/?>/i', "\n", $text);
+        $text = (string) preg_replace('/<br\s*\/?>/i', "\n", $text);
 
         return u(HtmlCleaner::clean($text))
             ->replaceMatches('/\R/u', "\n")          // Normalize all types of line breaks to "\n"
