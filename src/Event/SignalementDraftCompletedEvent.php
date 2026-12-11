@@ -10,11 +10,11 @@ class SignalementDraftCompletedEvent extends Event
     public const string NAME = 'signalement_draft.completed';
 
     public function __construct(
-        private ?SignalementDraft $signalementDraft,
+        private SignalementDraft $signalementDraft,
     ) {
     }
 
-    public function getSignalementDraft(): ?SignalementDraft
+    public function getSignalementDraft(): SignalementDraft
     {
         return $this->signalementDraft;
     }

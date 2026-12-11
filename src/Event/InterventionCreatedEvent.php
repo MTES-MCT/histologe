@@ -22,12 +22,12 @@ class InterventionCreatedEvent extends Event
     ) {
     }
 
-    public function getIntervention(): ?Intervention
+    public function getIntervention(): Intervention
     {
         return $this->intervention;
     }
 
-    public function getUser(): ?User
+    public function getUser(): User
     {
         return $this->user;
     }
@@ -42,7 +42,7 @@ class InterventionCreatedEvent extends Event
         $this->suivi = $suivi;
     }
 
-    public function getPartner(): ?Partner
+    public function getPartner(): Partner
     {
         return $this->partner;
     }

@@ -7,8 +7,6 @@ use App\Exception\Suivi\UsagerNotificationRequiredException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
-use Symfony\Component\Validator\Exception\ExceptionInterface;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
 
 class RequestApiExceptionListener
@@ -23,9 +21,8 @@ class RequestApiExceptionListener
             return;
         }
 
-        if ($previous instanceof ExceptionInterface) {
-            /** @var ConstraintViolationListInterface|null $violations */
-            $violations = $previous->getViolations(); // @phpstan-ignore-line
+        if ($previous instanceof ValidationFailedException) {
+            $violations = $previous->getViolations();
             $errors = [];
             foreach ($violations as $violation) {
                 $errors[] = [

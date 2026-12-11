@@ -13,7 +13,7 @@ class SuiviCreatedEvent extends Event
     {
     }
 
-    public function getSuivi(): ?Suivi
+    public function getSuivi(): Suivi
     {
         return $this->suivi;
     }

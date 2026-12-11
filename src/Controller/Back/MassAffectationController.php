@@ -41,7 +41,7 @@ class MassAffectationController extends AbstractController
         TerritoryRepository $territoryRepository,
         PartnerLocalizationQuery $partnerLocalizationQuery,
         #[MapQueryParameter] int $partnerId,
-        #[MapQueryString] ?SignalementSearchQuery $signalementSearchQuery = null,
+        #[MapQueryString] SignalementSearchQuery $signalementSearchQuery,
     ): Response {
         /** @var User $user */
         $user = $this->getUser();
@@ -146,10 +146,14 @@ class MassAffectationController extends AbstractController
 
         /** @var User $user */
         $user = $this->getUser();
+        /** @var int $partnerId */
+        $partnerId = $partner->getId();
+        /** @var int $userId */
+        $userId = $user->getId();
         $messageBus->dispatch(new MassAffectationMessage(
-            partnerId: $partner->getId(),
+            partnerId: $partnerId,
             signalementIds: $signalementsIds,
-            userId: $user->getId(),
+            userId: $userId,
         ));
 
         return new JsonResponse([]);

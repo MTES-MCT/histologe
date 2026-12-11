@@ -42,7 +42,7 @@ readonly class WorkerMessageEventSubscriber implements EventSubscriberInterface
                 $partner = $this->partnerRepository->find($partnerId = $dossierMessage->getPartnerId());
                 $this->jobEventManager->createJobEvent(
                     service: InterfacageType::ESABORA->value,
-                    action: $dossierMessage->getAction(),
+                    action: (string) $dossierMessage->getAction(),
                     message: $this->serializer->serialize($dossierMessage, 'json'),
                     response: (string) json_encode($error),
                     status: JobEvent::STATUS_FAILED,
