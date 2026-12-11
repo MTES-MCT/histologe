@@ -3,6 +3,7 @@
 namespace App\Service\Signalement\DesordreTraitement;
 
 use App\Entity\DesordrePrecision;
+use App\Exception\Signalement\InvalidDesordreValue;
 use App\Repository\DesordrePrecisionRepository;
 
 class DesordreTraitementOuiNon implements DesordreTraitementInterface
@@ -13,31 +14,30 @@ class DesordreTraitementOuiNon implements DesordreTraitementInterface
     }
 
     /**
-     * @param array<string, string> $payload
+     * @param array<string, mixed> $payload
      *
      * @return array<DesordrePrecision|null>
+     *
+     * @throws InvalidDesordreValue
      */
     public function findDesordresPrecisionsBy(array $payload, string $slug): array
     {
-        $precisions = [];
-
-        if (\array_key_exists($slug, $payload)) {
-            if ('oui' === $payload[$slug]) {
-                $precision = $this->desordrePrecisionRepository->findOneBy(
-                    ['desordrePrecisionSlug' => $slug.'_oui']
-                );
-            } elseif ('non' === $payload[$slug]) {
-                $precision = $this->desordrePrecisionRepository->findOneBy(
-                    ['desordrePrecisionSlug' => $slug.'_non']
-                );
-            } else {
-                $precision = $this->desordrePrecisionRepository->findOneBy(
-                    ['desordrePrecisionSlug' => $slug.'_nsp']
-                );
-            }
-            $precisions[] = $precision;
+        if (!\array_key_exists($slug, $payload)) {
+            return [];
         }
 
-        return $precisions;
+        // Il semble que certaines extensions modifient la 'value' des inputs radio, ce qui peut provoquer des erreurs de validation.
+        // Une absence de réponse est assimilée à « ne sait pas »,
+        // toute autre valeur est rejetée
+        $suffix = match ($payload[$slug]) {
+            'oui' => '_oui',
+            'non' => '_non',
+            'nsp', null, '' => '_nsp',
+            default => throw new InvalidDesordreValue($slug, $payload[$slug]),
+        };
+
+        return [
+            $this->desordrePrecisionRepository->findOneBy(['desordrePrecisionSlug' => $slug.$suffix]),
+        ];
     }
 }

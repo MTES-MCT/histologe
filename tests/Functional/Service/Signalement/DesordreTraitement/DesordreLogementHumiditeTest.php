@@ -3,6 +3,7 @@
 namespace App\Tests\Functional\Service\Signalement\DesordreTraitement;
 
 use App\Entity\DesordrePrecision;
+use App\Exception\Signalement\InvalidDesordreValue;
 use App\Repository\DesordrePrecisionRepository;
 use App\Service\Signalement\DesordreTraitement\DesordreLogementHumidite;
 use App\Service\Signalement\DesordreTraitement\DesordreTraitementOuiNon;
@@ -61,6 +62,38 @@ class DesordreLogementHumiditeTest extends KernelTestCase
         $this->assertEquals(
             'desordres_logement_humidite_piece_a_vivre_details_moisissure_apres_nettoyage_oui',
             $precision->getDesordrePrecisionSlug()
+        );
+    }
+
+    public function testFindDesordresPrecisionsByWithNoAnswer(): void
+    {
+        /** @var DesordrePrecisionRepository $desordrePrecisionRepository */
+        $desordrePrecisionRepository = $this->entityManager->getRepository(DesordrePrecision::class);
+
+        /** @var array<DesordrePrecision> $precisions */
+        $precisions = (new DesordreLogementHumidite($desordrePrecisionRepository, $this->desordreTraitementOuiNon))->findDesordresPrecisionsBy(
+            ['desordres_logement_humidite_tout_details_machine' => ''],
+            'desordres_logement_humidite_tout'
+        );
+
+        $this->assertCount(1, $precisions);
+        $this->assertEquals(
+            'desordres_logement_humidite_tout_details_machine_nsp',
+            $precisions[0]->getDesordrePrecisionSlug()
+        );
+    }
+
+    public function testFindDesordresPrecisionsByWithTranslatedValue(): void
+    {
+        /** @var DesordrePrecisionRepository $desordrePrecisionRepository */
+        $desordrePrecisionRepository = $this->entityManager->getRepository(DesordrePrecision::class);
+
+        $this->expectException(InvalidDesordreValue::class);
+        $this->expectExceptionMessage('Valeur inattendue pour desordres_logement_humidite_tout_details_machine : "No."');
+
+        (new DesordreLogementHumidite($desordrePrecisionRepository, $this->desordreTraitementOuiNon))->findDesordresPrecisionsBy(
+            ['desordres_logement_humidite_tout_details_machine' => 'No.'],
+            'desordres_logement_humidite_tout'
         );
     }
 }

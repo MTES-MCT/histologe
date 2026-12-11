@@ -16,8 +16,7 @@
       :id="id + '-select'"
       :class="['fr-select', { 'fr-select--error': hasError }]"
       :aria-describedby="id + '-select-hint-messages'"
-      v-model="formStore.data[id]"
-      @change="updateValue"
+      v-model="selectedValue"
     >
       <option
         key=""
@@ -46,7 +45,6 @@
 <script lang="ts">
 import { defineComponent } from 'vue'
 import { variablesReplacer } from '../services/variableReplacer'
-import formStore from './../store'
 
 export default defineComponent({
   name: 'SignalementFormSelect',
@@ -71,14 +69,17 @@ export default defineComponent({
   },
   data () {
     return {
-      variablesReplacer,
-      formStore
+      variablesReplacer
     }
   },
-  methods: {
-    updateValue (event: Event) {
-      const value = (event.target as HTMLSelectElement).value
-      this.$emit('update:modelValue', value)
+  computed: {
+    selectedValue: {
+      get (): string {
+        return this.modelValue ?? ''
+      },
+      set (value: string) {
+        this.$emit('update:modelValue', value)
+      }
     }
   },
   emits: ['update:modelValue']

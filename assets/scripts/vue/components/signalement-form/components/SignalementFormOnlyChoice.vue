@@ -25,7 +25,7 @@
               v-bind:key="radioValue.value"
               :value="radioValue.value"
               class="fr-input"
-              @input="updateValue($event)"
+              @input="updateValue(radioValue.value)"
               :checked="radioValue.value === modelValue"
               :aria-describedby="id + '-radio-hint-messages'"
               >
@@ -84,11 +84,10 @@ export default defineComponent({
     }
   },
   methods: {
-    updateValue (event: Event) {
-      const value = (event.target as HTMLInputElement).getAttribute('value')
+    updateValue (value: string) {
       this.$emit('update:modelValue', value)
       if (this.customCss.includes('send-matomo-event')) {
-        matomo.pushFormEvent('changeRadioValue', 'Element : ' + this.id + ' - Valeur : ' + (value ?? ''))
+        matomo.pushFormEvent('changeRadioValue', 'Element : ' + this.id + ' - Valeur : ' + value)
       }
     },
     focusInput () {
