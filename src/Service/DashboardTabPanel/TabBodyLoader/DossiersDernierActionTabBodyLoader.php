@@ -2,6 +2,7 @@
 
 namespace App\Service\DashboardTabPanel\TabBodyLoader;
 
+use App\Entity\Enum\InterventionType;
 use App\Entity\User;
 use App\Repository\ClubEventRepository;
 use App\Repository\InterventionRepository;
@@ -64,14 +65,18 @@ class DossiersDernierActionTabBodyLoader extends AbstractTabBodyLoader
             $nextIntervention = $this->interventionRepository->findNextForUser($user, $this->tabQueryParameters?->territoireId);
             $useIntervention = $nextIntervention && (!$nextClubEvent || $nextIntervention->getScheduledAt() < $nextClubEvent->getDateEvent());
             if ($useIntervention) {
+                $type = InterventionType::VISITE_CONTROLE === $nextIntervention->getType() ? 'visite_controle' : 'visite';
                 $data['nextEvent'] = [
+                    'id' => $type.'-'.$nextIntervention->getId(),
                     'name' => 'Visite #'.$nextIntervention->getSignalement()->getReference(),
                     'dateEvent' => $nextIntervention->getScheduledAt(),
                 ];
             } elseif ($nextClubEvent) {
                 $data['nextEvent'] = [
+                    'id' => 'club-'.$nextClubEvent->getId(),
                     'name' => $nextClubEvent->getName(),
                     'dateEvent' => $nextClubEvent->getDateEvent(),
+                    'description' => $nextClubEvent->getDescription(),
                 ];
             }
         } else {

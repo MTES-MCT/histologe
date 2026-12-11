@@ -4,7 +4,22 @@
     <p>Bonjour,</p>
     <p>
         Signal Logement vous invite à participer à l'évènement <strong>{{name}}</strong> qui aura lieu le <strong>{{ date|format_datetime(locale='fr', timezone=timezone, pattern='dd/MM/yyyy') }}</strong> à <strong>{{ date|format_datetime(locale='fr', timezone=territory_timezone, pattern='HH:mm') }}</strong>.
-        <br>
+    </p>
+    {% if description or additionalUrl %}
+        <p>
+            {% if description %}
+                <strong>Description : </strong>
+                <br>
+                {{ description }}
+            {% endif %}
+            {% if additionalUrl %}
+                <br>
+                <strong>Document joint : </strong>
+                <a href="{{ additionalUrl }}" target="_blank" rel="noopener">{{ additionalUrl }}</a>
+            {% endif %}
+        </p>
+    {% endif %}
+    <p>
         Pour vous inscrire à cet évènement, cliquez sur le bouton ci-dessous.
     </p>
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="btn btn-primary"

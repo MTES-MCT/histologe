@@ -45,6 +45,11 @@ const init = (): void => {
   sharedState.territories = parseOptions(initElement.dataset.territories)
   sharedState.operators = parseOptions(initElement.dataset.operators)
   sharedState.filters.uniquementMesDossiers = initElement.dataset.uniquementMesDossiers === '1'
+
+  const urlParams = new URLSearchParams(window.location.search)
+  sharedProps.initialEventId = urlParams.get('event') || null
+  const dateParam = urlParams.get('date')
+  sharedProps.initialDate = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : null
 }
 
 // Appelé dès le setup (et non dans onMounted) : le calendrier charge ses événements

@@ -10,6 +10,7 @@ use App\Repository\ClubEventRepository;
 use App\Repository\InterventionRepository;
 use App\Repository\PartnerRepository;
 use App\Repository\TerritoryRepository;
+use App\Service\TimezoneProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -21,6 +22,7 @@ use Symfony\Component\Routing\Attribute\Route;
 class CalendarController extends AbstractController
 {
     public function __construct(
+        private readonly TimezoneProvider $timezoneProvider,
         #[Autowire(env: 'FEATURE_CALENDAR')]
         private readonly bool $featureCalendar,
     ) {
@@ -78,11 +80,14 @@ class CalendarController extends AbstractController
         $events = [];
         foreach ($clubEvents as $clubEvent) {
             $events[] = [
+                'id' => 'club-'.$clubEvent->getId(),
                 'title' => $clubEvent->getName(),
-                'start' => $clubEvent->getDateEvent()->format('Y-m-d\TH:i:s'),
+                'start' => $clubEvent->getDateEvent()->setTimezone($this->timezoneProvider->getDateTimezone())->format('Y-m-d\TH:i:s'),
                 'extendedProps' => [
                     'type' => 'club',
                     'link' => $clubEvent->getUrl(),
+                    'description' => $clubEvent->getDescription(),
+                    'additionalUrl' => $clubEvent->getAdditionalUrl(),
                 ],
             ];
         }
@@ -91,6 +96,7 @@ class CalendarController extends AbstractController
             $type = InterventionType::VISITE_CONTROLE === $intervention->getType() ? 'visite_controle' : 'visite';
             $title = InterventionType::VISITE_CONTROLE === $intervention->getType() ? 'Visite de contrôle #' : 'Visite #';
             $events[] = [
+                'id' => $type.'-'.$intervention->getId(),
                 'title' => $title.$intervention->getSignalement()->getReference(),
                 'start' => $intervention->getScheduledAt()->format('Y-m-d\TH:i:s'),
                 'extendedProps' => [

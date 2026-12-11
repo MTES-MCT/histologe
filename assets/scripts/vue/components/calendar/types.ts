@@ -19,6 +19,8 @@ export interface CalendarPeriod {
 export interface CalendarEventProps {
   type: 'club' | 'visite' | 'visite_controle'
   link: string
+  description?: string
+  additionalUrl?: string
   occupant?: string
   operator?: string | null
 }
@@ -33,4 +35,6 @@ export interface StoreState {
 
 export interface StoreProps {
   ajaxurl: string
+  initialEventId: string | null
+  initialDate: string | null
 }

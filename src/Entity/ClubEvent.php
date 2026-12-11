@@ -27,11 +27,20 @@ class ClubEvent implements EntityHistoryInterface
     #[Assert\Length(max: 50)]
     private string $name;
 
+    #[ORM\Column(length: 250, nullable: true)]
+    #[Assert\Length(max: 250)]
+    private ?string $description;
+
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank()]
     #[Assert\Url()]
     #[Assert\Length(max: 255)]
     private string $url;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Url()]
+    #[Assert\Length(max: 255)]
+    private ?string $additionalUrl;
 
     /**
      * @var array<string>
@@ -80,6 +89,18 @@ class ClubEvent implements EntityHistoryInterface
         return $this;
     }
 
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(?string $description): static
+    {
+        $this->description = $description;
+
+        return $this;
+    }
+
     public function getUrl(): string
     {
         return $this->url;
@@ -88,6 +109,18 @@ class ClubEvent implements EntityHistoryInterface
     public function setUrl(?string $url): static
     {
         $this->url = $url;
+
+        return $this;
+    }
+
+    public function getAdditionalUrl(): ?string
+    {
+        return $this->additionalUrl;
+    }
+
+    public function setAdditionalUrl(?string $additionalUrl): static
+    {
+        $this->additionalUrl = $additionalUrl;
 
         return $this;
     }
