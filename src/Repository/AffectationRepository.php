@@ -121,7 +121,7 @@ class AffectationRepository extends ServiceEntityRepository
 
         if (null !== $nbDaysBeforeDesync) {
             $qb
-                ->andWhere('DATEDIFF(CURRENT_DATE(), a.answeredAt) >= :nb_days_before_desync')
+                ->andWhere('DATE_DIFF(CURRENT_DATE(), a.answeredAt) >= :nb_days_before_desync')
                 ->setParameter('nb_days_before_desync', $nbDaysBeforeDesync);
         }
 
@@ -143,7 +143,7 @@ class AffectationRepository extends ServiceEntityRepository
             ->setParameter('statusSignalement', SignalementStatus::ACTIVE->value)
             ->andWhere('p.competence LIKE :qualification')
             ->setParameter('qualification', Qualification::VISITES->name)
-            ->andWhere('DATEDIFF(CURRENT_DATE(),a.answeredAt) = :day_delay')
+            ->andWhere('DATE_DIFF(CURRENT_DATE(),a.answeredAt) = :day_delay')
             ->setParameter('day_delay', self::DELAY_VISITE_AFTER_AFFECTATION);
 
         return $qb->getQuery()->getResult();

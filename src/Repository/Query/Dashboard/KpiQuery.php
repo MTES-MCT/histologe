@@ -149,7 +149,7 @@ class KpiQuery
             END) = 0'
         );
 
-        $queryBuilder->andWhere('p.isArchive = 0');
+        $queryBuilder->andWhere('p.isArchive = false');
 
         // Filtrer par territoires si précisé
         if (!empty($territories)) {
