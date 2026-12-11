@@ -107,6 +107,12 @@ class Suivi implements EntityHistoryInterface
     #[ORM\Column]
     private bool $waitingNotification;
 
+    /**
+     * @var Collection<int, SuiviView>
+     */
+    #[ORM\OneToMany(targetEntity: SuiviView::class, mappedBy: 'suivi', orphanRemoval: true)]
+    private Collection $suiviViews;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -115,6 +121,7 @@ class Suivi implements EntityHistoryInterface
         $this->isSanitized = true;
         $this->suiviFiles = new ArrayCollection();
         $this->waitingNotification = false;
+        $this->suiviViews = new ArrayCollection();
     }
 
     public function __toString(): string
@@ -476,5 +483,58 @@ class Suivi implements EntityHistoryInterface
         $this->waitingNotification = $waitingNotification;
 
         return $this;
+    }
+
+    /**
+     * @return Collection<int, SuiviView>
+     */
+    public function getSuiviViews(): Collection
+    {
+        return $this->suiviViews;
+    }
+
+    public function addSuiviView(SuiviView $suiviView): static
+    {
+        if (!$this->suiviViews->contains($suiviView)) {
+            $this->suiviViews->add($suiviView);
+            $suiviView->setSuivi($this);
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return array{
+     *     partnerIds: array<array-key, int|null>,
+     *     partners: array<array-key, array{partner: Partner, users: array<array-key, User>}>
+     * }
+     */
+    public function getSeenByPartnerData(): array
+    {
+        $data = [
+            'partnerIds' => [],
+            'partners' => [],
+        ];
+        foreach ($this->suiviViews as $suiviView) {
+            if ($suiviView->isUsager()) {
+                continue;
+            }
+            $user = $suiviView->getUser();
+            $partner = $user->getPartnerInTerritoryOrNull($this->getSignalement()->getAddress()->getTerritory());
+            if (!$partner) {
+                // exclus les SA (qui ont un partenaire sans territoire)
+                continue;
+            }
+            if (!isset($data['partners'][$partner->getId()])) {
+                $data['partnerIds'][$partner->getId()] = $partner->getId();
+                $data['partners'][$partner->getId()] = [
+                    'partner' => $partner,
+                    'users' => [],
+                ];
+            }
+            $data['partners'][$partner->getId()]['users'][$user->getId()] = $user;
+        }
+
+        return $data;
     }
 }

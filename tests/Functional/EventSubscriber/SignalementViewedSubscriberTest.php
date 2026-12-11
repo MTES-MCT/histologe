@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Event\SignalementViewedEvent;
 use App\Event\SuiviViewedEvent;
 use App\EventSubscriber\SignalementViewedSubscriber;
+use App\Manager\SuiviViewedManager;
 use App\Manager\UserManager;
 use App\Repository\NotificationRepository;
 use App\Repository\UserRepository;
@@ -59,6 +60,7 @@ class SignalementViewedSubscriberTest extends WebTestCase
         $signalementViewedSubscriber = new SignalementViewedSubscriber(
             $this->entityManager,
             $this->notificationRepository,
+            new SuiviViewedManager($this->entityManager),
         );
 
         $dispatcher = new EventDispatcher();
@@ -85,6 +87,7 @@ class SignalementViewedSubscriberTest extends WebTestCase
         $signalementViewedSubscriber = new SignalementViewedSubscriber(
             $this->entityManager,
             $this->notificationRepository,
+            new SuiviViewedManager($this->entityManager),
         );
 
         $signalementUser = new SignalementUser(
