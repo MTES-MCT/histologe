@@ -31,7 +31,6 @@ doctrine:
                 JSON_CONTAINS: App\Doctrine\Dql\PlatformJsonContains
                 JSON_CONTAINS_PATH: App\Doctrine\Dql\PlatformJsonContainsPath
                 JSON_EXTRACT: App\Doctrine\Dql\PlatformJsonExtract
-                IFNULL: DoctrineExtensions\Query\Mysql\IfNull
                 DATE: DoctrineExtensions\Query\Mysql\Date
                 IF: DoctrineExtensions\Query\Mysql\IfElse
                 SUBSTRING_INDEX: DoctrineExtensions\Query\Mysql\SubstringIndex
