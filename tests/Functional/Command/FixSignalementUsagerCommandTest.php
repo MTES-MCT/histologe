@@ -45,11 +45,11 @@ class FixSignalementUsagerCommandTest extends KernelTestCase
         $this->commandTester->assertCommandIsSuccessful();
         $display = $this->getDisplay();
         $this->assertStringContainsString('correspond aux données du signalement', $display);
-        $this->assertStringContainsString('pas d\'e-mail déclarant dans le signalement', $display);
+        $this->assertStringContainsString('Pas d\'e-mail déclarant dans le signalement', $display);
         $this->assertStringContainsString('Aucune modification effectuée.', $display);
     }
 
-    public function testQ1ReplaceUserInformation(): void
+    public function testReplaceUserInformation(): void
     {
         $signalement = $this->changeOccupant('00000000-0000-0000-2022-000000000005', 'nouvel.occupant@example.com', 'Jeanne', 'Martin');
         $userId = $signalement->getSignalementUsager()->getOccupant()->getId();
@@ -67,7 +67,7 @@ class FixSignalementUsagerCommandTest extends KernelTestCase
         $this->assertSame('Martin', $user->getNom());
     }
 
-    public function testQ1DryRunDoesNotPersist(): void
+    public function testDryRunDoesNotPersist(): void
     {
         $signalement = $this->changeOccupant('00000000-0000-0000-2022-000000000005', 'nouvel.occupant@example.com', 'Jeanne', 'Martin');
         $user = $signalement->getSignalementUsager()->getOccupant();
@@ -84,7 +84,7 @@ class FixSignalementUsagerCommandTest extends KernelTestCase
         $this->assertSame($initialEmail, $this->userRepository->find($userId)->getEmail());
     }
 
-    public function testQ1RefusedWhenOnlyNameDiffersStops(): void
+    public function testReplaceRefusedWhenOnlyNameDiffers(): void
     {
         $signalement = $this->signalementRepository->findOneBy(['uuid' => '00000000-0000-0000-2022-000000000005']);
         $signalement->setPrenomOccupant('Autre prénom');
@@ -97,13 +97,15 @@ class FixSignalementUsagerCommandTest extends KernelTestCase
         $this->commandTester->assertCommandIsSuccessful();
         $display = $this->getDisplay();
         $this->assertStringContainsString('le prénom ou le nom diffère', $display);
-        $this->assertStringNotContainsString('V2', $display);
+        $this->assertStringContainsString('Modification refusée', $display);
+        $this->assertStringNotContainsString('Voulez-vous lier', $display);
+        $this->assertStringNotContainsString('Faut-il créer un nouvel usager', $display);
 
         $this->entityManager->clear();
         $this->assertNotSame('Autre prénom', $this->userRepository->find($userId)->getPrenom());
     }
 
-    public function testQ3CreateNewUsager(): void
+    public function testCreateNewUsager(): void
     {
         $signalement = $this->changeOccupant('00000000-0000-0000-2022-000000000006', 'nouvel.occupant@example.com', 'Jeanne', 'Martin');
         $previousUser = $signalement->getSignalementUsager()->getOccupant();
@@ -126,7 +128,7 @@ class FixSignalementUsagerCommandTest extends KernelTestCase
         $this->assertSame($previousEmail, $this->userRepository->find($previousUserId)->getEmail());
     }
 
-    public function testQ3Refused(): void
+    public function testCreateNewUsagerRefused(): void
     {
         $signalement = $this->changeOccupant('00000000-0000-0000-2022-000000000006', 'nouvel.occupant@example.com', 'Jeanne', 'Martin');
         $previousUserId = $signalement->getSignalementUsager()->getOccupant()->getId();
@@ -143,9 +145,10 @@ class FixSignalementUsagerCommandTest extends KernelTestCase
         $this->assertSame($previousUserId, $signalement->getSignalementUsager()->getOccupant()->getId());
     }
 
-    public function testQ1BlockedByExistingEmailThenQ2LinkExistingUser(): void
+    public function testReplaceBlockedByExistingEmailThenLinkExistingUser(): void
     {
         $otherUser = $this->getOccupant('00000000-0000-0000-2022-000000000008');
+        $previousUserId = $this->getOccupant('00000000-0000-0000-2022-000000000007')->getId();
         $signalement = $this->changeOccupant(
             '00000000-0000-0000-2022-000000000007',
             $otherUser->getEmail(),
@@ -158,7 +161,7 @@ class FixSignalementUsagerCommandTest extends KernelTestCase
 
         $this->commandTester->assertCommandIsSuccessful();
         $display = $this->getDisplay();
-        $this->assertStringContainsString('Q1 impossible', $display);
+        $this->assertStringContainsString(sprintf('Le remplacement des informations du user #%d par celles du signalement est bloqué', $previousUserId), $display);
         $this->assertStringContainsString(sprintf('déjà utilisé par le user #%d', $otherUser->getId()), $display);
         $this->assertStringContainsString(sprintf('lier le user #%d', $otherUser->getId()), $display);
 
@@ -166,7 +169,7 @@ class FixSignalementUsagerCommandTest extends KernelTestCase
         $this->assertSame($otherUser->getId(), $this->getOccupant('00000000-0000-0000-2022-000000000007')->getId());
     }
 
-    public function testQ2Refused(): void
+    public function testLinkExistingUserRefused(): void
     {
         $otherUser = $this->getOccupant('00000000-0000-0000-2022-000000000008');
         $signalement = $this->changeOccupant(
@@ -187,7 +190,7 @@ class FixSignalementUsagerCommandTest extends KernelTestCase
         $this->assertSame($previousUserId, $this->getOccupant('00000000-0000-0000-2022-000000000007')->getId());
     }
 
-    public function testQ1BlockedForPartnerUser(): void
+    public function testReplaceBlockedForPartnerUser(): void
     {
         $signalement = $this->signalementRepository->findOneBy(['uuid' => '00000000-0000-0000-2022-000000000001']);
         $partnerUser = $signalement->getSignalementUsager()->getDeclarant();
@@ -202,9 +205,10 @@ class FixSignalementUsagerCommandTest extends KernelTestCase
         $this->commandTester->assertCommandIsSuccessful();
         $display = $this->getDisplay();
         $this->assertStringContainsString('e-mail technique : cohérent', $display);
-        $this->assertStringContainsString('Q1 impossible', $display);
+        $this->assertStringContainsString(sprintf('Le remplacement des informations du user #%d par celles du signalement est bloqué', $partnerUser->getId()), $display);
         $this->assertStringContainsString('n\'est pas un usager', $display);
-        $this->assertStringContainsString('Q3', $display);
+        $this->assertStringContainsString('Faut-il créer un nouvel usager', $display);
+        $this->assertStringContainsString('Création refusée', $display);
 
         $this->entityManager->clear();
         $this->assertSame($partnerEmail, $this->userRepository->find($partnerUser->getId())->getEmail());
