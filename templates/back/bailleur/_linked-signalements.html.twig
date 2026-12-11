@@ -1,0 +1,20 @@
+<section>
+    <h2>Signalements liés</h2>
+    {% if linkedSignalements is not empty %}
+        <ul>
+            {% for signalement in linkedSignalements %}
+                <li>#{{ signalement.reference }} (Territoire : {{ signalement.address.territory.name }})</li>
+            {% endfor %}
+        </ul>
+
+        {% include 'back/bailleur/panels/_panel-transfer-signalements-to-bailleur.html.twig' %}
+        <button type="button"
+            class="fr-btn fr-btn--secondary"
+            data-panel-open="panel-transfer-signalements-to-bailleur"
+            aria-controls="panel-transfer-signalements-to-bailleur"
+            aria-expanded="false"
+            >Transférer vers un autre bailleur</button>
+    {% else %}
+        <p>Aucun signalement lié à ce bailleur.</p>
+    {% endif %}
+</section>

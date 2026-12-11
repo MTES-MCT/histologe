@@ -3,9 +3,12 @@
 namespace App\Controller\Back;
 
 use App\Entity\Bailleur;
+use App\Entity\Territory;
 use App\Form\BailleurType;
 use App\Form\SearchBailleurType;
+use App\Form\TransferSignalementsToBailleurType;
 use App\Repository\BailleurRepository;
+use App\Repository\TerritoryRepository;
 use App\Service\ListFilters\SearchBailleur;
 use App\Service\MessageHelper;
 use App\Utils\FormHelper;
@@ -61,11 +64,39 @@ class BackBailleurController extends AbstractController
         ]);
     }
 
+    #[Route('/ajout', name: 'back_bailleur_new', methods: ['GET', 'POST'])]
+    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    {
+        $bailleur = new Bailleur();
+        $form = $this->createForm(BailleurType::class, $bailleur);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $selectedTerritories = $form->get('bailleurTerritories')->getData();
+            foreach ($selectedTerritories as $territory) {
+                $bailleur->addTerritory($territory);
+            }
+            $entityManager->persist($bailleur);
+            $entityManager->flush();
+            $this->addFlash('success', ['title' => 'Bailleur créé',
+                'message' => 'Le bailleur a bien été créé.',
+            ]);
+
+            return $this->redirectToRoute('back_bailleur_index', [], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('back/bailleur/edit.html.twig', [
+            'bailleur' => $bailleur,
+            'form' => $form,
+            'create' => true,
+        ]);
+    }
+
     #[Route('/editer/{bailleur}', name: 'back_bailleur_edit', methods: ['GET', 'POST'])]
     public function edit(
         Bailleur $bailleur,
         Request $request,
         EntityManagerInterface $entityManager,
+        TerritoryRepository $territoryRepository,
     ): Response {
         $form = $this->createForm(BailleurType::class, $bailleur);
         $form->handleRequest($request);
@@ -93,9 +124,17 @@ class BackBailleurController extends AbstractController
             return $this->redirectToRoute('back_bailleur_edit', ['bailleur' => $bailleur->getId()]);
         }
 
+        $linkedSignalements = $bailleur->getSignalements();
+        $linkedPartners = $bailleur->getPartners();
+        $transferSignalementsToBailleurForm = $this->createTransferSignalementsForm($bailleur, $territoryRepository->findBySignalementsOfBailleur($bailleur));
+
         return $this->render('back/bailleur/edit.html.twig', [
             'form' => $form,
             'bailleur' => $bailleur,
+            'create' => false,
+            'linkedSignalements' => $linkedSignalements,
+            'transferSignalementsToBailleurForm' => $transferSignalementsToBailleurForm,
+            'linkedPartners' => $linkedPartners,
         ]);
     }
 
@@ -137,5 +176,73 @@ class BackBailleurController extends AbstractController
         ];
 
         return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages, 'closeModal' => true, 'htmlTargetContents' => $htmlTargetContents]);
+    }
+
+    #[Route('/transferer-signalements/{bailleur}', name: 'back_transfer_signalements_to_bailleur', methods: ['POST'])]
+    public function transferSignalements(
+        Bailleur $bailleur,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        TerritoryRepository $territoryRepository,
+    ): Response {
+        $territories = $territoryRepository->findBySignalementsOfBailleur($bailleur);
+        if (empty($territories)) {
+            $this->addFlash('alert', ['title' => 'Erreur de transfert', 'message' => 'Le bailleur ne possède aucun signalement à transférer.']);
+
+            return $this->redirectToRoute('back_bailleur_edit', ['bailleur' => $bailleur->getId()]);
+        }
+        $transferSignalementsToBailleurForm = $this->createTransferSignalementsForm($bailleur, $territories);
+        $transferSignalementsToBailleurForm->handleRequest($request);
+        if ($transferSignalementsToBailleurForm->isSubmitted() && $transferSignalementsToBailleurForm->isValid()) {
+            /** @var Bailleur $newBailleur */
+            $newBailleur = $transferSignalementsToBailleurForm->get('newBailleur')->getData();
+            /** @var Territory $territory */
+            $territory = TransferSignalementsToBailleurType::getSelectedTerritory($transferSignalementsToBailleurForm, $territories);
+            $nbTransferred = 0;
+            foreach ($bailleur->getSignalements() as $signalement) {
+                if ($signalement->getAddress()?->getTerritory() !== $territory) {
+                    continue;
+                }
+                $signalement->setBailleur($newBailleur);
+                $signalement->setDenominationProprio($newBailleur->getName());
+                ++$nbTransferred;
+            }
+            $entityManager->flush();
+            $this->addFlash('success', [
+                'title' => 'Transfert réussi',
+                'message' => \sprintf(
+                    '%d signalement(s) du territoire %s transféré(s) vers le bailleur %s.',
+                    $nbTransferred,
+                    $territory->getZipAndName(),
+                    $newBailleur->getName()
+                ),
+            ]);
+        } else {
+            $errorMessages = [];
+            foreach ($transferSignalementsToBailleurForm->getErrors(true) as $error) {
+                $errorMessages[] = $error->getMessage();
+            }
+            $this->addFlash('alert', [
+                'title' => 'Erreur de transfert',
+                'message' => $errorMessages ? implode(' ', $errorMessages) : 'Le formulaire de transfert n\'a pas été soumis correctement.',
+            ]);
+        }
+
+        return $this->redirectToRoute('back_bailleur_edit', ['bailleur' => $bailleur->getId()]);
+    }
+
+    /**
+     * @param array<int, Territory> $territories
+     *
+     * @return FormInterface<mixed>
+     */
+    private function createTransferSignalementsForm(Bailleur $bailleur, array $territories): FormInterface
+    {
+        return $this->createForm(TransferSignalementsToBailleurType::class, null, [
+            'action' => $this->generateUrl('back_transfer_signalements_to_bailleur', ['bailleur' => $bailleur->getId()]),
+            'method' => 'POST',
+            'territories' => $territories,
+            'current_bailleur' => $bailleur,
+        ]);
     }
 }
