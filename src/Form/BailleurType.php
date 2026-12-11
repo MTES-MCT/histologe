@@ -39,10 +39,30 @@ class BailleurType extends AbstractType
                     new Assert\NotBlank(message: 'Veuillez fournir le nom du bailleur.'),
                 ],
             ])
+            ->add('raisonSociale', null, [
+                'label' => 'Raison sociale',
+                'help' => 'La raison sociale est le nom officiel de l\'entité. Si besoin, mettre le même nom que le nom du bailleur.',
+                'required' => false,
+                'constraints' => [
+                    new Assert\NotBlank(message: 'Veuillez fournir la raison sociale du bailleur.'),
+                ],
+            ])
+            ->add('siret', null, [
+                'label' => 'SIRET',
+                'help' => 'Le SIRET est un identifiant unique à 14 chiffres.',
+                'required' => false,
+                'constraints' => [
+                    new Assert\NotBlank(message: 'Veuillez fournir le SIRET du bailleur.'),
+                    new Assert\Regex(
+                        pattern: '/^\d{14}$/',
+                        message: 'Le SIRET doit contenir 14 chiffres.',
+                    ),
+                ],
+            ])
             ->add('bailleurTerritories', SearchCheckboxType::class, [
                 'class' => Territory::class,
                 'choice_label' => 'zipAndName',
-                'label' => 'Territoires associés (facultatif)',
+                'label' => 'Territoires associés',
                 'noselectionlabel' => 'Sélectionnez un ou plusieurs territoires à associer',
                 'nochoiceslabel' => 'Aucun territoire associable disponible',
                 'mapped' => false,
@@ -51,6 +71,10 @@ class BailleurType extends AbstractType
                     ->getBailleurTerritories()
                     ->map(static fn ($bt) => $bt->getTerritory())
                     ->toArray(),
+                'required' => false,
+                'constraints' => [
+                    new Assert\NotBlank(message: 'Veuillez sélectionner au moins un territoire associé.'),
+                ],
             ])
             ->add('submit', SubmitType::class, [
                 'label' => 'Valider',
