@@ -165,6 +165,22 @@ class SignalementEditControllerTest extends WebTestCase
         $this->assertEquals($msgFlash, $response['flashMessages'][0]['message']);
     }
 
+    public function testEditCoordonneesTiersDeniedWhenOccupantHasNoTiersAidant(): void
+    {
+        // Signalement V2 déposé par l'occupant, sans tiers aidant invité : il faut passer par l'invitation
+        $signalement = $this->signalementRepository->findOneBy(['uuid' => '00000000-0000-0000-2024-000000000012']);
+        $this->assertTrue($signalement->isV2());
+        $this->assertFalse($signalement->getIsNotOccupant());
+        $this->assertEmpty($signalement->getMailDeclarant());
+
+        $route = $this->router->generate('back_signalement_edit_coordonnees_tiers', ['uuid' => $signalement->getUuid()]);
+        $payload = self::getStaticPayloadCoordonneesTiers();
+        $payload['_token'] = $this->getCsrfToken('signalement_edit_coordonnees_tiers_', $signalement->getId());
+        $this->client->request('POST', $route, [], [], [], (string) json_encode($payload));
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
     /**
      * @param array<string> $payload
      */
