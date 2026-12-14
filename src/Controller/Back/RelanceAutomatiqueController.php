@@ -69,7 +69,7 @@ class RelanceAutomatiqueController extends AbstractController
     #[Route('/', name: 'back_relance_auto_list', methods: ['GET'])]
     public function index(
         Request $request,
-        RelanceAutoUsagerKpisQuery $relanceStatisticsQuery,
+        RelanceAutoUsagerKpisQuery $relanceAutoUsagerKpisQuery,
         CacheItemPoolInterface $cache,
         RelanceAutoListQuery $listQuery,
         #[Autowire(env: 'LIMIT_DAILY_RELANCES_BY_REQUEST')]
@@ -86,7 +86,7 @@ class RelanceAutomatiqueController extends AbstractController
         [$form, $filters, $paginatedResults] = $this->handleSearch($request, $listQuery, $referenceAt);
         $total = $paginatedResults['total'];
         $pages = max(1, (int) ceil($total / $this->maxListPagination));
-        $kpis = $relanceStatisticsQuery->getKpis($filters, $referenceAt);
+        $kpis = $relanceAutoUsagerKpisQuery->getKpis($filters, $referenceAt);
 
         $relanceLabels = [];
         $relanceTypes = [];

@@ -20,7 +20,7 @@ class RelanceStateCalculator
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly SignalementRelanceStateRepository $signalementRelanceStateRepository,
-        private readonly RelanceAutoUsagerQuery $relanceSuiviQuery,
+        private readonly RelanceAutoUsagerQuery $relanceAutoUsagerQuery,
     ) {
     }
 
@@ -54,7 +54,7 @@ class RelanceStateCalculator
             throw new \InvalidArgumentException('Le signalement doit être persisté avant le recalcul.');
         }
 
-        $relanceSuiviEntries = $this->relanceSuiviQuery->findForSignalement($id);
+        $relanceSuiviEntries = $this->relanceAutoUsagerQuery->findForSignalement($id);
         if ([] === $relanceSuiviEntries) {
             throw new \InvalidArgumentException('Le signalement doit être présent en base avant le recalcul.');
         }

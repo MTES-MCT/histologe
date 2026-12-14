@@ -31,7 +31,7 @@ class RecalculateRelanceStatesCommand extends AbstractCronCommand
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly SignalementRepository $signalementRepository,
-        private readonly RelanceAutoUsagerQuery $relanceSuiviQuery,
+        private readonly RelanceAutoUsagerQuery $relanceAutoUsagerQuery,
         private readonly RelanceStateCalculator $relanceStateCalculator,
         private readonly CacheItemPoolInterface $cache,
         private readonly LoggerInterface $logger,
@@ -67,7 +67,7 @@ class RecalculateRelanceStatesCommand extends AbstractCronCommand
 
         $startedAt = microtime(true);
 
-        $countSignalement = $this->relanceSuiviQuery->countSignalementsToRecalculate();
+        $countSignalement = $this->relanceAutoUsagerQuery->countSignalementsToRecalculate();
         $progressBar = $io->createProgressBar($countSignalement);
         $progressBar->start();
 
@@ -81,7 +81,7 @@ class RecalculateRelanceStatesCommand extends AbstractCronCommand
         $lastSignalementId = 0;
         try {
             while (true) {
-                $signalementIds = $this->relanceSuiviQuery->findSignalementIdsToRecalculate(
+                $signalementIds = $this->relanceAutoUsagerQuery->findSignalementIdsToRecalculate(
                     $lastSignalementId,
                     $batchSize,
                 );
