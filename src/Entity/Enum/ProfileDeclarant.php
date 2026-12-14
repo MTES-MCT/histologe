@@ -32,4 +32,9 @@ enum ProfileDeclarant: string
     {
         return array_merge(array_column(self::cases(), 'name'), ['all', 'tiers', 'occupant']);
     }
+
+    public function isTiers(): bool
+    {
+        return in_array($this, [self::TIERS_PARTICULIER, self::TIERS_PRO, self::SERVICE_SECOURS, self::BAILLEUR]);
+    }
 }

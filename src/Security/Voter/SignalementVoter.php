@@ -42,6 +42,7 @@ class SignalementVoter extends Voter
     public const string SIGN_SWITCH_LOGEMENT_VACANT = 'SIGN_SWITCH_LOGEMENT_VACANT';
     public const string SIGN_INJONCTION_CLOSE = 'SIGN_INJONCTION_CLOSE';
     public const string SIGN_MANAGE_PROCEDURE_ENGAGEE = 'SIGN_MANAGE_PROCEDURE_ENGAGEE';
+    public const string SIGN_INVITE_TIERS_AIDANT = 'SIGN_INVITE_TIERS_AIDANT';
 
     public function __construct(
         private readonly Security $security,
@@ -76,6 +77,7 @@ class SignalementVoter extends Voter
                 self::SIGN_SWITCH_LOGEMENT_VACANT,
                 self::SIGN_INJONCTION_CLOSE,
                 self::SIGN_MANAGE_PROCEDURE_ENGAGEE,
+                self::SIGN_INVITE_TIERS_AIDANT,
             ])
             && ($subject instanceof Signalement);
     }
@@ -115,6 +117,7 @@ class SignalementVoter extends Voter
             self::SIGN_MANAGE_PROCEDURE_ENGAGEE => $this->canManageProcedureEngagee($subject, $user),
             self::SIGN_SEE_VISITE_GRID => $this->canSeeVisitGrid($subject, $user),
             self::SIGN_ADD_VISITE => $this->canAddVisite($subject, $user),
+            self::SIGN_INVITE_TIERS_AIDANT => $this->canInviteTiersAidant($subject, $user),
             default => false,
         };
     }
@@ -400,5 +403,14 @@ class SignalementVoter extends Voter
         }
 
         return $this->isAdminOrTerritoryAdmin($signalement, $user);
+    }
+
+    private function canInviteTiersAidant(Signalement $signalement, User $user): bool
+    {
+        if (!$this->isAdminOrTerritoryAdmin($signalement, $user)) {
+            return false;
+        }
+
+        return !$signalement->getIsNotOccupant() && empty($signalement->getMailDeclarant());
     }
 }

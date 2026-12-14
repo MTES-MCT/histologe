@@ -1020,6 +1020,11 @@ class Signalement implements EntityHistoryInterface, EntityHistoryCollectionInte
         return $this;
     }
 
+    public function hasTiersAidant(): bool
+    {
+        return !$this->isTiersDeclarant() && !empty($this->getMailDeclarant());
+    }
+
     public function getNomDeclarant(): ?string
     {
         return $this->nomDeclarant;
@@ -2379,17 +2384,7 @@ class Signalement implements EntityHistoryInterface, EntityHistoryCollectionInte
 
     public function isTiersDeclarant(): bool
     {
-        switch ($this->getProfileDeclarant()) {
-            case ProfileDeclarant::SERVICE_SECOURS:
-            case ProfileDeclarant::BAILLEUR:
-            case ProfileDeclarant::TIERS_PRO:
-            case ProfileDeclarant::TIERS_PARTICULIER:
-                return true;
-            case ProfileDeclarant::LOCATAIRE:
-            case ProfileDeclarant::BAILLEUR_OCCUPANT:
-            default:
-                return false;
-        }
+        return $this->getProfileDeclarant()->isTiers();
     }
 
     public function getProfileOccupant(): ?ProfileOccupant

@@ -180,6 +180,25 @@ class ExportIterableQuery
             $qb->addSelect('s.nbEnfantsP6');
         }
 
+        // Les champs *Declarant sont partagés : tiers déclarant si isNotOccupant, tiers aidant sinon
+        $tiersColumns = [
+            'NOM_TIERS_DECLARANT' => ['s.nomDeclarant', 'tiersDeclarantNom', true],
+            'MATRICULE_TIERS_DECLARANT' => ['s.matriculeDeclarant', 'tiersDeclarantMatricule', true],
+            'EMAIL_TIERS_DECLARANT' => ['s.mailDeclarant', 'tiersDeclarantMail', true],
+            'STRUCTURE_TIERS_DECLARANT' => ['s.structureDeclarant', 'tiersDeclarantStructure', true],
+            'LIEN_TIERS_DECLARANT' => ['s.lienDeclarantOccupant', 'tiersDeclarantLien', true],
+            'NOM_TIERS_AIDANT' => ['s.nomDeclarant', 'tiersAidantNom', false],
+            'PRENOM_TIERS_AIDANT' => ['s.prenomDeclarant', 'tiersAidantPrenom', false],
+            'EMAIL_TIERS_AIDANT' => ['s.mailDeclarant', 'tiersAidantMail', false],
+        ];
+        foreach ($tiersColumns as $column => [$field, $alias, $isTiersDeclarant]) {
+            if (!\in_array($column, $selectedColumns, true)) {
+                continue;
+            }
+            $condition = $isTiersDeclarant ? 's.isNotOccupant = 1' : '(s.isNotOccupant = 0 OR s.isNotOccupant IS NULL)';
+            $qb->addSelect(\sprintf('CASE WHEN %s THEN %s ELSE NULL END as %s', $condition, $field, $alias));
+        }
+
         $result = $qb->getQuery()->getArrayResult();
 
         $indexed = [];
