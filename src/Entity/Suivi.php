@@ -234,6 +234,9 @@ class Suivi implements EntityHistoryInterface
             $author = $forBailleur ? 'Vous (bailleur)' : 'BAILLEUR';
         } elseif ($this->getCreatedBy() && in_array($this->getCategory(), SuiviCategory::categoriesSubmittedByUsager())) {
             $partnerOrType = $this->getCreatedBy() === $this->getSignalement()->getSignalementUsager()?->getOccupant() ? 'OCCUPANT' : 'DECLARANT';
+            if ('DECLARANT' === $partnerOrType && $this->getSignalement()->hasTiersAidant()) {
+                $partnerOrType = 'TIERS AIDANT';
+            }
             $author = $this->getCreatedByNomComplet(true);
         } elseif ($this->getCreatedBy() && !$this->getCreatedBy()->isApiUser()) {
             if ($withAgentName) {
