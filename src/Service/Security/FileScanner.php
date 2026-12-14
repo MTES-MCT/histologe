@@ -18,6 +18,8 @@ class FileScanner
         private readonly LoggerInterface $logger,
         #[Autowire(env: 'CLAMAV_SCAN_ENABLE')]
         private readonly bool $clamavScanEnable,
+        #[Autowire('%env(default:health_check_default_container:CONTAINER)%')]
+        private readonly string $containerName,
     ) {
     }
 
@@ -41,7 +43,16 @@ class FileScanner
             $copiedFilepath = $filePath;
         }
 
-        $scannedFile = $this->scanner->scan($copiedFilepath);
+        try {
+            $scannedFile = $this->scanner->scan($copiedFilepath);
+        } catch (\Throwable $exception) {
+            $this->logger->error('ClamAV scan failed', [
+                'container' => $this->containerName,
+                'exception' => $exception,
+            ]);
+            throw $exception;
+        }
+
         if (!$scannedFile->isClean()) {
             $this->logger->error('Le fichier semble infecté', [
                 'response' => $scannedFile->getRawResponse(),

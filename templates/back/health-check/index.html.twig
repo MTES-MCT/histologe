@@ -1,0 +1,87 @@
+{% extends 'back/base_bo.html.twig' %}
+
+{% block title %}État des services{% endblock %}
+
+{% block content %}
+    <section class="fr-pt-4v">
+        {% include 'back/breadcrumb_bo.html.twig' with {
+            'level2Title': 'Outils SA',
+            'level2Link': '',
+            'level2Label': '',
+            'level3Title': 'État des services',
+            'level3Link': '',
+        } %}
+
+        <header class="fr-grid-row fr-grid-row--gutters fr-grid-row--middle">
+            <div class="fr-col-12 fr-col-md-8">
+                <h1 class="fr-mb-0">État des services</h1>
+                <p class="fr-mb-0">Conteneur courant : <strong>{{ containerName }}</strong></p>
+
+            </div>
+            <div class="fr-col-12 fr-col-md-4 fr-text--md-right">
+                <a href="{{ path('back_health_check_index') }}" class="fr-btn fr-icon-refresh-line fr-btn--icon-left">Actualiser</a>
+            </div>
+        </header>
+    </section>
+
+    {% if healthCheckResults is empty %}
+        <p>Aucun résultat de vérification disponible.</p>
+    {% else %}
+        <section class="fr-col-12 fr-pt-4v">
+            <div class="fr-alert fr-alert--info fr-alert--sm fr-mb-3w">
+                <p>
+                    En cas d'indisponibilité d'un service local, privilégiez le redémarrage
+                    du conteneur concerné plutôt que celui de
+                    l'ensemble de l'application.
+                </p>
+                <p class="fr-mt-1w">
+                    Exemple :
+                    <code>scalingo --app &lt;app&gt; restart web-3</code>
+                </p>
+            </div>
+            {% set tableHead %}
+                <th scope="col">Service</th>
+                <th scope="col">Version</th>
+                <th scope="col">Container</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Temps de réponse</th>
+                <th scope="col">Dernière vérification</th>
+            {% endset %}
+
+            {% set tableBody %}
+                {% for result in healthCheckResults %}
+                    <tr>
+                        <td>{{ result.service }}</td>
+                        <td>{{ result.version ?? 'N/A' }}</td>
+                        <td>
+                            {{ result.container }}
+                            {% if result.container == containerName %}
+                                <span class="fr-badge fr-badge--no-icon fr-badge--info">Courant</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if result.status.value == 'UP' %}
+                                <span class="fr-badge fr-badge--success">UP</span>
+                            {% else %}
+                                <span class="fr-badge fr-badge--error">DOWN</span>
+                                {% if result.message %}
+                                    <p class="fr-text--sm fr-mb-0 fr-pt-1v">
+                                        {{ result.message }}
+                                    </p>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td>{{ result.durationMs }} ms</td>
+                        <td>{{ result.createdAt|date('d/m/Y \\à H:i:s') }}</td>
+                    </tr>
+                {% endfor %}
+            {% endset %}
+
+            {% include '_partials/back/table.html.twig' with {
+                'tableLabel': 'État des services',
+                'tableHead': tableHead,
+                'tableBody': tableBody,
+            } %}
+        </section>
+    {% endif %}
+{% endblock %}
