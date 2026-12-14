@@ -289,7 +289,7 @@ class SearchFilter
             $qb->leftJoin('s.tags', 't');
             $qb->andWhere('t.id IN (:tag)')
                 ->setParameter('tag', $filters['tags'])
-                ->andWhere('t.isArchive = 0');
+                ->andWhere('t.isArchive = false');
         }
         if (!empty($filters['personalTags'])) {
             $qb->innerJoin('s.personalTags', 'personalTag');

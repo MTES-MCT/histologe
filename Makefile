@@ -5,6 +5,7 @@ DOCKER_COMP   = docker compose
 DOCKER_COMP_FILE_TOOLS   = docker-compose.tools.yml
 DATABASE_USER = signal_logement
 DATABASE_NAME = signal_logement_db
+DATABASE_NAME_TEST = $(DATABASE_NAME)_test
 DATABASE_URL_POSTGRES = postgresql://signal_logement:signal_logement@signal_logement_postgres:5432/signal_logement_db?serverVersion=18.7&charset=utf8
 PATH_DUMP_SQL = data/dump.sql
 PATH_MB_DUMP_SQL = data/dump.pgsql
@@ -191,6 +192,19 @@ create-db-test: ## Create test database
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "$(SYMFONY) --env=test doctrine:database:create --no-interaction"
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "$(SYMFONY) --env=test doctrine:migrations:migrate --no-interaction"
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "$(SYMFONY) --env=test doctrine:fixtures:load --no-interaction"
+
+create-db-test-postgres: ## Reset PostgreSQL test database and reload fixtures from Doctrine entities
+	@echo "\033[33mResetting PostgreSQL schema...\033[0m"
+	@$(DOCKER_COMP) exec signal_logement_postgres psql -U $(DATABASE_USER) -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '$(DATABASE_NAME_TEST)'" | grep -q 1 || $(DOCKER_COMP) exec signal_logement_postgres psql -v ON_ERROR_STOP=1 -U $(DATABASE_USER) -d postgres -c "CREATE DATABASE $(DATABASE_NAME_TEST)"
+	@$(DOCKER_COMP) exec signal_logement_postgres psql -v ON_ERROR_STOP=1 -U $(DATABASE_USER) -d $(DATABASE_NAME_TEST) -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+	@$(DOCKER_COMP) exec -T signal_logement_postgres psql -v ON_ERROR_STOP=1 -U $(DATABASE_USER) -d $(DATABASE_NAME_TEST) < .docker/postgres/extensions.sql
+	@$(DOCKER_COMP) exec -T signal_logement_postgres psql -v ON_ERROR_STOP=1 -U $(DATABASE_USER) -d $(DATABASE_NAME_TEST) < .docker/postgres/init.sql
+	@echo "\033[33mCreating PostgreSQL schema from Doctrine entities...\033[0m"
+	@$(DOCKER_COMP) exec -e DATABASE_URL="$(DATABASE_URL_POSTGRES)" signal_logement_phpfpm sh -c "$(SYMFONY) --env=test doctrine:schema:create --no-interaction"
+	@$(DOCKER_COMP) exec -T signal_logement_postgres psql -v ON_ERROR_STOP=1 -U $(DATABASE_USER) -d $(DATABASE_NAME_TEST) < .docker/postgres/indexes.sql
+	@echo "\033[33mLoading fixtures into PostgreSQL...\033[0m"
+	@$(DOCKER_COMP) exec -e DATABASE_URL="$(DATABASE_URL_POSTGRES)" signal_logement_phpfpm sh -c "$(SYMFONY) --env=test doctrine:fixtures:load --no-interaction"
+	@echo "\033[32mPostgreSQL test database reset successfully.\033[0m"
 
 drop-db: ## Drop database
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "$(SYMFONY) --env=dev doctrine:database:drop --force --no-interaction"

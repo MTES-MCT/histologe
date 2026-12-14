@@ -46,7 +46,7 @@ class InterventionRepository extends ServiceEntityRepository
             ->setParameter('planned', Intervention::STATUS_PLANNED)
             ->andWhere('i.type = :visite')
             ->setParameter('visite', InterventionType::VISITE->name)
-            ->andWhere('DATEDIFF(CURRENT_DATE(),i.scheduledAt) = :day_delay')
+            ->andWhere('DATE_DIFF(CURRENT_DATE(),i.scheduledAt) = :day_delay')
             ->setParameter('day_delay', $delay)
             ->getQuery()
             ->getResult();
@@ -79,6 +79,7 @@ class InterventionRepository extends ServiceEntityRepository
             ->andWhere('i.signalement = :signalement')
             ->setParameter('signalement', $signalement)
             ->orderBy('i.scheduledAt', \SortDirection::Descending)
+            ->addOrderBy('i.id', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }
@@ -128,6 +129,7 @@ class InterventionRepository extends ServiceEntityRepository
             ->andWhere('i.scheduledAt >= :now')
             ->setParameter('now', $this->clock->now()->setTime(0, 0, 0))
             ->orderBy('i.scheduledAt', \SortDirection::Ascending)
+            ->addOrderBy('i.id', \SortDirection::Ascending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -170,7 +172,8 @@ class InterventionRepository extends ServiceEntityRepository
             }
         }
 
-        $qb->orderBy('i.scheduledAt', \SortDirection::Ascending);
+        $qb->orderBy('i.scheduledAt', \SortDirection::Ascending)
+            ->addOrderBy('i.id', \SortDirection::Ascending);
 
         return $qb->getQuery()->getResult();
     }

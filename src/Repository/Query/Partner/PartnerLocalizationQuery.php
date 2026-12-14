@@ -166,7 +166,7 @@ class PartnerLocalizationQuery
                 WHERE s.id IN (:signalementIds)
             ) loc
             INNER JOIN partner p ON p.id = :partner
-            WHERE p.is_archive = 0
+            WHERE p.is_archive = false
             AND p.territory_id = loc.territory_id
             AND (
                 -- 1. commune listée dans les INSEE du partenaire

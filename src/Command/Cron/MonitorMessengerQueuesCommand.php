@@ -40,12 +40,13 @@ class MonitorMessengerQueuesCommand extends Command
             SELECT *
             FROM messenger_messages
             WHERE queue_name NOT IN (:ignored_queues)
-              AND created_at < (NOW() - INTERVAL $this->threshold)
+              AND created_at < :threshold_date
             ORDER BY created_at DESC;
          SQL;
 
         $rows = $this->connection->fetchAllAssociative($sql, [
             'ignored_queues' => self::IGNORED_QUEUES,
+            'threshold_date' => (new \DateTimeImmutable('-'.$this->threshold, new \DateTimeZone('UTC')))->format('Y-m-d H:i:s'),
         ], [
             'ignored_queues' => ArrayParameterType::STRING,
         ]);

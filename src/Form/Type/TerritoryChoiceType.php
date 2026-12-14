@@ -32,7 +32,7 @@ class TerritoryChoiceType extends AbstractType
                 /** @var User $user */
                 $user = $this->security->getUser();
                 $qb = $territoryRepository->createQueryBuilder('t')
-                    ->andWhere('t.isActive = 1')
+                    ->andWhere('t.isActive = true')
                     ->orderBy('t.zip', \SortDirection::Ascending);
 
                 if (!$this->security->isGranted('ROLE_ADMIN')) {

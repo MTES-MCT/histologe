@@ -36,7 +36,7 @@ class AskFeedbackUsagerQuery
         $connection = $this->entityManager->getConnection();
 
         $parameters = [
-            'day_period' => $period,
+            'limit_date' => (new \DateTimeImmutable(sprintf('-%d days', $period)))->format('Y-m-d H:i:s'),
             'category_ask_feedback' => SuiviCategory::ASK_FEEDBACK_SENT->value,
             'status_active' => SignalementStatus::ACTIVE->value,
             'nb_ask_feedback_loop_threshold' => Suivi::NB_ASK_FEEDBACK_LOOP_THRESHOLD,
@@ -55,7 +55,7 @@ class AskFeedbackUsagerQuery
             WHERE category = :category_ask_feedback
             GROUP BY signalement_id
         ) af ON af.signalement_id = s.id
-        WHERE pub.last_public < DATE_SUB(NOW(), INTERVAL :day_period DAY)
+        WHERE pub.last_public < :limit_date
         AND (af.last_af IS NULL OR af.last_af < pub.last_public)
         AND NOT EXISTS '.$this->getHasReachedLoopThresholdSql().'
         AND s.statut = :status_active
@@ -85,7 +85,7 @@ class AskFeedbackUsagerQuery
         $connection = $this->entityManager->getConnection();
 
         $parameters = [
-            'day_period' => $period,
+            'limit_date' => (new \DateTimeImmutable(sprintf('-%d days', $period)))->format('Y-m-d H:i:s'),
             'category_ask_feedback' => SuiviCategory::ASK_FEEDBACK_SENT->value,
             'status_active' => SignalementStatus::ACTIVE->value,
             'nb_ask_feedback_loop_threshold' => Suivi::NB_ASK_FEEDBACK_LOOP_THRESHOLD,
@@ -112,7 +112,7 @@ class AskFeedbackUsagerQuery
                     WHERE su.category = :category_ask_feedback
                     AND su.created_at > pub2.last_public
                     GROUP BY su.signalement_id
-                    HAVING nb_af = 1 AND last_af < DATE_SUB(NOW(), INTERVAL :day_period DAY)
+                    HAVING COUNT(*) = 1 AND MAX(su.created_at) < :limit_date
                 ) af ON af.signalement_id = s.id
                 WHERE s.statut = :status_active
                 AND s.is_imported != true
@@ -141,6 +141,7 @@ class AskFeedbackUsagerQuery
         $connection = $this->entityManager->getConnection();
 
         $parameters = [
+            'limit_date' => (new \DateTimeImmutable(sprintf('-%d days', $dayPeriod)))->format('Y-m-d H:i:s'),
             'category_ask_feedback' => SuiviCategory::ASK_FEEDBACK_SENT->value,
             'status_active' => SignalementStatus::ACTIVE->value,
             'nb_ask_feedback_loop_threshold' => Suivi::NB_ASK_FEEDBACK_LOOP_THRESHOLD,
@@ -180,7 +181,7 @@ class AskFeedbackUsagerQuery
                 AND s.is_imported != true
                 AND (s.is_logement_vacant IS NULL OR s.is_logement_vacant = false)
                 AND (s.is_usager_abandon_procedure != true OR s.is_usager_abandon_procedure IS NULL)
-                AND su.max_date_suivi < DATE_SUB(NOW(), INTERVAL '.$dayPeriod.' DAY) ';
+                AND su.max_date_suivi < :limit_date ';
 
         $sql .= ' LIMIT '.$this->limitDailyRelancesByRequest;
 
@@ -204,6 +205,7 @@ class AskFeedbackUsagerQuery
         $connection = $this->entityManager->getConnection();
 
         $parameters = [
+            'limit_date' => (new \DateTimeImmutable(sprintf('-%d days', $loopDelay)))->format('Y-m-d H:i:s'),
             'category_ask_feedback' => SuiviCategory::ASK_FEEDBACK_SENT->value,
             'status_active' => SignalementStatus::ACTIVE->value,
             'nb_ask_feedback_loop_threshold' => Suivi::NB_ASK_FEEDBACK_LOOP_THRESHOLD,
@@ -217,7 +219,7 @@ class AskFeedbackUsagerQuery
                     WHERE is_visible_for_usager = true OR category = :category_ask_feedback
                     GROUP BY signalement_id
                 ) su ON su.signalement_id = s.id
-                WHERE su.max_date_suivi < DATE_SUB(NOW(), INTERVAL '.$loopDelay.' DAY)
+                WHERE su.max_date_suivi < :limit_date
                 AND EXISTS '.$this->getHasReachedLoopThresholdSql().'
                 AND s.statut = :status_active
                 AND s.is_imported != true

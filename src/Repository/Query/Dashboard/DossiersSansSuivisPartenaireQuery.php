@@ -174,6 +174,7 @@ class DossiersSansSuivisPartenaireQuery
     public function findSignalements(User $user, ?TabQueryParameters $params): array
     {
         $conn = $this->entityManager->getConnection();
+        $dateDiff = $conn->getDatabasePlatform()->getDateDiffExpression('CURRENT_DATE', 'MAX(s.created_at)');
 
         $sql = <<<SQL
         SELECT
@@ -184,7 +185,7 @@ class DossiersSansSuivisPartenaireQuery
             si.prenom_occupant AS "prenomOccupant",
             CONCAT_WS(', ', CONCAT_WS(' ', address.housenumber, address.street), CONCAT_WS(' ', address.post_code, address.city)) AS "adresse",
             MAX(s.created_at) AS "dernierSuiviAt",
-            DATEDIFF(CURRENT_DATE, MAX(s.created_at)) AS "nbJoursDepuisDernierSuivi",
+            {$dateDiff} AS "nbJoursDepuisDernierSuivi",
             MAX(s.category) AS "suiviCategory",
             MAX(p.nom) AS "derniereActionPartenaireNom",
             MAX(u.nom) AS "derniereActionPartenaireNomAgent",

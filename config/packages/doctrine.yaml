@@ -26,23 +26,20 @@ doctrine:
                 prefix: 'App\Entity'
         dql:
             string_functions:
-                MONTH: DoctrineExtensions\Query\Mysql\Month
-                YEAR: DoctrineExtensions\Query\Mysql\Year
-                IFNULL: DoctrineExtensions\Query\Mysql\IfNull
-                DATEDIFF: DoctrineExtensions\Query\Mysql\DateDiff
-                DATE: DoctrineExtensions\Query\Mysql\Date
-                NOW: DoctrineExtensions\Query\Mysql\Now
+                CAST: App\Doctrine\Dql\PlatformCast
+                GROUP_CONCAT: App\Doctrine\Dql\PlatformGroupConcat
                 JSON_CONTAINS: App\Doctrine\Dql\PlatformJsonContains
                 JSON_CONTAINS_PATH: App\Doctrine\Dql\PlatformJsonContainsPath
                 JSON_EXTRACT: App\Doctrine\Dql\PlatformJsonExtract
-                JSON_ARRAY: Scienta\DoctrineJsonFunctions\Query\AST\Functions\Mysql\JsonArray
-                JSON_OBJECT: Scienta\DoctrineJsonFunctions\Query\AST\Functions\Mysql\JsonObject
+                DATE: DoctrineExtensions\Query\Mysql\Date
                 IF: DoctrineExtensions\Query\Mysql\IfElse
                 SUBSTRING_INDEX: DoctrineExtensions\Query\Mysql\SubstringIndex
-                CAST: App\Doctrine\Dql\PlatformCast
-                GROUP_CONCAT: App\Doctrine\Dql\PlatformGroupConcat
                 FIND_IN_SET: DoctrineExtensions\Query\Mysql\FindInSet
                 CONCAT_WS: DoctrineExtensions\Query\Mysql\ConcatWs
                 REGEXP: DoctrineExtensions\Query\Mysql\Regexp
+                MONTH: DoctrineExtensions\Query\Postgresql\Month
+                YEAR: DoctrineExtensions\Query\Postgresql\Year
+                JSON_ARRAY: Scienta\DoctrineJsonFunctions\Query\AST\Functions\Mysql\JsonArray
+                JSON_OBJECT: Scienta\DoctrineJsonFunctions\Query\AST\Functions\Mysql\JsonObject
             numeric_functions:
                 JSON_LENGTH: DoctrineExtensions\Query\Mysql\JsonLength

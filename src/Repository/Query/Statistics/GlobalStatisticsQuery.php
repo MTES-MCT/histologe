@@ -111,7 +111,11 @@ class GlobalStatisticsQuery
                 ->setParameter('partners', $partners);
         }
         if ($year) {
-            $qb->andWhere('YEAR(s.createdAt) = :year')->setParameter('year', $year);
+            $startDate = (new \DateTimeImmutable())->setDate($year, 1, 1)->setTime(0, 0);
+            $endDate = $startDate->modify('+1 year');
+            $qb->andWhere('s.createdAt >= :startDate AND s.createdAt < :endDate')
+                ->setParameter('startDate', $startDate)
+                ->setParameter('endDate', $endDate);
         }
 
         if ($qualification) {
@@ -197,7 +201,7 @@ class GlobalStatisticsQuery
     ): ?float {
         $qb = $this->entityManager->createQueryBuilder()
             ->from(Signalement::class, 's')
-            ->select('AVG(datediff(s.'.$field.', s.createdAt))')
+            ->select('AVG(DATE_DIFF(s.'.$field.', s.createdAt))')
             ->innerJoin('s.address', 'address');
 
         $qb->andWhere('s.'.$field.' IS NOT NULL');
