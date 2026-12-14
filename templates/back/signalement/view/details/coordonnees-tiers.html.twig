@@ -1,11 +1,11 @@
 <div class="fr-grid-row">
     <div class="fr-col-12 fr-col-md-8">
-        <h4 class="fr-h6">Coordonnées du tiers {% if signalement.getIsNotOccupant %}déclarant{% else %}aidant{% endif %}</h4>
+        <h4 class="fr-h6">Coordonnées du tiers {% if signalement.isNotOccupant %}déclarant{% else %}aidant{% endif %}</h4>
     </div>
 
     {% if is_granted('SIGN_INVITE_TIERS_AIDANT', signalement) %}
         <p class="fr-mb-1v">Afin de faciliter les échanges avec l'usager, vous pouvez donner accès au dossier à un tiers (famille, travailleur social, association, etc.) en renseignant son adresse e-mail.</p>
-        
+
         {% if tiersInvitation %}
             <div class="fr-alert fr-alert--warning fr-mt-3v">
                 <span class="fr-text--medium">Invitation en attente pour {{ tiersInvitation.email }}</span>
@@ -18,7 +18,7 @@
                     aria-controls="panel-invite-tiers"
                     data-fr-opened="false"
                     >Inviter un tiers sur le dossier</button>
-                        
+
             {% endif %}
         {% endif %}
 
@@ -35,7 +35,7 @@
                 >Modifier</button>
             {% endif %}
         </div>
-        
+
         {% if signalement.structureDeclarant %}
             <div class="fr-col-12 fr-mb-2v">
                 <span class="fr-text--medium">Nom de la structure :</span> {{ signalement.structureDeclarant }}

@@ -117,7 +117,7 @@ class SignalementVoter extends Voter
             self::SIGN_MANAGE_PROCEDURE_ENGAGEE => $this->canManageProcedureEngagee($subject, $user),
             self::SIGN_SEE_VISITE_GRID => $this->canSeeVisitGrid($subject, $user),
             self::SIGN_ADD_VISITE => $this->canAddVisite($subject, $user),
-            self::SIGN_INVITE_TIERS_AIDANT => $this->canInviteTiersAidant($subject, $user),
+            self::SIGN_INVITE_TIERS_AIDANT => $this->canInviteTiersAidant($subject),
             default => false,
         };
     }
@@ -405,12 +405,8 @@ class SignalementVoter extends Voter
         return $this->isAdminOrTerritoryAdmin($signalement, $user);
     }
 
-    private function canInviteTiersAidant(Signalement $signalement, User $user): bool
+    private function canInviteTiersAidant(Signalement $signalement): bool
     {
-        if (!$this->isAdminOrTerritoryAdmin($signalement, $user)) {
-            return false;
-        }
-
         return !$signalement->getIsNotOccupant() && empty($signalement->getMailDeclarant());
     }
 }
