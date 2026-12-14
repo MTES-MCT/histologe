@@ -40,9 +40,9 @@
           {{ eventProps.description }}
         </li>
         <li v-if="eventProps.additionalUrl">
-          <span class="fr-icon-attachment-line fr-icon--sm" aria-hidden="true"></span>
-          <span class="fr-sr-only">Document joint :</span>
-          <a :href="eventProps.additionalUrl" target="_blank" rel="noopener noreferrer">Document joint</a>
+          <span class="fr-icon-links-line fr-icon--sm" aria-hidden="true"></span>
+          <span class="fr-sr-only">À consulter :</span>
+          <a :href="eventProps.additionalUrl" target="_blank" rel="noopener noreferrer">À consulter</a>
         </li>
         <li v-if="eventProps.occupant">
           <span class="fr-icon-home-4-line fr-icon--sm" aria-hidden="true"></span>
