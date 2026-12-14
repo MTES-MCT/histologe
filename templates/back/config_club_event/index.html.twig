@@ -68,7 +68,7 @@
     <section class="fr-col-12" id="table-list-results">
         {% set tableHead %}
             <th scope="col">ID évènement</th>
-            <th scope="col" data-responsive-title="1">Nom et lien</th>
+            <th scope="col" data-responsive-title="1">Nom, description et liens</th>
             <th scope="col">Date</th>
             <th scope="col">Rôles</th>
             <th scope="col">Types de partenaire</th>
@@ -84,6 +84,20 @@
                         {{event.name}}
                         <br>
                         <small><a href="{{ event.url }}" target="_blank">{{ event.url }}</a></small>
+                        {% if event.description or event.additionalUrl %}
+                            <br><br>
+                            {% if event.description %}
+                                <small>
+                                    {{ event.description }}
+                                </small>
+                            {% endif %}
+                            {% if event.additionalUrl %}
+                                <br>
+                                <small>
+                                    <a href="{{ event.additionalUrl }}" target="_blank">{{ event.additionalUrl }}</a>
+                                </small>
+                            {% endif %}
+                        {% endif %}
                     </td>
                     <td>{{event.dateEvent|date('d/m/Y H:i')}}</td>
                     <td>

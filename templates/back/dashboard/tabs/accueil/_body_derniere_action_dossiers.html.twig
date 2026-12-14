@@ -89,13 +89,20 @@
                     } %}
                 {% endif %}
                 {% if feature_calendar and items.nextEvent is defined %}
-                    {% include 'back/dashboard/components/_tuile.html.twig' with {
+                    {% set nextEventTile = {
                         icon_path: 'img/picto-dsfr/calendar.svg',
                         title: items.nextEvent.name,
                         badge_class: 'fr-badge--purple-glycine',
                         badge_label: items.nextEvent.dateEvent|format_datetime(locale='fr', timezone=territory_timezone, pattern='dd/MM/yyyy HH:mm'),
-                        link: path('back_calendar')
+                        link: path('back_calendar', {
+                            event: items.nextEvent.id,
+                            date: items.nextEvent.dateEvent|date('Y-m-d', territory_timezone)
+                        })
                     } %}
+                    {% if items.nextEvent.description is defined and items.nextEvent.description is not empty %}
+                        {% set nextEventTile = nextEventTile|merge({ description: items.nextEvent.description }) %}
+                    {% endif %}
+                    {% include 'back/dashboard/components/_tuile.html.twig' with nextEventTile %}
                 {% elseif not feature_calendar and items.nextClubEvent %}
                     {% include 'back/dashboard/components/_tuile.html.twig' with {
                         icon_path: 'img/picto-dsfr/calendar.svg',

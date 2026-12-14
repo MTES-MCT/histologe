@@ -100,9 +100,11 @@ class SendDailyEmailsCommand extends AbstractCronCommand
                         to: $user->getEmail(),
                         params: [
                             'name' => $club->getName(),
+                            'description' => $club->getDescription(),
                             'date' => $club->getDateEvent(),
                             'timezone' => $this->timezoneProvider->getTimezone($user),
                             'url' => $club->getUrl(),
+                            'additionalUrl' => $club->getAdditionalUrl(),
                         ],
                     )
                 );

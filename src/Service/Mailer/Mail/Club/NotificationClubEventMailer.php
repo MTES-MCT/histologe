@@ -12,8 +12,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class NotificationClubEventMailer extends AbstractNotificationMailer
 {
+    public const MAILER_SUBJECT = 'Evènement à venir %s';
     protected ?NotificationMailerType $mailerType = NotificationMailerType::TYPE_CLUB_EVENT;
-    protected ?string $mailerSubject = 'Evènement à venir %s';
     protected ?string $mailerTemplate = 'club_event_email';
     protected ?string $tagHeader = 'Pro Club Event';
 
@@ -36,7 +36,7 @@ class NotificationClubEventMailer extends AbstractNotificationMailer
     public function updateMailerSubjectFromNotification(NotificationMail $notificationMail): void
     {
         $this->mailerSubject = \sprintf(
-            $this->mailerSubject,
+            self::MAILER_SUBJECT,
             $notificationMail->getParams()['name']
         );
     }

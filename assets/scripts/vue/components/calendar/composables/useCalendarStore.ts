@@ -15,6 +15,8 @@ const state = reactive<StoreState>({
 
 const props = reactive<StoreProps>({
   ajaxurl: '',
+  initialEventId: null,
+  initialDate: null,
 })
 
 export const store = { state, props }
