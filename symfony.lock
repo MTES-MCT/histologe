@@ -170,9 +170,6 @@
     "mtdowling/jmespath.php": {
         "version": "2.6.1"
     },
-    "myclabs/deep-copy": {
-        "version": "1.10.2"
-    },
     "nelmio/api-doc-bundle": {
         "version": "4.32",
         "recipe": {
