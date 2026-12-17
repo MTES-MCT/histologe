@@ -23,7 +23,9 @@
             <button id="tabpanel-notes" class="fr-tabs__tab" tabindex="0" role="tab" aria-selected="false" aria-controls="tabpanel-notes-panel">Notes perso</button>
         </li>
     </ul>
-    <div id="tabpanel-activite-panel" class="fr-tabs__panel" role="tabpanel" aria-labelledby="tabpanel-activite" tabindex="0">
+    <div id="tabpanel-activite-panel" class="fr-tabs__panel" role="tabpanel" aria-labelledby="tabpanel-activite" tabindex="0"
+        data-mark-as-seen-url="{{ path('back_signalement_mark_activity_as_seen', {uuid: signalement.uuid}) }}"
+        data-mark-as-seen-token="{{ csrf_token('signalement_mark_activity_as_seen_' ~ signalement.id) }}">
         {% include 'back/signalement/view/tabs/tab-activite.html.twig' %}
     </div>
     <div id="tabpanel-orientation-panel" class="fr-tabs__panel" role="tabpanel" aria-labelledby="tabpanel-orientation" tabindex="0">

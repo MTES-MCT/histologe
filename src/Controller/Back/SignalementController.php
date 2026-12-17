@@ -50,6 +50,7 @@ use App\Service\Gouv\Rial\RialService;
 use App\Service\InjonctionBailleur\InjonctionBailleurService;
 use App\Service\MessageHelper;
 use App\Service\Notification\NotificationAndMailSender;
+use App\Service\Notification\NotificationCounter;
 use App\Service\Signalement\AutoAssigner;
 use App\Service\Signalement\PhotoHelper;
 use App\Service\Signalement\SignalementDesordresProcessor;
@@ -90,7 +91,6 @@ class SignalementController extends AbstractController
         Signalement $signalement,
         TagRepository $tagsRepository,
         SignalementManager $signalementManager,
-        EventDispatcherInterface $eventDispatcher,
         SignalementQualificationNde $signalementQualificationNdeService,
         InterventionRepository $interventionRepository,
         SignalementDesordresProcessor $signalementDesordresProcessor,
@@ -140,11 +140,6 @@ class SignalementController extends AbstractController
                 $lastRelanceTypeLabel = RelanceType::relanceTypeLabel($relanceState->getLastRelanceType());
             }
         }
-
-        $eventDispatcher->dispatch(
-            new SignalementViewedEvent($signalement, $user),
-            SignalementViewedEvent::NAME
-        );
 
         $partner = $user->getPartnerInTerritoryOrFirstOne($signalement->getAddress()->getTerritory());
         $affectation = $signalement->getAffectationForPartner($partner);
@@ -341,6 +336,30 @@ class SignalementController extends AbstractController
         ];
 
         return $this->render('back/signalement/view.html.twig', $twigParams);
+    }
+
+    #[Route('/{uuid:signalement}/activite/marquer-comme-vue', name: 'back_signalement_mark_activity_as_seen', methods: 'POST')]
+    public function markActivityAsSeen(
+        Signalement $signalement,
+        Request $request,
+        EventDispatcherInterface $eventDispatcher,
+        NotificationCounter $notificationCounter,
+    ): JsonResponse {
+        $this->denyAccessUnlessGranted(SignalementVoter::SIGN_VIEW, $signalement);
+        if (!$this->isCsrfTokenValid(
+            'signalement_mark_activity_as_seen_'.$signalement->getId(),
+            (string) $request->getPayload()->get('_token')
+        )) {
+            return $this->json(['message' => MessageHelper::ERROR_MESSAGE_CSRF], Response::HTTP_BAD_REQUEST);
+        }
+        /** @var User $user */
+        $user = $this->getUser();
+        $eventDispatcher->dispatch(
+            new SignalementViewedEvent($signalement, $user),
+            SignalementViewedEvent::NAME
+        );
+
+        return $this->json(['notificationCount' => $notificationCounter->countUnseenNotification($user)]);
     }
 
     #[Route('/{uuid:signalement}/supprimer', name: 'back_signalement_delete', methods: 'POST')]

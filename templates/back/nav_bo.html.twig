@@ -29,10 +29,10 @@
                             <li>
                                 <a class="fr-btn fr-icon-notification-3-fill notification-icon" href="{{ path('back_notifications_list') }}">
                                     Notifications
-                                    {% if notification_count > 0 %}
+                                    <span class="notification-count{% if notification_count == 0 %} fr-hidden{% endif %}">
                                         ({{ notification_count }})
-                                        <span class="notification-badge"></span>
-                                    {% endif %}
+                                    </span>
+                                    <span class="notification-badge{% if notification_count == 0 %} fr-hidden{% endif %}"></span>
                                 </a>
                             </li>
                             <li id="nav-bo-profile-link">

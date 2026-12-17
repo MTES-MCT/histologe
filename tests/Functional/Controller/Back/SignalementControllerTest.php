@@ -3,8 +3,10 @@
 namespace App\Tests\Functional\Controller\Back;
 
 use App\Entity\Enum\AffectationStatus;
+use App\Entity\Enum\NotificationType;
 use App\Entity\Enum\ProcedureCategory;
 use App\Entity\Enum\SignalementStatus;
+use App\Entity\Notification;
 use App\Entity\Signalement;
 use App\Entity\SuiviView;
 use App\Entity\Tag;
@@ -15,6 +17,7 @@ use App\Repository\SuiviViewRepository;
 use App\Repository\TagRepository;
 use App\Repository\UserRepository;
 use App\Tests\SessionHelper;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -88,24 +91,122 @@ class SignalementControllerTest extends WebTestCase
             $userRepository = static::getContainer()->get(UserRepository::class);
             $user = $userRepository->findOneBy(['email' => $email]);
             self::assertNotNull($user, $email);
-            $expectedUserIds[$user->getId()] = $user->getId();
             $client->loginUser($user);
             $crawler = $client->request('GET', $route);
             self::assertResponseIsSuccessful();
+            $this->assertSuiviViewsUserIds($suiviIds, array_values($expectedUserIds), $email);
 
+            $activitePanel = $crawler->filter('#tabpanel-activite-panel');
+            $client->request('POST', (string) $activitePanel->attr('data-mark-as-seen-url'), [
+                '_token' => (string) $activitePanel->attr('data-mark-as-seen-token'),
+            ]);
+            self::assertResponseStatusCodeSame(Response::HTTP_OK);
+            $expectedUserIds[$user->getId()] = $user->getId();
+            $this->assertSuiviViewsUserIds($suiviIds, array_values($expectedUserIds), $email);
+
+            $crawler = $client->request('GET', $route);
             $suiviRows = $crawler->filter('#list-suivis .suivi-item');
-            self::assertCount(count($suiviIds), $suiviRows);
-            foreach ($suiviRows as $row) {
-                self::assertStringContainsString($expectedText, $row->textContent, $email);
-            }
+            self::assertCount(2, $suiviRows);
+            self::assertStringContainsString($expectedText, $suiviRows->eq(0)->text(), $email);
+            self::assertStringNotContainsString($expectedText, $suiviRows->eq(1)->text(), $email);
+        }
+    }
 
-            /** @var SuiviViewRepository $suiviViewRepository */
-            $suiviViewRepository = static::getContainer()->get(SuiviViewRepository::class);
-            foreach ($suiviIds as $suiviId) {
-                $views = $suiviViewRepository->findBy(['suivi' => $suiviId, 'usager' => false]);
-                $actualUserIds = array_map(static fn (SuiviView $view) => $view->getUser()->getId(), $views);
-                self::assertEqualsCanonicalizing(array_values($expectedUserIds), $actualUserIds, $email);
-            }
+    #[DataProvider('provideRemainingNotificationCounts')]
+    public function testMarkActivityAsSeenReturnsNotificationCount(int $remainingCount): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'user-13-01@signal-logement.fr']);
+        $signalement = static::getContainer()->get(SignalementRepository::class)->findOneBy(['reference' => '2023-26']);
+        self::assertNotNull($user);
+        self::assertNotNull($signalement);
+
+        foreach ($entityManager->getRepository(Notification::class)->findBy(['user' => $user]) as $notification) {
+            $notification->setIsSeen(true);
+        }
+        $notification = (new Notification())
+            ->setUser($user)
+            ->setSignalement($signalement)
+            ->setType(NotificationType::NOUVELLE_MENTION)
+            ->setWaitMailingSummary(false);
+        $entityManager->persist($notification);
+        if ($remainingCount > 0) {
+            $otherNotification = (new Notification())
+                ->setUser($user)
+                ->setType(NotificationType::NOUVEAU_SUIVI)
+                ->setWaitMailingSummary(false);
+            $entityManager->persist($otherNotification);
+        }
+        $entityManager->flush();
+
+        $client->loginUser($user);
+        $router = static::getContainer()->get(UrlGeneratorInterface::class);
+        $route = $router->generate('back_signalement_view', ['uuid' => $signalement->getUuid()]);
+        $crawler = $client->request('GET', $route);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.notification-count', '('.($remainingCount + 1).')');
+        $panel = $crawler->filter('#tabpanel-activite-panel');
+
+        $client->request('POST', (string) $panel->attr('data-mark-as-seen-url'), [
+            '_token' => (string) $panel->attr('data-mark-as-seen-token'),
+        ]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_OK);
+        self::assertResponseHeaderSame('content-type', 'application/json');
+        $content = $client->getResponse()->getContent();
+        self::assertIsString($content);
+        self::assertSame(
+            ['notificationCount' => $remainingCount],
+            json_decode($content, true, flags: \JSON_THROW_ON_ERROR)
+        );
+        $client->request('GET', $route);
+        self::assertSelectorTextContains('.notification-count', '('.$remainingCount.')');
+        self::assertSelectorCount(0 === $remainingCount ? 1 : 0, '.notification-icon .notification-badge.fr-hidden');
+    }
+
+    public static function provideRemainingNotificationCounts(): \Generator
+    {
+        yield 'aucune notification restante' => [0];
+        yield 'une notification restante' => [1];
+    }
+
+    public function testMarkActivityAsSeenWithInvalidToken(): void
+    {
+        $client = static::createClient();
+        /** @var SignalementRepository $signalementRepository */
+        $signalementRepository = static::getContainer()->get(SignalementRepository::class);
+        $signalement = $signalementRepository->findOneBy(['reference' => '2023-26']);
+        /** @var UserRepository $userRepository */
+        $userRepository = static::getContainer()->get(UserRepository::class);
+        $user = $userRepository->findOneBy(['email' => 'user-13-01@signal-logement.fr']);
+        $client->loginUser($user);
+        /** @var UrlGeneratorInterface $generatorUrl */
+        $generatorUrl = static::getContainer()->get(UrlGeneratorInterface::class);
+
+        $client->request('POST', $generatorUrl->generate('back_signalement_mark_activity_as_seen', ['uuid' => $signalement->getUuid()]), [
+            '_token' => 'invalid',
+        ]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
+        $suiviIds = $signalement->getSuivis()->map(static fn ($suivi) => $suivi->getId())->toArray();
+        /** @var SuiviViewRepository $suiviViewRepository */
+        $suiviViewRepository = static::getContainer()->get(SuiviViewRepository::class);
+        self::assertCount(0, $suiviViewRepository->findBy(['suivi' => $suiviIds, 'user' => $user]));
+    }
+
+    /**
+     * @param array<int|null> $suiviIds
+     * @param array<int|null> $expectedUserIds
+     */
+    private function assertSuiviViewsUserIds(array $suiviIds, array $expectedUserIds, string $message): void
+    {
+        /** @var SuiviViewRepository $suiviViewRepository */
+        $suiviViewRepository = static::getContainer()->get(SuiviViewRepository::class);
+        foreach ($suiviIds as $suiviId) {
+            $views = $suiviViewRepository->findBy(['suivi' => $suiviId, 'usager' => false]);
+            $actualUserIds = array_map(static fn (SuiviView $view) => $view->getUser()->getId(), $views);
+            self::assertEqualsCanonicalizing($expectedUserIds, $actualUserIds, $message);
         }
     }
 
