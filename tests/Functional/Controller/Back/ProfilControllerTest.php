@@ -164,7 +164,7 @@ class ProfilControllerTest extends WebTestCase
 
         $this->assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
         $response = json_decode((string) $this->client->getResponse()->getContent(), true);
-        $this->assertEquals('Le fichier est infecté', $response['errors']['user_profil_info[avatar]']['errors'][0]);
+        $this->assertEquals('Le fichier est infecté.', $response['errors']['user_profil_info[avatar]']['errors'][0]);
     }
 
     public function testEditInfosWithAvatarBadFormat(): void
