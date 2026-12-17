@@ -29,7 +29,7 @@ class SecurityApiExceptionListener
         if ($this->supports($exception)) {
             $previous = $exception->getPrevious();
             $affectation = null;
-            if (method_exists($previous, 'getSubject')) {
+            if (null !== $previous && method_exists($previous, 'getSubject')) {
                 /** @var Affectation $affectation */
                 $affectation = $previous->getSubject();
             }
@@ -42,7 +42,7 @@ class SecurityApiExceptionListener
                 self::TRANSITION_STATUT_DENIED => sprintf(
                     'Cette transition n\'est pas valide (%s --> %s).',
                     $affectation?->getStatut()->value,
-                    $affectation?->getNextStatut()->value
+                    $affectation?->getNextStatut()?->value
                 ),
                 default => 'Une erreur inconnue est survenue.',
             };

@@ -15,6 +15,9 @@ readonly class ConsoleCommandListener
 
     public function onConsoleCommand(ConsoleCommandEvent $event): void
     {
-        $this->commandContext->setCommandName($event->getCommand()->getName());
+        $commandName = $event->getCommand()?->getName();
+        if (null !== $commandName) {
+            $this->commandContext->setCommandName($commandName);
+        }
     }
 }

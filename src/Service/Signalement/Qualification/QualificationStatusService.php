@@ -10,7 +10,7 @@ class QualificationStatusService implements RuntimeExtensionInterface
 {
     private const int LIMIT_CONSO_ENERGIE = 450;
 
-    public function getNDEStatus(SignalementQualification $signalementQualification): ?QualificationStatus
+    public function getNDEStatus(SignalementQualification $signalementQualification): QualificationStatus
     {
         $details = $signalementQualification->getDetails();
 

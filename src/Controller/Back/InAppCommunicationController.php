@@ -35,7 +35,7 @@ class InAppCommunicationController extends AbstractController
             return new Response('');
         }
 
-        /** @var ?User $user */
+        /** @var User $user */
         $user = $this->getUser();
         $inAppCommunications = $inAppCommunicationRepository->findForUser($user);
         $listInAppCommunications = [];
@@ -74,7 +74,7 @@ class InAppCommunicationController extends AbstractController
             return new JsonResponse(['success' => true]);
         }
 
-        /** @var ?User $user */
+        /** @var User $user */
         $user = $this->getUser();
         $inAppCommunications = $inAppCommunicationRepository->findForUser($user, $inAppCommunication->getId());
         if (!$inAppCommunications) {

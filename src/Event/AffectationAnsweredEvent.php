@@ -28,17 +28,17 @@ class AffectationAnsweredEvent extends Event
     ) {
     }
 
-    public function getUser(): ?User
+    public function getUser(): User
     {
         return $this->user;
     }
 
-    public function getAffectation(): ?Affectation
+    public function getAffectation(): Affectation
     {
         return $this->affectation;
     }
 
-    public function getPartner(): ?Partner
+    public function getPartner(): Partner
     {
         return $this->partner;
     }
@@ -59,10 +59,10 @@ class AffectationAnsweredEvent extends Event
     }
 
     /**
-     * @return array<File>|null
+     * @return array<File>
      */
-    public function getFiles(): ?array
+    public function getFiles(): array
     {
-        return $this->files;
+        return $this->files ?? [];
     }
 }

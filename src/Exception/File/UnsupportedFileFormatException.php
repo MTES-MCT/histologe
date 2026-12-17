@@ -14,23 +14,31 @@ class UnsupportedFileFormatException extends \Exception
 
     public static function getFileFormatErrorMessage(UploadedFile $file, ?string $fileType = null): string
     {
-        $ext = $file->getClientOriginalExtension();
         $mime = $file->getMimeType();
+        $acceptedExtensions = UploadHandlerService::getAcceptedExtensions($fileType);
 
+        if (null === $mime) {
+            return \sprintf(
+                'Le format du fichier n\'a pas pu être déterminé. Merci de choisir un fichier au format %s.',
+                $acceptedExtensions
+            );
+        }
+
+        $ext = $file->getClientOriginalExtension();
         if (!str_ends_with($mime, '/'.$ext)) {
             return \sprintf(
                 'Le fichier a une extension %s mais est au format %s. Les fichiers de format %s ne sont pas pris en charge, merci de choisir un fichier au format %s',
                 $ext,
                 $mime,
                 $mime,
-                UploadHandlerService::getAcceptedExtensions($fileType)
+                $acceptedExtensions
             );
         }
 
         return \sprintf(
             'Les fichiers de format %s ne sont pas pris en charge, merci de choisir un fichier au format %s',
             $mime,
-            UploadHandlerService::getAcceptedExtensions($fileType)
+            $acceptedExtensions
         );
     }
 }

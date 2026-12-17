@@ -62,7 +62,7 @@ class HistoryEntryManager
         HistoryEntryEvent $historyEntryEvent,
         EntityHistoryInterface $entityHistory,
         array $changes = [],
-    ): ?HistoryEntry {
+    ): HistoryEntry {
         $historyEntry = $this->historyEntryFactory->createInstanceFrom(
             historyEntryEvent: $historyEntryEvent,
             entityHistory: $entityHistory,

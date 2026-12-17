@@ -74,7 +74,14 @@ class SignalementServiceSecoursFactory
             ->setNatureLogement($formServiceSecours->step2->natureLogement)
             ->setrnbIdOccupant($formServiceSecours->step2->rnbId);
 
-        $this->signalementAddressUpdater->attachAddressToSignalement($signalement, $formServiceSecours->step2->addressAddress, $formServiceSecours->step2->addressPostcode, $formServiceSecours->step2->addressCity);
+        /** @var string $addressAddress */
+        $addressAddress = $formServiceSecours->step2->addressAddress;
+        /** @var string $addressPostcode */
+        $addressPostcode = $formServiceSecours->step2->addressPostcode;
+        /** @var string $addressCity */
+        $addressCity = $formServiceSecours->step2->addressCity;
+
+        $this->signalementAddressUpdater->attachAddressToSignalement($signalement, $addressAddress, $addressPostcode, $addressCity);
         if ($signalement->getRnbIdOccupant()) {
             $this->signalementAddressUpdater->updateGeolocFromRnbService($signalement);
         } else {
@@ -142,6 +149,7 @@ class SignalementServiceSecoursFactory
         Signalement $signalement,
         TypeCompositionLogement $typeCompositionLogement,
     ): void {
+        /** @var string $profilOccupant */
         $profilOccupant = $formServiceSecours->step3->profilOccupant;
         if ('logement_vacant' === $profilOccupant) {
             $signalement->setIsLogementVacant(true);

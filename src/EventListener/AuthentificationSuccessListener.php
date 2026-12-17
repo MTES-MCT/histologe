@@ -152,14 +152,13 @@ class AuthentificationSuccessListener
         } catch (\Throwable $exception) {
             if ($user instanceof SignalementUser || $user instanceof SignalementBailleur) {
                 if ($user instanceof SignalementUser) {
-                    $signalement = $this->signalementRepository->findOneByCodeForPublic($user->getCodeSuivi());
+                    $identifier = 'code suivi : '.$user->getCodeSuivi();
                 } else {
-                    $signalement = $this->signalementRepository->findOneBy(['uuid' => $user->getUserIdentifier()]);
+                    $identifier = 'uuid : '.$user->getUserIdentifier();
                 }
                 $this->logger->error(\sprintf(
-                    'Failed to create login history entry (%s) on signalement : %d',
+                    'Failed to create login history entry (%s) on signalement '.$identifier.'',
                     $exception->getMessage(),
-                    $signalement->getId()
                 ));
             } elseif ($user instanceof ServiceSecoursUser) {
                 $serviceSecours = $this->serviceSecoursRepository->findOneBy(['uuid' => $user->getServiceSecoursRouteUuid()]);

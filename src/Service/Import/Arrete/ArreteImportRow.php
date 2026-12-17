@@ -55,12 +55,12 @@ class ArreteImportRow
 
     private ?int $lineNumber = null;
 
-    public function getAddress(): ?string
+    public function getAddress(): string
     {
         return $this->numeroVoie.' '.$this->nomVoie.' '.$this->codePostal.' '.$this->commune;
     }
 
-    public function getDateArrete(): ?\DateTimeImmutable
+    public function getDateArrete(): \DateTimeImmutable
     {
         return $this->dateArrete;
     }
@@ -85,7 +85,7 @@ class ArreteImportRow
         return $this;
     }
 
-    public function getClassificationArrete(): ?string
+    public function getClassificationArrete(): string
     {
         return $this->classificationArrete;
     }
@@ -134,7 +134,7 @@ class ArreteImportRow
         return $this;
     }
 
-    public function getNomVoie(): ?string
+    public function getNomVoie(): string
     {
         return $this->nomVoie;
     }
@@ -146,7 +146,7 @@ class ArreteImportRow
         return $this;
     }
 
-    public function getCodePostal(): ?string
+    public function getCodePostal(): string
     {
         return $this->codePostal;
     }
@@ -158,7 +158,7 @@ class ArreteImportRow
         return $this;
     }
 
-    public function getCommune(): ?string
+    public function getCommune(): string
     {
         return $this->commune;
     }

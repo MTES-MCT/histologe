@@ -100,7 +100,7 @@ class DossierMessageSCHSFactory extends AbstractDossierMessageFactory
             $commentaire .= \PHP_EOL.'Nb personnes : '
                 .$signalement->getNbOccupantsLogement();
             $commentaire .= \PHP_EOL.'Enfants moins de 6 ans : '
-                .$signalement->getTypeCompositionLogement()->getCompositionLogementEnfants();
+                .$signalement->getTypeCompositionLogement()?->getCompositionLogementEnfants();
         } else {
             $commentaire .= \PHP_EOL.'Adultes : '.$signalement->getNbAdultes().' Adulte(s)';
             $commentaire .= $this->buildNbEnfants($signalement);

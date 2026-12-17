@@ -21,12 +21,16 @@ class SignalementDraftFactory
             $signalementDraftRequest
         );
         $signalementDraft->setBailleurPrevenuAt($bailleurPrevenuAt);
+        /** @var string $emailDeclarant */
+        $emailDeclarant = SignalementDraftHelper::getEmailDeclarant($signalementDraftRequest);
+        /** @var string $currentStep */
+        $currentStep = $signalementDraftRequest->getCurrentStep();
 
         return $signalementDraft
             ->setPayload($payload)
             ->setAddressComplete($signalementDraftRequest->getAdresseLogementAdresse())
-            ->setEmailDeclarant(SignalementDraftHelper::getEmailDeclarant($signalementDraftRequest))
-            ->setCurrentStep($signalementDraftRequest->getCurrentStep())
-            ->setProfileDeclarant(ProfileDeclarant::from(strtoupper($signalementDraftRequest->getProfil())));
+            ->setEmailDeclarant($emailDeclarant)
+            ->setCurrentStep($currentStep)
+            ->setProfileDeclarant(ProfileDeclarant::from(strtoupper((string) $signalementDraftRequest->getProfil())));
     }
 }
