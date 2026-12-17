@@ -2,6 +2,7 @@
 
 namespace App\Service\Security;
 
+use App\Exception\File\CustomFileScanException;
 use Psr\Log\LoggerInterface;
 use Sineflow\ClamAV\Exception\FileScanException;
 use Sineflow\ClamAV\Exception\SocketException;
@@ -46,11 +47,12 @@ class FileScanner
         try {
             $scannedFile = $this->scanner->scan($copiedFilepath);
         } catch (\Throwable $exception) {
-            $this->logger->error('ClamAV scan failed', [
+            $message = 'ClamAV scan failed';
+            $this->logger->error($message, [
                 'container' => $this->containerName,
                 'exception' => $exception,
             ]);
-            throw $exception;
+            throw new CustomFileScanException(message: $message, previous: $exception);
         }
 
         if (!$scannedFile->isClean()) {
