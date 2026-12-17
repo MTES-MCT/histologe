@@ -463,6 +463,9 @@
                     </div>
                 </div>
                 {{ form_end(form) }}
+                {% if form.navigator.finish is defined %}
+                    <div id="service-secours-submit-status" class="fr-sr-only" role="status"></div>
+                {% endif %}
 
             </div>
         </section>
