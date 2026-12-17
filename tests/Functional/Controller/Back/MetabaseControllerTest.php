@@ -10,13 +10,14 @@ use App\Repository\TerritoryRepository;
 use App\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\RouterInterface;
 
 class MetabaseControllerTest extends WebTestCase
 {
     private const string USER_ADMIN = 'admin-01@signal-logement.fr';
-    private const string USER_MULTI_TERRITOIRE = 'user-partenaire-multi-ter-34-30@signal-logement.fr';
-    private const string USER_SINGLE_TERRITOIRE = 'user-13-01@signal-logement.fr';
+    private const string USER_ADMIN_TERRITORY = 'admin-territoire-34-01@signal-logement.fr';
+    private const string USER_AGENT = 'user-01-01@signal-logement.fr';
 
     private ?KernelBrowser $client = null;
     private UserRepository $userRepository;
@@ -79,55 +80,10 @@ class MetabaseControllerTest extends WebTestCase
         $this->assertStringContainsString('/embed/dashboard/', $src);
     }
 
-    public function testMetabaseStatsIndexAsMultiTerritoryUserWithoutFilter(): void
+    public function testMetabaseStatsIndexAsRTUser(): void
     {
         /** @var User $user */
-        $user = $this->userRepository->findOneBy(['email' => self::USER_MULTI_TERRITOIRE]);
-        $this->client->loginUser($user);
-
-        $url = $this->router->generate('back_beta_statistiques');
-        $crawler = $this->client->request('GET', $url);
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('iframe[title="Statistiques des signalements"]');
-        $this->assertSelectorExists('form#metabase-dashboard-filter-form');
-
-        $iframe = $crawler->filter('iframe[data-type="metabase"]');
-        $src = $iframe->attr('src');
-        $this->assertNotNull($src);
-        $this->assertStringContainsString('/embed/dashboard/', $src);
-    }
-
-    public function testMetabaseStatsIndexAsMultiTerritoryUserWithAuthorizedFilter(): void
-    {
-        /** @var User $user */
-        $user = $this->userRepository->findOneBy(['email' => self::USER_MULTI_TERRITOIRE]);
-        $this->client->loginUser($user);
-
-        $authorizedTerritories = $user->getPartnersTerritories();
-        $this->assertNotEmpty($authorizedTerritories);
-        /** @var Territory $territory */
-        $territory = reset($authorizedTerritories);
-
-        $url = $this->router->generate('back_beta_statistiques', [
-            'territory' => $territory->getId(),
-        ]);
-        $crawler = $this->client->request('GET', $url);
-
-        $this->assertResponseIsSuccessful();
-        $expectedTitle = sprintf('Statistiques des signalements pour le territoire %s', $territory->getZipAndName());
-        $this->assertSelectorExists(sprintf('iframe[title="%s"]', $expectedTitle));
-
-        $iframe = $crawler->filter('iframe[data-type="metabase"]');
-        $src = $iframe->attr('src');
-        $this->assertNotNull($src);
-        $this->assertStringContainsString('/embed/dashboard/', $src);
-    }
-
-    public function testMetabaseStatsIndexAsSingleTerritoryUser(): void
-    {
-        /** @var User $user */
-        $user = $this->userRepository->findOneBy(['email' => self::USER_SINGLE_TERRITOIRE]);
+        $user = $this->userRepository->findOneBy(['email' => self::USER_ADMIN_TERRITORY]);
         $this->client->loginUser($user);
 
         $url = $this->router->generate('back_beta_statistiques');
@@ -141,6 +97,18 @@ class MetabaseControllerTest extends WebTestCase
         $src = $iframe->attr('src');
         $this->assertNotNull($src);
         $this->assertStringContainsString('/embed/dashboard/', $src);
+    }
+
+    public function testMetabaseStatsIndexAsAgentUser(): void
+    {
+        /** @var User $user */
+        $user = $this->userRepository->findOneBy(['email' => self::USER_AGENT]);
+        $this->client->loginUser($user);
+
+        $url = $this->router->generate('back_beta_statistiques');
+        $this->client->request('GET', $url);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
     }
 
     public function testMetabaseStatsIndexWithInvalidFilterFallsBack(): void

@@ -113,7 +113,7 @@ class ArreteImportController extends AbstractController
         $this->invalidateCacheForImportedArretes($cache, $arreteImportRows);
 
         $metadata = $this->arreteImportLoader->getMetadata();
-        $errorsCount = isset($metadata['errors']) ? \count($metadata['errors']) : 0;
+        $errorsCount = \count($metadata['errors']);
         if (0 === $errorsCount) {
             $successMessage = sprintf(
                 '%s Les arrêtés sont désormais consultables sur votre territoire.',

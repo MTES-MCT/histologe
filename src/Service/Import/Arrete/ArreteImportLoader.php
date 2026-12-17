@@ -15,8 +15,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class ArreteImportLoader
 {
-    /** @var array<string, string[]> */
-    private array $metadata = [];
+    /** @var array{countSuccess: int, errors: string[]} */
+    private array $metadata = ['countSuccess' => 0, 'errors' => []];
 
     public function __construct(
         private readonly ValidatorInterface $validator,
@@ -106,8 +106,8 @@ class ArreteImportLoader
      */
     public function load(array $data, User $user): array
     {
-        $this->metadata = [];
-        $this->metadata['countSuccess'] = 0;
+        $this->metadata = ['countSuccess' => 0, 'errors' => []];
+        $countSuccess = 0;
         $arretes = [];
         foreach ($data as $index => $arreteImportRow) {
             if (!$this->validateImportRow($arreteImportRow, $index)) {
@@ -150,17 +150,19 @@ class ArreteImportLoader
                 continue;
             }
 
-            ++$this->metadata['countSuccess'];
+            ++$countSuccess;
             $this->entityManager->persist($arrete);
             $this->entityManager->flush();
             $arretes[] = $arrete;
         }
 
+        $this->metadata['countSuccess'] = $countSuccess;
+
         return $arretes;
     }
 
     /**
-     * @return array<string, string[]>
+     * @return array{countSuccess: int, errors: string[]}
      */
     public function getMetadata(): array
     {

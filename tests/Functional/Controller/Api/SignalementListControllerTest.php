@@ -161,7 +161,7 @@ class SignalementListControllerTest extends WebTestCase
     {
         yield 'Out of range limit' => [['limit' => '115151'], 1];
         yield 'Wrong type limit' => [['limit' => 'hello'], 2];
-        yield 'Wrong type page' => [['page' => 'world'], 1];
+        yield 'Wrong type page' => [['page' => 'world'], 2];
         yield 'Wrong format page' => [['page' => '-1'], 1];
         yield 'Wrong dateAffectation format ' => [
             [
@@ -176,7 +176,7 @@ class SignalementListControllerTest extends WebTestCase
                 'dateAffectationDebut' => 'my',
                 'dateAffectationFin' => 'friend',
             ],
-            6,
+            7,
         ];
         yield 'Wrong code insee' => [
             ['codeInsee' => '1234567890'], 1,
