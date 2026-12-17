@@ -1,0 +1,47 @@
+<dialog id="panel-transfer-signalements-to-bailleur"
+    aria-labelledby="panel-transfer-signalements-to-bailleur-title"
+    class="side-panel"
+    >
+    <div class="side-panel__inner">
+        <div class="side-panel__header">
+            <button type="button" class="fr-btn--close fr-btn js-close-panel" data-panel="panel-transfer-signalements-to-bailleur" aria-controls="panel-transfer-signalements-to-bailleur" aria-expanded="false">Fermer</button>
+        </div>
+
+        <div class="side-panel__content fr-mx-3w">
+            <h1 id="panel-transfer-signalements-to-bailleur-title" class="fr-modal__title title-blue-france"
+                >Transférer vers un autre bailleur</h1>
+
+            {% if transferSignalementsToBailleurForm.territory is defined %}
+                <p>Les signalements de ce bailleur sont répartis sur plusieurs territoires. Sélectionnez d'abord le territoire, puis le bailleur vers lequel transférer les signalements de ce territoire.</p>
+            {% else %}
+                <p>Sélectionnez le bailleur vers lequel vous souhaitez transférer les signalements.</p>
+            {% endif %}
+            {{ form_start(transferSignalementsToBailleurForm, {'attr': {'id': 'form-transfer-signalements-to-bailleur'}}) }}
+            {{ form_errors(transferSignalementsToBailleurForm) }}
+            {% if transferSignalementsToBailleurForm.territory is defined %}
+                {{ form_row(transferSignalementsToBailleurForm.territory) }}
+            {% endif %}
+            {{ form_row(transferSignalementsToBailleurForm.newBailleur) }}
+            {{ form_end(transferSignalementsToBailleurForm) }}
+        </div>
+
+        <div class="side-panel__footer">
+            <ul class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-sm fr-btns-group--icon-left">
+                <li>
+                    <button type="submit"
+                        class="fr-btn fr-btn--icon-left fr-icon-check-line"
+                        form="form-transfer-signalements-to-bailleur"
+                        >Valider</button>
+                </li>
+                <li>
+                    <button type="button"
+                        class="fr-btn fr-btn--secondary fr-icon-close-line js-close-panel"
+                        data-panel="panel-transfer-signalements-to-bailleur"
+                        aria-controls="panel-transfer-signalements-to-bailleur"
+                        aria-expanded="false"
+                        >Annuler</button>
+                </li>
+            </ul>
+        </div>
+    </div>
+</dialog>
