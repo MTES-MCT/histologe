@@ -10,7 +10,7 @@
       "command": "0 2 */5 * * php bin/console app:clear-storage-original-file"
     },
     {
-      "command": "0 6 * * * php bin/console app:ask-feedback-usager"
+      "command": "0 6 * * * php bin/console app:recalculate-relance-states; php bin/console app:ask-feedback-usager --use-relance-state; php bin/console app:recalculate-relance-states"
     },
     {
       "command": "0 5 * * * php bin/console app:notify-visits ; php bin/console app:send-ask-travaux-mise-en-conformite"

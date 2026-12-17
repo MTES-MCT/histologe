@@ -1,0 +1,210 @@
+{% extends 'back/base_bo.html.twig' %}
+
+{% block title %}Relances automatiques{% endblock %}
+
+{% block content %}
+    <div class="fr-container--fluid fr-pt-4v">
+        {% include 'back/breadcrumb_bo.html.twig' with {
+            'level2Title': 'Outils SA',
+            'level2Link': '',
+            'level2Label': '',
+            'level3Title': 'Relances automatiques',
+            'level3Link': '',
+        } %}
+
+
+        <h1 class="fr-h2 fr-mt-4v">Relances automatiques</h1>
+        <p class="fr-text--sm fr-text-mention--grey">
+            {% if lastCalculationAt %}
+                Dernier recalcul le
+                {{ lastCalculationAt|date('d/m/Y à H:i') }}
+            {% else %}
+                Date du dernier recalcul indisponible
+            {% endif %}
+        </p>
+
+        {{ form_start(form, {'action': path('back_relance_auto_list')}) }}
+        <section class="fr-col-12" aria-labelledby="filters-title">
+            {% include '_partials/back/filters-title.html.twig' with {
+                'skiplink_href': '#relance-list-title',
+                'skiplink_label': 'Accéder à la liste des signalements'
+            } %}
+            <div class="fr-grid-row fr-grid-row--gutters">
+                <div class="fr-col-12 fr-col-md-4">{{ form_row(form.territory) }}</div>
+                <div class="fr-col-12 fr-col-md-4">{{ form_row(form.nextRelanceType) }}</div>
+                <div class="fr-col-12 fr-col-md-4">{{ form_row(form.lastRelanceType) }}</div>
+                <div class="fr-col-12 fr-col-md-4">{{ form_row(form.deadlineStatus) }}</div>
+                <div class="fr-col-12 fr-col-md-4">{{ form_row(form.eligibility) }}</div>
+                <div class="fr-col-12 fr-col-md-4">
+                    <a href="{{ path('back_relance_auto_list') }}" class="fr-link fr-link--icon-left fr-icon-close-circle-line">Réinitialiser les résultats</a>
+                </div>
+            </div>
+        </section>
+        <section class="fr-my-3w" aria-labelledby="relance-kpi-title">
+            <h2 class="fr-h4" id="relance-kpi-title">Vue d’ensemble</h2>
+            <div class="fr-grid-row fr-grid-row--gutters relance-statistics-kpis">
+                <div class="fr-col-12 fr-col-sm-6 fr-col-lg-3">
+                    <div class="fr-tile fr-p-1w">
+                        <h3 class="fr-text--lg fr-mb-1w">Relances à envoyer</h3>
+                        <p class="fr-text--lg fr-mb-1w">{{ kpis.toSend }}</p>
+                    </div>
+                </div>
+                <div class="fr-col-12 fr-col-sm-6 fr-col-lg-3">
+                    <div class="fr-tile fr-p-1w">
+                        <h3 class="fr-text--lg fr-mb-1w">Échéances à venir</h3>
+                        <p class="fr-text--lg fr-mb-1w">{{ kpis.upcoming }}</p>
+                    </div>
+                </div>
+                <div class="fr-col-12 fr-col-sm-6 fr-col-lg-3">
+                    <div class="fr-tile fr-p-1w">
+                        <h3 class="fr-text--lg fr-mb-1w">Échéances dépassées</h3>
+                        <p class="fr-text--lg fr-mb-1w">{{ kpis.overdueIneligible }}</p>
+                    </div>
+                </div>
+                <div class="fr-col-12 fr-col-sm-6 fr-col-lg-3">
+                    <div class="fr-tile fr-p-1w">
+                        <h3 class="fr-text--lg fr-mb-1w">Retard moyen</h3>
+                        <p class="fr-text--lg fr-mb-1w">
+                            {% if kpis.averageDelayDays is null %}- {% else %}{{ kpis.averageDelayDays|number_format(1, ',', ' ') }} j{% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="fr-my-2w" aria-labelledby="relance-list-title">
+            <h2 class="fr-h4" id="relance-list-title">{{ signalementsTotal }} signalement{{ signalementsTotal > 1 ? 's' : '' }} suivi{{ signalementsTotal > 1 ? 's' : '' }} par le système de relance</h2>
+        </section>
+        <section class="fr-col-12 fr-col-lg-3 fr-pt-0">
+            {{ form_row(form.orderType) }}
+        </section>
+        {{ form_end(form) }}
+        <section class="fr-my-6w" aria-labelledby="relance-list-title">
+            <div class="fr-table">
+                <div class="fr-table__wrapper">
+                    <div class="fr-table__container">
+                        <div class="fr-table__content">
+                            <table id="relance-signalements-data" class="fr-cell--multiline fr-table--responsive-array" aria-label="Liste des signalements suivis" aria-describedby="relance-list-title">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" data-responsive-title="1">Référence</th>
+                                        <th scope="col">Territoire</th>
+                                        <th scope="col">Nbr. relances</th>
+                                        <th scope="col">Prochain type de relance</th>
+                                        <th scope="col">Dernière relance</th>
+                                        <th scope="col">Prochaine relance</th>
+                                        <th scope="col">Jours de retard</th>
+                                        <th scope="col">Éligibilité</th>
+                                        <th scope="col" class="fr-text--right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for signalement in signalements %}
+                                        <tr>
+                                            <td>{% if signalement.signalement_reference is null %}- {% else %}{{ signalement.signalement_reference }}{% endif %}</td>
+                                            <td>{% if signalement.territory_name is null %} - {% else %}{{ signalement.territory_zip }} - {{ signalement.territory_name }}{% endif %}</td>
+                                            <td><span class="fr-badge fr-badge--no-icon {{ signalement.nb_relances|badge_relance_class }}">{{ signalement.nb_relances }}</span></td>
+                                            <td>{{ relanceLabels[signalement.next_relance_type] ?? ' - ' }}</td>
+                                            <td>{% if signalement.last_relance_at is null %} - {% else %}{{ signalement.last_relance_at|date('d/m/Y') }}{% endif %}</td>
+                                            <td>{% if signalement.next_relance_at is null %} - {% elseif signalement.is_eligible %} {{ signalement.next_relance_at|date('d/m/Y') }} {% else %} <del>{{ signalement.next_relance_at|date('d/m/Y') }}</del>{% endif %}</td>
+                                            <td>{% if signalement.delay_days is null or not signalement.is_eligible %} - {% else %}{{ signalement.delay_days }} j{% endif %}</td>
+                                            <td>
+                                                <span class="fr-badge fr-badge--sm{{ signalement.is_eligible ? ' fr-badge--success fr-badge--no-icon' : '' }}">
+                                                    {{ signalement.is_eligible ? 'Oui' : 'Non' }}
+                                                </span>
+                                            </td>
+                                            <td class="fr-text--right fr-ws-nowrap">
+                                                <a href="{{ path('back_signalement_view', {uuid: signalement.signalement_uuid}) }}"
+                                                   class="fr-btn fr-fi-arrow-right-line fr-btn--sm"
+                                                   aria-label="Voir le signalement #{{ signalement.signalement_reference ?? 'sans référence' }}"
+                                                   title="Voir le signalement #{{ signalement.signalement_reference ?? 'sans référence' }}"
+                                                ></a>
+                                            </td>
+                                        </tr>
+                                    {% else %}
+                                        <tr><td colspan="9">Aucun signalement ne correspond aux filtres.</td></tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% if signalementsPages > 1 %}
+                <div class="fr-grid-row fr-mt-2v fr-grid-row--center" id="relance-signalements-pagination" aria-label="Pagination des signalements suivis">
+                    {% import '_partials/macros.html.twig' as macros %}
+                    {{ macros.customPagination(signalementsPages, signalementsPage, 'back_relance_auto_list', listUrlParams) }}
+                </div>
+            {% endif %}
+        </section>
+
+        <div class="fr-grid-row fr-grid-row--gutters fr-my-6w">
+            <div class="fr-col-12 fr-col-lg-8">
+                <section aria-labelledby="relance-capacity-title">
+                    <h2 class="fr-h4" id="relance-capacity-title">Répartition et capacité de traitement</h2>
+                    <div class="fr-table fr-table--bordered">
+                        <div class="fr-table__wrapper">
+                            <div class="fr-table__container">
+                                <div class="fr-table__content">
+                                    <table id="relance-capacity-data">
+                                        <caption class="fr-text--sm">Répartition des états et estimation indicative de résorption du stock</caption>
+                                        <thead><tr><th scope="col">Prochaine relance</th><th scope="col">Nombre total de signalements</th><th scope="col">Relances à envoyer</th><th scope="col">Quota quotidien</th><th scope="col">Durée estimée de résorption</th></tr></thead>
+                                        <tbody>
+                                        {% for type in relanceTypes %}
+                                            <tr>
+                                                <th scope="row">{{ type.label }}</th>
+                                                <td>{{ type.total }}</td>
+                                                <td>{{ type.toSend }}</td>
+                                                <td>{{ type.quota }}</td>
+                                                <td>{% if type.estimatedDays is null %}Non calculable{% else %}{{ type.estimatedDays }} jour{{ type.estimatedDays > 1 ? 's' : '' }}{% endif %}</td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                        <tfoot>
+                                            <tr>
+                                                <th scope="row">Total</th>
+                                                <td>{{ relanceTotals.total }}</td>
+                                                <td>{{ relanceTotals.toSend }}</td>
+                                                <td>{{ relanceTotals.quota }}</td>
+                                                <td>{% if relanceTotals.estimatedDays is null %}Non calculable{% else %}{{ relanceTotals.estimatedDays }} jour{{ relanceTotals.estimatedDays > 1 ? 's' : '' }}{% endif %}</td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="fr-col-12 fr-col-lg-4">
+                <section aria-labelledby="relance-delay-title">
+                    <h2 class="fr-h4" id="relance-delay-title">Ancienneté des retards éligibles</h2>
+                    <div class="fr-table fr-table--bordered">
+                        <div class="fr-table__wrapper">
+                            <div class="fr-table__container">
+                                <div class="fr-table__content">
+                                    <table id="relance-delay-data">
+                                        <caption class="fr-text--sm">Nombre de relances éligibles par ancienneté du retard</caption>
+                                        <thead><tr><th scope="col">Ancienneté</th><th scope="col">Relances</th></tr></thead>
+                                        <tbody>
+                                        {% for key, label in {
+                                            under7: 'Moins de 7 jours',
+                                            days7to30: 'De 7 à 30 jours',
+                                            days31to90: 'De 31 à 90 jours',
+                                            days91to180: 'De 91 à 180 jours',
+                                            days181to365: 'De 181 à 365 jours',
+                                            over365: 'Plus de 365 jours',
+                                        } %}
+                                            <tr><th scope="row">{{ label }}</th><td>{{ attribute(kpis.delayGroups, key) }}</td></tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+{% endblock %}
