@@ -39,14 +39,16 @@
         </div>
     {% endif %}
     {% if is_granted('SIGN_EDIT_ACTIVE', signalement) %}
-        {% if not signalement.isNotOccupant and not signalement.mailDeclarant and not tiersInvitation %}
-            <div data-ajax-form>
-                {% include 'back/signalement/view/panels/_panel-invite-tiers.html.twig' %}
-            </div>
+        {% if is_granted('SIGN_INVITE_TIERS_AIDANT', signalement) %}
+            {% if not tiersInvitation %}
+                <div data-ajax-form>
+                    {% include 'back/signalement/view/panels/_panel-invite-tiers.html.twig' %}
+                </div>
+            {% endif %}
         {% else %}
-        <div data-ajax-form>
-            {% include 'back/signalement/view/panels/_panel-edit-coordonnees-tiers.html.twig' %}
-        </div>
+            <div data-ajax-form>
+                {% include 'back/signalement/view/panels/_panel-edit-coordonnees-tiers.html.twig' %}
+            </div>
         {% endif %}
         <div data-ajax-form>
             {% include 'back/signalement/view/panels/_panel-edit-coordonnees-foyer.html.twig' %}

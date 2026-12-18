@@ -70,7 +70,7 @@ class CoordonneesOccupantType extends AbstractType
         ];
         $labelMailOccupant = 'Adresse e-mail';
         // mail obligatoire si occupant déclarant
-        if (!$signalement->isTiersDeclarant()) {
+        if ($signalement->isOccupantDeclarant()) {
             $constraintsMailOccupant[] = new Assert\NotBlank(
                 message: 'L\'adresse e-mail est obligatoire.',
                 groups: ['fo_coordonnees_occupant'],

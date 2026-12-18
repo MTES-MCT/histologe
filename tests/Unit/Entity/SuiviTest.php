@@ -3,6 +3,7 @@
 namespace App\Tests\Unit\Entity;
 
 use App\Entity\Address;
+use App\Entity\Enum\ProfileDeclarant;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\Partner;
 use App\Entity\Signalement;
@@ -30,6 +31,7 @@ class SuiviTest extends KernelTestCase
             ->setPrenomOccupant('Marie')
             ->setNomDeclarant('Durand')
             ->setPrenomDeclarant('Paul')
+            ->setProfileDeclarant(ProfileDeclarant::TIERS_PARTICULIER)
             ->setIsNotOccupant(true);
 
         $this->occupant = $this->createUser([User::ROLE_USAGER], 'Marie', 'Martin');
@@ -120,6 +122,22 @@ class SuiviTest extends KernelTestCase
         $suivi = $this->createSuivi(SuiviCategory::MESSAGE_USAGER, $this->declarant);
 
         $this->assertSame('DECLARANT : Paul DURAND', $suivi->getCreatedByLabel());
+    }
+
+    public function testCreatedByLabelAutomaticSuiviFromTiersAidant(): void
+    {
+        $this->setTiersAidantOnSignalement();
+        $suivi = $this->createSuivi(SuiviCategory::MESSAGE_USAGER, $this->declarant);
+
+        $this->assertSame('TIERS AIDANT : Paul DURAND', $suivi->getCreatedByLabel());
+    }
+
+    public function testCreatedByLabelAutomaticSuiviFromOccupantWithTiersAidant(): void
+    {
+        $this->setTiersAidantOnSignalement();
+        $suivi = $this->createSuivi(SuiviCategory::MESSAGE_USAGER, $this->occupant);
+
+        $this->assertSame('OCCUPANT : Marie MARTIN', $suivi->getCreatedByLabel());
     }
 
     // getCreatedByLabel : suivis agent
@@ -242,6 +260,14 @@ class SuiviTest extends KernelTestCase
         $suivi = $this->createSuivi(SuiviCategory::SIGNALEMENT_IS_CLOSED);
 
         $this->assertSame('', $suivi->getCreatedByLabel());
+    }
+
+    private function setTiersAidantOnSignalement(): void
+    {
+        $this->signalement
+            ->setProfileDeclarant(ProfileDeclarant::LOCATAIRE)
+            ->setIsNotOccupant(false)
+            ->setMailDeclarant('paul.durand@example.com');
     }
 
     private function createSuivi(SuiviCategory $category, ?User $createdBy = null, ?Partner $partner = null): Suivi

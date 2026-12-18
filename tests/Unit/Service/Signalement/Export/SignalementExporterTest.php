@@ -6,6 +6,8 @@ use App\Dto\SignalementExport;
 use App\Entity\User;
 use App\Manager\SignalementManager;
 use App\Service\Signalement\Export\SignalementExporter;
+use App\Service\Signalement\Export\SignalementExportHeader;
+use App\Service\Signalement\Export\SignalementExportSelectableColumns;
 use App\Tests\UserHelper;
 use App\Utils\ExportFormat;
 use OpenSpout\Reader\CSV\Options as CsvReaderOptions;
@@ -87,6 +89,61 @@ class SignalementExporterTest extends TestCase
         unlink($tmpFile);
 
         $this->assertSame($expected, $rows[1][0]);
+    }
+
+    public function testHeadersAreInSyncWithDtoAndSelectableColumns(): void
+    {
+        $headers = SignalementExportHeader::getHeaders();
+
+        $this->assertCount(\count(get_object_vars(new SignalementExport())), $headers);
+        foreach (SignalementExportSelectableColumns::getColumns() as $key => $column) {
+            if ('GEOLOCALISATION' === $key) {
+                $this->assertContains('Longitude', $headers);
+                $this->assertContains('Latitude', $headers);
+                continue;
+            }
+            $this->assertContains($column['name'], $headers, \sprintf('La colonne "%s" n\'a pas d\'en-tête correspondant.', $key));
+        }
+    }
+
+    public function testLoadWithTiersDeclarantAndTiersAidantColumns(): void
+    {
+        /** @var MockObject&SignalementManager */
+        $signalementManager = $this->createMock(SignalementManager::class);
+        $user = $this->getUserFromRole(User::ROLE_ADMIN);
+        $selectedColumns = ['REFERENCE', 'NOM_TIERS_DECLARANT', 'EMAIL_TIERS_DECLARANT', 'NOM_TIERS_AIDANT', 'PRENOM_TIERS_AIDANT', 'EMAIL_TIERS_AIDANT'];
+
+        $signalementManager->expects($this->once())->method('findSignalementAffectationIterable')
+            ->willReturn($this->getSignalementExportGenerator([
+                new SignalementExport(
+                    reference: '2023-01',
+                    tiersDeclarantNom: 'Durand',
+                    tiersDeclarantMail: 'durand@example.com',
+                    tiersAidantNom: '-',
+                    tiersAidantPrenom: '-',
+                    tiersAidantMail: '-',
+                ),
+                new SignalementExport(
+                    reference: '2023-02',
+                    tiersDeclarantNom: '-',
+                    tiersDeclarantMail: '-',
+                    tiersAidantNom: 'Martin',
+                    tiersAidantPrenom: 'Paul',
+                    tiersAidantMail: 'martin@example.com',
+                ),
+            ]));
+
+        $tmpFile = sys_get_temp_dir().'/export_test_'.uniqid().'.'.ExportFormat::FORMAT_CSV;
+        (new SignalementExporter($signalementManager))->write($user, ExportFormat::FORMAT_CSV, $tmpFile, [], $selectedColumns);
+        $rows = $this->readFile($tmpFile, ExportFormat::FORMAT_CSV);
+        unlink($tmpFile);
+
+        $this->assertSame(
+            ['Référence', 'Nom tiers déclarant', 'E-mail tiers déclarant', 'Nom tiers aidant', 'Prénom tiers aidant', 'E-mail tiers aidant'],
+            $rows[0]
+        );
+        $this->assertSame(['2023-01', 'Durand', 'durand@example.com', '-', '-', '-'], $rows[1]);
+        $this->assertSame(['2023-02', '-', '-', 'Martin', 'Paul', 'martin@example.com'], $rows[2]);
     }
 
     /**

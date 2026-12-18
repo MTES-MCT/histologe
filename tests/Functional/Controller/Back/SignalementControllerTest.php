@@ -96,6 +96,44 @@ class SignalementControllerTest extends WebTestCase
         );
     }
 
+    #[DataProvider('provideUsersForTiersAidantInvitation')]
+    public function testInviteTiersAidantDisplayedForUsersWhoCanEdit(string $email): void
+    {
+        self::ensureKernelShutdown();
+        $client = static::createClient();
+        /** @var UserRepository $userRepository */
+        $userRepository = static::getContainer()->get(UserRepository::class);
+        /** @var UrlGeneratorInterface $generatorUrl */
+        $generatorUrl = static::getContainer()->get(UrlGeneratorInterface::class);
+
+        // Signalement V2 actif, déposé par l'occupant, sans tiers aidant
+        $signalement = static::getContainer()->get(SignalementRepository::class)->findOneBy(['uuid' => '00000000-0000-0000-2024-000000000012']);
+        // L'agent de la CAF 30 doit pouvoir éditer : son affectation est acceptée
+        foreach ($signalement->getAffectations() as $affectation) {
+            if ('CAF 30' === $affectation->getPartner()->getNom()) {
+                $affectation->setStatut(AffectationStatus::ACCEPTED);
+            }
+        }
+        static::getContainer()->get('doctrine.orm.entity_manager')->flush();
+
+        $route = $generatorUrl->generate('back_signalement_view', ['uuid' => $signalement->getUuid()]);
+        $client->loginUser($userRepository->findOneBy(['email' => $email]));
+        $client->request('GET', $route);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertAnySelectorTextContains('h4', 'Coordonnées du tiers aidant');
+        $this->assertSelectorExists('button[data-panel-open="panel-invite-tiers"]');
+        $this->assertSelectorExists('#panel-invite-tiers');
+        $this->assertSelectorNotExists('button[data-panel-open="panel-edit-coordonnees-tiers"]');
+        $this->assertSelectorNotExists('#panel-edit-coordonnees-tiers');
+    }
+
+    public static function provideUsersForTiersAidantInvitation(): \Generator
+    {
+        yield 'Super admin' => ['admin-01@signal-logement.fr'];
+        yield 'Agent partenaire affecté' => ['user-partenaire-30@signal-logement.fr'];
+    }
+
     public static function provideRoleSignalementRoutes(): \Generator
     {
         yield 'SA - Nouveau' => [
