@@ -139,7 +139,7 @@ class ArreteRequest implements RequestInterface
         }
     }
 
-    public function getDate(): \DateTimeImmutable
+    public function getDateImmutable(): \DateTimeImmutable
     {
         if (null === $this->date) {
             throw new \LogicException('Date is not set');
@@ -148,7 +148,7 @@ class ArreteRequest implements RequestInterface
         return new \DateTimeImmutable($this->date);
     }
 
-    public function getType(): ArreteType
+    public function getArreteType(): ArreteType
     {
         if (null === $this->type) {
             throw new \LogicException('Type is not set');

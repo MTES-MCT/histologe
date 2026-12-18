@@ -46,6 +46,7 @@ class ArreteDescriptionGeneratorTest extends TestCase
         $dossierArreteSISH = $this->createStub(DossierArreteSISH::class);
         $dossierArreteSISH->method('getArreteNumero')->willReturn('2023/DD13/00664');
         $dossierArreteSISH->method('getArreteDate')->willReturn('14/06/2023');
+        $dossierArreteSISH->method('getArreteType')->willReturn('Arrêté L.511-11 - Suroccupation');
         $dossierArreteSISH->method('getArreteModificatifNumero')->willReturn('AM001');
         $dossierArreteSISH->method('getArreteModificatifDate')->willReturn('01/07/2023');
         $dossierArreteSISH->method('getArreteMLDate')->willReturn(null);
@@ -59,6 +60,7 @@ class ArreteDescriptionGeneratorTest extends TestCase
         $dossierArreteSISH = $this->createStub(DossierArreteSISH::class);
         $dossierArreteSISH->method('getArreteNumero')->willReturn('2023/DD13/00664');
         $dossierArreteSISH->method('getArreteDate')->willReturn('14/06/2023');
+        $dossierArreteSISH->method('getArreteType')->willReturn('Arrêté L.511-11 - Suroccupation');
         $dossierArreteSISH->method('getArreteMLDate')->willReturn('07/08/2023');
         $dossierArreteSISH->method('getArreteMLNumero')->willReturn('ML001');
         $dossierArreteSISH->method('getArreteModificatifNumero')->willReturn(null);
@@ -73,6 +75,7 @@ class ArreteDescriptionGeneratorTest extends TestCase
         $dossierArreteSISH = $this->createStub(DossierArreteSISH::class);
         $dossierArreteSISH->method('getArreteNumero')->willReturn('2023/DD13/00664');
         $dossierArreteSISH->method('getArreteDate')->willReturn('14/06/2023');
+        $dossierArreteSISH->method('getArreteType')->willReturn('Arrêté L.511-11 - Suroccupation');
         $dossierArreteSISH->method('getArreteModificatifNumero')->willReturn('AM001');
         $dossierArreteSISH->method('getArreteModificatifDate')->willReturn('01/07/2023');
         $dossierArreteSISH->method('getArreteMLDate')->willReturn('07/08/2023');
@@ -104,6 +107,7 @@ class ArreteDescriptionGeneratorTest extends TestCase
         $dossierArreteSISH = $this->createStub(DossierArreteSISH::class);
         $dossierArreteSISH->method('getArreteNumero')->willReturn('2023/DD13/00664');
         $dossierArreteSISH->method('getArreteDate')->willReturn('14/06/2023');
+        $dossierArreteSISH->method('getArreteType')->willReturn('Arrêté L.511-11 - Suroccupation');
         $dossierArreteSISH->method('getArreteModificatifNumero')->willReturn('AM001');
         $dossierArreteSISH->method('getArreteModificatifDate')->willReturn(null);
         $dossierArreteSISH->method('getArreteMLDate')->willReturn('07/08/2023');
@@ -253,6 +257,7 @@ class ArreteDescriptionGeneratorTest extends TestCase
         $dossierArreteSISH = $this->createStub(DossierArreteSISH::class);
         $dossierArreteSISH->method('getArreteNumero')->willReturn('2023/DD13/00664');
         $dossierArreteSISH->method('getArreteDate')->willReturn('14/06/2023');
+        $dossierArreteSISH->method('getArreteType')->willReturn('Arrêté L.511-11 - Suroccupation');
         $dossierArreteSISH->method('getArreteMLDate')->willReturn('01/02/2026');
         $dossierArreteSISH->method('getArreteMLNumero')->willReturn('APML45K09O');
         $dossierArreteSISH->method('getDossNum')->willReturn('2023/DD13/0010');

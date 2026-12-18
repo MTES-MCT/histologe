@@ -44,8 +44,8 @@ class ArreteManager
         return null !== $this->arreteRepository->findOneBy([
             'arreteCreationSource' => ArreteCreationSource::API,
             'signalement' => $signalement,
-            'dateArrete' => $arreteRequest->getDate(),
-            'arreteType' => $arreteRequest->getType(),
+            'dateArrete' => $arreteRequest->getDateImmutable(),
+            'arreteType' => $arreteRequest->getArreteType(),
         ]);
     }
 
@@ -61,8 +61,8 @@ class ArreteManager
         ];
 
         $arrete = $this->arreteFactory->createInstance(
-            dateArrete: $arreteRequest->getDate(),
-            arreteType: $arreteRequest->getType(),
+            dateArrete: $arreteRequest->getDateImmutable(),
+            arreteType: $arreteRequest->getArreteType(),
             address: $signalement->getAddress(),
             dateMainLevee: $arreteRequest->mainLeveeDate ? new \DateTimeImmutable($arreteRequest->mainLeveeDate) : null,
             additionalInformation: $additionalInformation,
