@@ -105,7 +105,7 @@ worker-exec-failed: ## Consume failed queue
 
 worker-consume: ## Consume local queue for debug
 	@echo -e '\e[1;32mConsume queue\032'
-	@bash -l -c '$(DOCKER_COMP) exec -it signal_logement_phpworker php bin/console messenger:consume async_priority_high async -vvv'
+	@bash -l -c '$(DOCKER_COMP) exec -it signal_logement_phpworker php bin/console messenger:consume async_priority_high async scheduler_health_check -vvv'
 
 scheduler-consume: ## Consume scheduler for debug
 	@echo -e '\e[1;32mConsume scheduler\033[0m'

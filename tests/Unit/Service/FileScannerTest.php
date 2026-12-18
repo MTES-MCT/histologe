@@ -17,7 +17,7 @@ class FileScannerTest extends TestCase
         $parameterBag = $this->createStub(ParameterBagInterface::class);
         $logger = $this->createStub(LoggerInterface::class);
 
-        $fileScanner = new FileScanner($scanner, $parameterBag, $logger, true);
+        $fileScanner = new FileScanner($scanner, $parameterBag, $logger, true, 'local');
         $result = $fileScanner->isClean('');
 
         $this->assertFalse($result, 'Should return false for empty file path.');
@@ -49,7 +49,7 @@ class FileScannerTest extends TestCase
             }))
             ->willReturn($scannedFile);
 
-        $fileScanner = new FileScanner($scanner, $parameterBag, $logger, true);
+        $fileScanner = new FileScanner($scanner, $parameterBag, $logger, true, 'local');
 
         $dummyFilePath = 'tmp/dummy.txt';
         file_put_contents($dummyFilePath, 'dummy content');
