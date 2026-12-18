@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Enum\PartnerType;
 use App\Entity\Partner;
+use App\Entity\Territory;
 use App\Entity\UserApiPermission;
 use App\Form\Type\TerritoryChoiceType;
 use Doctrine\ORM\EntityRepository;
@@ -31,7 +32,10 @@ class UserApiPermissionType extends AbstractType
             ->add('partner', null, [
                 'label' => 'Partenaire',
                 'choice_label' => static function (Partner $partner): string {
-                    return $partner->getTerritory()->getZip().' - '.$partner->getNom();
+                    /** @var Territory $territory */
+                    $territory = $partner->getTerritory();
+
+                    return $territory->getZip().' - '.$partner->getNom();
                 },
                 'query_builder' => static function (EntityRepository $er) {
                     return $er->createQueryBuilder('p')
@@ -42,7 +46,10 @@ class UserApiPermissionType extends AbstractType
                         ->addOrderBy('p.nom', \SortDirection::Ascending);
                 },
                 'choice_attr' => static function (Partner $partner) {
-                    return ['data-territoryid' => $partner->getTerritory()->getId()];
+                    /** @var Territory $territory */
+                    $territory = $partner->getTerritory();
+
+                    return ['data-territoryid' => $territory->getId()];
                 },
             ])
             ->add('territory', TerritoryChoiceType::class)

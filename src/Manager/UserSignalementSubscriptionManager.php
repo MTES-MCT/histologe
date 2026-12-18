@@ -57,7 +57,7 @@ class UserSignalementSubscriptionManager
     {
         $signalement = $affectation->getSignalement();
         $user = $this->security->getUser();
-        /** @var ?User $createdBy */
+        /** @var User $createdBy */
         $createdBy = $user ?: $this->userRepository->findOneBy(['email' => $this->userSystemEmail]);
         foreach ($affectation->getPartner()->getUsers() as $userPartner) {
             if ($userPartner->isApiUser()) {

@@ -58,8 +58,14 @@ class PhoneType extends AbstractType
                 $phoneNumber = $phoneNumberUtil->parse($phoneNumberStr);
                 if ($phoneNumberUtil->isPossibleNumber($phoneNumber)) {
                     // Si le numéro ne permet pas de déterminer la région, on prend la région principale de l'indicatif
-                    $view->vars['selectedRegion'] = $phoneNumberUtil->getRegionCodeForNumber($phoneNumber)
-                        ?? $phoneNumberUtil->getRegionCodeForCountryCode($phoneNumber->getCountryCode());
+                    $selectedRegion = $phoneNumberUtil->getRegionCodeForNumber($phoneNumber);
+                    if (null === $selectedRegion) {
+                        $countryCode = $phoneNumber->getCountryCode();
+                        if (null !== $countryCode) {
+                            $selectedRegion = $phoneNumberUtil->getRegionCodeForCountryCode($countryCode);
+                        }
+                    }
+                    $view->vars['selectedRegion'] = $selectedRegion ?? 'FR';
                     $view->vars['inputNumber'] = str_pad('', $phoneNumber->getNumberOfLeadingZeros(), '0');
                     $view->vars['inputNumber'] .= $phoneNumber->getNationalNumber();
                 } else {

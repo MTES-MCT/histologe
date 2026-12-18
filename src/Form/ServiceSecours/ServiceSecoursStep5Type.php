@@ -139,7 +139,7 @@ class ServiceSecoursStep5Type extends AbstractType
             $choices[$desordre->getLabelCritere()] = $slug;
 
             $precision = $desordre->getDesordrePrecisions()->first();
-            $hints[$slug] = $precision ? $precision->getLabel() : '';
+            $hints[$slug] = $precision ? (string) $precision->getLabel() : '';
         }
 
         return ['choices' => $choices, 'hints' => $hints];

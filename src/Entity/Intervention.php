@@ -11,7 +11,6 @@ use App\Entity\Enum\InterventionType;
 use App\Entity\Enum\PartnerType;
 use App\Entity\Enum\ProcedureType;
 use App\Repository\InterventionRepository;
-use App\Service\TimezoneProvider;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -133,7 +132,7 @@ class Intervention implements EntityHistoryInterface, EntitySanitizerInterface
 
     public function getScheduledAt(): \DateTimeImmutable
     {
-        $timezone = $this->getSignalement()->getTimezone() ?? TimezoneProvider::TIMEZONE_EUROPE_PARIS;
+        $timezone = $this->getSignalement()->getTimezone();
         $scheduledDateConverted = $this->scheduledAt->setTimezone(new \DateTimeZone($timezone));
 
         return $scheduledDateConverted;

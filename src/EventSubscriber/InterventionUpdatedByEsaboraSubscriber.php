@@ -48,7 +48,7 @@ readonly class InterventionUpdatedByEsaboraSubscriber implements EventSubscriber
         // Pour l'instant le seul besoin remonté par SISH est celui de la modification de date
         // Mais l'opérateur pourrait aussi être modifié (que ce soit ARS ou un opérateur externe)
         $isInPast = new \DateTimeImmutable() > $intervention->getScheduledAt() && Intervention::STATUS_DONE === $intervention->getStatus();
-        $timezone = $signalement->getTimezone() ?? 'Europe/Paris';
+        $timezone = $signalement->getTimezone();
         $description = $this->suiviDescriptionHelper->buildDescriptionForCreation(
             $suiviCategory,
             [

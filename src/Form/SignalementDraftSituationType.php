@@ -28,11 +28,11 @@ class SignalementDraftSituationType extends AbstractType
         /** @var Signalement $signalement */
         $signalement = $builder->getData();
 
-        $bail = $signalement->getTypeCompositionLogement()->getBailDpeBail();
-        $dpe = $signalement->getTypeCompositionLogement()->getBailDpeDpe();
-        $classeEnergetique = $signalement->getTypeCompositionLogement()->getBailDpeClasseEnergetique();
-        $dateDpe = $signalement->getTypeCompositionLogement()->getDesordresLogementChauffageDetailsDpeAnnee();
-        $etatDesLieux = $signalement->getTypeCompositionLogement()->getBailDpeEtatDesLieux();
+        $bail = $signalement->getTypeCompositionLogement()?->getBailDpeBail();
+        $dpe = $signalement->getTypeCompositionLogement()?->getBailDpeDpe();
+        $classeEnergetique = $signalement->getTypeCompositionLogement()?->getBailDpeClasseEnergetique();
+        $dateDpe = $signalement->getTypeCompositionLogement()?->getDesordresLogementChauffageDetailsDpeAnnee();
+        $etatDesLieux = $signalement->getTypeCompositionLogement()?->getBailDpeEtatDesLieux();
         $payementLoyersAJour = $signalement->getInformationComplementaire() ? $signalement->getInformationComplementaire()->getInformationsComplementairesSituationOccupantsLoyersPayes() : '';
         $allocataire = '';
         if ('0' === $signalement->getIsAllocataire()) {
@@ -40,7 +40,7 @@ class SignalementDraftSituationType extends AbstractType
         } elseif (!empty($signalement->getIsAllocataire())) {
             $allocataire = 'oui';
         }
-        $caisseAllocation = ('CAF' === mb_strtoupper($signalement->getIsAllocataire()) || 'MSA' === mb_strtoupper($signalement->getIsAllocataire())) ? $signalement->getIsAllocataire() : '';
+        $caisseAllocation = ('CAF' === mb_strtoupper((string) $signalement->getIsAllocataire()) || 'MSA' === mb_strtoupper((string) $signalement->getIsAllocataire())) ? $signalement->getIsAllocataire() : '';
         $dateNaissanceAllocataire = $signalement->getDateNaissanceOccupant();
         $numeroAllocataire = $signalement->getNumAllocataire();
         $typeAllocation = $signalement->getInformationComplementaire() ? $signalement->getInformationComplementaire()->getInformationsComplementairesSituationOccupantsTypeAllocation() : '';

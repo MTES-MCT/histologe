@@ -44,8 +44,8 @@ class ArreteManager
         return null !== $this->arreteRepository->findOneBy([
             'arreteCreationSource' => ArreteCreationSource::API,
             'signalement' => $signalement,
-            'dateArrete' => new \DateTimeImmutable($arreteRequest->date),
-            'arreteType' => ArreteType::fromLabel($arreteRequest->type),
+            'dateArrete' => $arreteRequest->getDateImmutable(),
+            'arreteType' => $arreteRequest->getArreteType(),
         ]);
     }
 
@@ -61,8 +61,8 @@ class ArreteManager
         ];
 
         $arrete = $this->arreteFactory->createInstance(
-            dateArrete: new \DateTimeImmutable($arreteRequest->date),
-            arreteType: ArreteType::fromLabel($arreteRequest->type),
+            dateArrete: $arreteRequest->getDateImmutable(),
+            arreteType: $arreteRequest->getArreteType(),
             address: $signalement->getAddress(),
             dateMainLevee: $arreteRequest->mainLeveeDate ? new \DateTimeImmutable($arreteRequest->mainLeveeDate) : null,
             additionalInformation: $additionalInformation,
@@ -179,6 +179,7 @@ class ArreteManager
      */
     private function createSuiviAndNotifyArrete(Arrete $arrete, Affectation $affectation, array $changedInformations = []): void
     {
+        /** @var Signalement $signalement */
         $signalement = $arrete->getSignalement();
         $userSystem = $this->userManager->getSystemUser();
 

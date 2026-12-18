@@ -60,10 +60,10 @@ class SignalementDraftManager
     ): ?array {
         $signalementDraft
             ->setPayload($payload)
-            ->setCurrentStep($signalementDraftRequest->getCurrentStep())
+            ->setCurrentStep((string) $signalementDraftRequest->getCurrentStep())
             ->setAddressComplete($signalementDraftRequest->getAdresseLogementAdresse())
             ->setEmailDeclarant(SignalementDraftHelper::getEmailDeclarant($signalementDraftRequest))
-            ->setProfileDeclarant(ProfileDeclarant::from(strtoupper($signalementDraftRequest->getProfil())))
+            ->setProfileDeclarant(ProfileDeclarant::from(strtoupper((string) $signalementDraftRequest->getProfil())))
             ->setBailleurPrevenuAt(
                 SignalementDraftHelper::computeBailleurPrevenuAtFromRequest($signalementDraftRequest)
             );

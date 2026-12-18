@@ -60,6 +60,7 @@ class UserType extends AbstractType
             'label' => 'Territoire',
             'help' => 'Sélectionnez un territoire pour afficher les partenaires.',
         ]);
+        /** @param FormInterface<User> $form */
         $formModifier = function (FormInterface $form, ?Territory $territory = null) use ($user) {
             $partners = null === $territory ?
             $this->partnerRepository->findAllWithoutTerritory()
@@ -88,7 +89,9 @@ class UserType extends AbstractType
             FormEvents::POST_SUBMIT,
             static function (FormEvent $event) use ($formModifier) {
                 $territory = $event->getForm()->getData();
-                $formModifier($event->getForm()->getParent(), $territory);
+                /** @var FormInterface<User> $formParent */
+                $formParent = $event->getForm()->getParent();
+                $formModifier($formParent, $territory);
             }
         );
     }

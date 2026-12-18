@@ -97,7 +97,7 @@ class SuiviManager
             $suivi->addSuiviFile($suiviFile);
         }
         // abonnement au signalement si le suivi est crée par un agent non abonné
-        if ($createSubscription && $this->userSignalementSubscriptionManager->doesUserNeedSubscription($user, $suivi->getCategory(), $signalement)) {
+        if ($user && $createSubscription && $this->userSignalementSubscriptionManager->doesUserNeedSubscription($user, $suivi->getCategory(), $signalement)) {
             $this->userSignalementSubscriptionManager->createOrGet(
                 userToSubscribe: $user,
                 signalement: $signalement,
@@ -208,14 +208,15 @@ class SuiviManager
         $isVisibleForUsager = false;
         $context = null;
 
-        if (
-            \array_key_exists($documentType?->value, DocumentType::getOrderedProcedureList())
+        if ($documentType
+            && \array_key_exists($documentType->value, DocumentType::getOrderedProcedureList())
             && null === $intervention
         ) {
             $context = 'procedure';
         }
 
-        if (\array_key_exists($documentType?->value, DocumentType::getOrderedSituationList())) {
+        if ($documentType
+            && \array_key_exists($documentType->value, DocumentType::getOrderedSituationList())) {
             $isVisibleForUsager = true;
             $context = 'situation';
         }
@@ -301,7 +302,7 @@ class SuiviManager
         $logementVacant = null;
         $filesToAttach = [];
         foreach ($suivisDelayed as $suiviDelayed) {
-            $type = $suiviDelayed->getSuiviDelayedType()->value;
+            $type = $suiviDelayed->getSuiviDelayedType()?->value;
             if ($suiviDelayed->getChanges()) {
                 if ($type === SuiviDelayedType::BO_EDIT_OCCUPATION_LOGEMENT->value) {
                     // seul le dernier changement d'occupation compte, l'entrée garde la position du type dans la liste

@@ -116,7 +116,9 @@ class AgentSelectionType extends AbstractType
 
         if ($options['only_rt']) {
             if ($this->currentUser->isSuperAdmin()) {
-                $choicesAgents = $this->userRepository->findActiveTerritoryAdmins($signalement->getAddress()->getTerritory()->getId());
+                /** @var int $territoryId */
+                $territoryId = $signalement->getAddress()->getTerritory()->getId();
+                $choicesAgents = $this->userRepository->findActiveTerritoryAdmins($territoryId);
             } elseif ($this->currentUser->isTerritoryAdmin()) {
                 $choicesAgents = $this->userRepository->findActiveTerritoryAdminsInPartner($partner);
             }
