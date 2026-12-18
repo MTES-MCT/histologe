@@ -51,10 +51,7 @@ class HealthCheckRunner
             $version = null;
 
             if (HealthCheckStatus::UP === $status) {
-                try {
-                    $version = $healthChecker->getVersion();
-                } catch (\Throwable) {
-                }
+                $version = $this->getVersion($healthChecker);
             }
 
             $healthCheckResult = new HealthCheckResult()
@@ -75,5 +72,16 @@ class HealthCheckRunner
         }
 
         return $healthCheckResults;
+    }
+
+    private function getVersion(HealthCheckerInterface $healthChecker): ?string
+    {
+        try {
+            $version = $healthChecker->getVersion();
+        } catch (\Throwable) {
+            $version = null;
+        }
+
+        return $version;
     }
 }
