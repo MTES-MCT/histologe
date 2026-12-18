@@ -64,8 +64,19 @@
             {% endif %}
             <br>
             {% if suivi.isVisibleForUsager and suivi.category not in enum('App\\Entity\\Enum\\SuiviCategory').categoriesSubmittedByUsager %}
-                <span class="fr-badge fr-badge--{{ suivi.isSeenByUsager ? 'success fr-background--notif-info' : 'error fr-background--notif-error' }} fr-mt-1v">{{ suivi.isSeenByUsager ? 'Lu par l\'usager' : 'Non lu par l\'usager' }}</span>
+                {% if suivi.isSeenByUsager %}
+                    <div class="fr-text-default--success fr-mt-1v">
+                        <span class="fr-icon-checkbox-circle-fill" aria-hidden="true"></span> 
+                        Lu par l'usager
+                    </div>
+                {% else %}
+                    <div class="fr-text-default--error fr-mt-1v">
+                        <span class="fr-icon-error-line" aria-hidden="true"></span> 
+                        Non lu par l'usager
+                    </div>
+                {% endif %}
             {% endif %}
+            {% include 'back/signalement/view/_suivis-seen-by-partners.html.twig' %}
         </div>
         {% if is_granted('SUIVI_DELETE', suivi) or is_granted('SUIVI_EDIT', suivi) %}
             <div class="fr-col-1 fr-text--right">

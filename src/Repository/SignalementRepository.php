@@ -1037,6 +1037,17 @@ class SignalementRepository extends ServiceEntityRepository
         return $qb->getQuery()->getOneOrNullResult();
     }
 
+    public function findOneByUuidWithSuivisAndSuiviViews(string $uuid): ?Signalement
+    {
+        $qb = $this->createQueryBuilder('s');
+        $qb->select('s', 'su', 'sv');
+        $qb->leftJoin('s.suivis', 'su');
+        $qb->leftJoin('su.suiviViews', 'sv');
+        $qb->where('s.uuid = :uuid')->setParameter('uuid', $uuid);
+
+        return $qb->getQuery()->getOneOrNullResult();
+    }
+
     /**
      * @param array<string, mixed>       $criteria
      * @param array<string, string>|null $orderBy

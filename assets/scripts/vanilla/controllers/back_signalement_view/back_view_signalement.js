@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/browser';
 import { loadWindowWithLocalStorage } from '../../services/ui/list_filter_helper.js';
 import { btnSignalementFileDeleteAddEventListeners } from '../../services/file/file_delete.js';
 import { btnSignalementFileEditAddEventListeners } from '../../controllers/back_signalement_edit_file/back_signalement_edit_file.js';
@@ -315,6 +316,49 @@ export function updateBtnAddSuiviForm() {
 ['add_suivi_isVisibleForUsager', 'add_suivi_isVisibleForBailleur'].forEach((id) => {
   document?.getElementById(id)?.addEventListener('change', updateBtnAddSuiviForm);
 });
+
+initMarkActivityAsSeen();
+
+// Le DSFR émet dsfr.disclose à chaque ouverture de l'onglet, y compris à l'affichage initial
+//les suivis et notifications ne sont marqués comme vus que lorsque l'onglet est réellement affiché.
+function initMarkActivityAsSeen() {
+  const activitePanel = document.getElementById('tabpanel-activite-panel');
+  const url = activitePanel?.dataset.markAsSeenUrl;
+  if (!url) {
+    return;
+  }
+
+  let isMarkedAsSeen = false;
+  let isPending = false;
+  activitePanel.addEventListener('dsfr.disclose', async (event) => {
+    if (event.target !== activitePanel || isMarkedAsSeen || isPending) {
+      return;
+    }
+    isPending = true;
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        body: new URLSearchParams({ _token: activitePanel.dataset.markAsSeenToken }),
+      });
+      if (!response.ok || response.redirected) {
+        throw new Error(`Erreur HTTP ${response.status} lors du marquage de l'activité`);
+      }
+      const { notificationCount } = await response.json();
+      document.querySelectorAll('.notification-icon .notification-count').forEach((counter) => {
+        counter.textContent = `(${notificationCount})`;
+        counter.classList.toggle('fr-hidden', notificationCount === 0);
+      });
+      document.querySelectorAll('.notification-icon .notification-badge').forEach((badge) => {
+        badge.classList.toggle('fr-hidden', notificationCount === 0);
+      });
+      isMarkedAsSeen = true;
+    } catch (error) {
+      Sentry.captureException(error);
+    } finally {
+      isPending = false;
+    }
+  });
+}
 
 document
   ?.getElementById('fr-modal-historique-affectation')

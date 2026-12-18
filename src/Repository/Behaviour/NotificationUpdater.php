@@ -5,6 +5,9 @@ namespace App\Repository\Behaviour;
 use App\Entity\Enum\NotificationType;
 use App\Entity\Notification;
 use App\Entity\User;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 
 class NotificationUpdater
@@ -18,26 +21,59 @@ class NotificationUpdater
      */
     public function markAsSeenForUser(User $user, array $ids = []): void
     {
-        $qb = $this->entityManager->createQueryBuilder();
-        $qb->update(Notification::class, 'n')
-            ->set('n.isSeen', true)
-            ->where('n.user = :user')
-            ->setParameter('user', $user)
-            ->andWhere('n.type IN (:nouveau_suivi, :nouvelle_mention, :cloture_signalement, :nouvel_abonnement, :demande_abandon_procedure)')
-            ->setParameter('nouveau_suivi', NotificationType::NOUVEAU_SUIVI)
-            ->setParameter('nouvelle_mention', NotificationType::NOUVELLE_MENTION)
-            ->setParameter('cloture_signalement', NotificationType::CLOTURE_SIGNALEMENT)
-            ->setParameter('nouvel_abonnement', NotificationType::NOUVEL_ABONNEMENT)
-            ->setParameter('demande_abandon_procedure', NotificationType::DEMANDE_ABANDON_PROCEDURE)
-            ->andWhere('n.deleted = :deleted')
-            ->setParameter('deleted', false);
+        $connection = $this->entityManager->getConnection();
+        [$whereClause, $params, $paramTypes] = $this->buildEditableNotificationsFilter($user, $ids);
 
-        if (\count($ids)) {
-            $qb->andWhere('n.id IN (:ids)')
-                ->setParameter('ids', $ids);
+        // marque les notifications vues
+        $connection->executeStatement(
+            'UPDATE notification n SET is_seen = TRUE WHERE '.$whereClause,
+            $params,
+            $paramTypes
+        );
+
+        // compatibilité Mysql/PostgreSQL
+        $isPostgres = $connection->getDatabasePlatform() instanceof PostgreSQLPlatform;
+        $insertPrefix = $isPostgres ? 'INSERT INTO' : 'INSERT IGNORE INTO';
+        $conflictSuffix = $isPostgres ? ' ON CONFLICT (suivi_id, user_id, usager) DO NOTHING' : '';
+
+        // marque les suivis liés aux notifications vus
+        $connection->executeStatement(
+            $insertPrefix.' suivi_view (suivi_id, user_id, usager, created_at)
+            SELECT DISTINCT n.suivi_id, n.user_id, FALSE, CURRENT_TIMESTAMP
+            FROM notification n
+            WHERE '.$whereClause.' AND n.suivi_id IS NOT NULL'.$conflictSuffix,
+            $params,
+            $paramTypes,
+        );
+    }
+
+    /**
+     * @param array<int, int|string> $ids
+     *
+     * @return array{string, array<string, mixed>, array<string, ParameterType|ArrayParameterType>}
+     */
+    private function buildEditableNotificationsFilter(User $user, array $ids = []): array
+    {
+        $conditions = ['n.user_id = :userId', 'n.type IN (:types)', 'n.deleted = false'];
+        $params = [
+            'userId' => $user->getId(),
+            'types' => [
+                NotificationType::NOUVEAU_SUIVI->value,
+                NotificationType::NOUVELLE_MENTION->value,
+                NotificationType::CLOTURE_SIGNALEMENT->value,
+                NotificationType::NOUVEL_ABONNEMENT->value,
+                NotificationType::DEMANDE_ABANDON_PROCEDURE->value,
+            ],
+        ];
+        $paramTypes = ['userId' => ParameterType::INTEGER, 'types' => ArrayParameterType::STRING];
+
+        if ([] !== $ids) {
+            $conditions[] = 'n.id IN (:ids)';
+            $params['ids'] = array_map('intval', $ids);
+            $paramTypes['ids'] = ArrayParameterType::INTEGER;
         }
 
-        $qb->getQuery()->execute();
+        return [implode(' AND ', $conditions), $params, $paramTypes];
     }
 
     /**
