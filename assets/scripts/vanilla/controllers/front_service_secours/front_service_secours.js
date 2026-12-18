@@ -12,6 +12,8 @@ function attachFormServiceSecoursEvent() {
   if (!fomServiceSecours) {
     return false;
   }
+  initFinalSubmissionGuard(fomServiceSecours);
+
   const inputAdresse = document?.querySelector('[data-fr-adresse-autocomplete]');
   if (inputAdresse) {
     attacheAutocompleteAddressEvent(inputAdresse);
@@ -83,6 +85,41 @@ function attachFormServiceSecoursEvent() {
   initDesordresAutreToggle();
   initUploadPhotos();
   initPickLocalisationButton();
+}
+
+function initFinalSubmissionGuard(form) {
+  const finishButton = form.querySelector('[data-service-secours-finish]');
+  const status = document.getElementById('service-secours-submit-status');
+  if (!finishButton || !status) {
+    return;
+  }
+
+  const initialLabel = finishButton.textContent;
+  let isSubmitting = false;
+  form.addEventListener('submit', (event) => {
+    if (isSubmitting) {
+      event.preventDefault();
+      return;
+    }
+
+    if (event.defaultPrevented || event.submitter !== finishButton) {
+      return;
+    }
+
+    isSubmitting = true;
+    form.inert = true;
+    finishButton.textContent = 'Envoi en cours…';
+    status.textContent = finishButton.textContent;
+  });
+
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && isSubmitting) {
+      isSubmitting = false;
+      form.inert = false;
+      finishButton.textContent = initialLabel;
+      status.textContent = '';
+    }
+  });
 }
 
 function initPickLocalisationButton() {

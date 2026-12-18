@@ -46,6 +46,7 @@ class ServiceSecoursNavigatorType extends AbstractType
             ->add('finish', FinishFlowType::class, [
                 'label' => 'Valider le signalement',
                 'include_if' => static fn (FormFlowCursor $cursor) => $cursor->isLastStep(),
+                'attr' => ['data-service-secours-finish' => true],
             ])
         ;
 
