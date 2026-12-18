@@ -2729,7 +2729,7 @@ class Signalement implements EntityHistoryInterface, EntityHistoryCollectionInte
         return true;
     }
 
-    public function getTimezone(): ?string
+    public function getTimezone(): string
     {
         return $this->getAddress()->getTerritory()->getTimezone();
     }

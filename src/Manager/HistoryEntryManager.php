@@ -13,6 +13,7 @@ use App\Entity\Enum\SignalementStatus;
 use App\Entity\HistoryEntry;
 use App\Entity\Partner;
 use App\Entity\Signalement;
+use App\Entity\Territory;
 use App\Entity\User;
 use App\Entity\UserPartner;
 use App\Entity\UserSignalementSubscription;
@@ -89,19 +90,21 @@ class HistoryEntryManager
      */
     public function getAffectationHistory(Signalement $signalement): array
     {
+        /** @var int $signalementId */
+        $signalementId = $signalement->getId();
         $affectationHistoryEntries = $this->getHistoryEntries(
-            $signalement->getId(),
+            $signalementId,
             Affectation::class
         );
 
         $signalementHistoryEntries = $this->getHistoryEntries(
-            $signalement->getId(),
+            $signalementId,
             Signalement::class,
             HistoryEntryEvent::UPDATE
         );
 
         $userSignalementSubscriptionHistoryEntries = $this->getHistoryEntries(
-            $signalement->getId(),
+            $signalementId,
             UserSignalementSubscription::class,
             HistoryEntryEvent::CREATE
         );
@@ -179,13 +182,17 @@ class HistoryEntryManager
     {
         /** @var HistoryEntry $entry */
         foreach ($entries as $entry) {
+            /** @var int $entityId */
+            $entityId = $entry->getEntityId();
             $userName = $entry->getUser() ? $entry->getUser()->getNomComplet(true) : 'Système (automatique)';
             if ('subscription' === $type || ('affectation' === $type && HistoryEntryEvent::UPDATE !== $entry->getEvent())) {
                 $partner = $this->getPartnerByEntryUser($entry);
             } elseif ('affectation' === $type) {
-                $partner = $this->getPartnerByAffectationId($entry->getEntityId()) ?? $this->getPartnerByDeleteHistoryEntry($entry->getEntityId());
+                $partner = $this->getPartnerByAffectationId($entityId) ?? $this->getPartnerByDeleteHistoryEntry($entityId);
             } else {
-                $partner = $entry->getUser()?->getPartnerInTerritoryOrFirstOneOrNull($signalement->getAddress()->getTerritory());
+                /** @var Territory $territory */
+                $territory = $signalement?->getAddress()->getTerritory();
+                $partner = $entry->getUser()?->getPartnerInTerritoryOrFirstOneOrNull($territory);
             }
             $partnerName = $partner ? $partner->getNom() : 'N/A';
             $date = $entry->getCreatedAt()
@@ -197,7 +204,7 @@ class HistoryEntryManager
             }
 
             if ('affectation' === $type) {
-                $partnerTarget = $this->getPartnerByAffectationId($entry->getEntityId()) ?? $this->getPartnerByDeleteHistoryEntry($entry->getEntityId());
+                $partnerTarget = $this->getPartnerByAffectationId($entityId) ?? $this->getPartnerByDeleteHistoryEntry($entityId);
             } else {
                 $partnerTarget = null;
             }
@@ -299,10 +306,10 @@ class HistoryEntryManager
                     break;
             }
             if (array_key_exists('motifCloture', $changes) && null !== $changes['motifCloture']['new']) {
-                $description .= '(Motif de clôture : '.MotifCloture::tryFrom($changes['motifCloture']['new'])->label().')';
+                $description .= '(Motif de clôture : '.MotifCloture::from($changes['motifCloture']['new'])->label().')';
             }
             if (array_key_exists('motifRefus', $changes) && null !== $changes['motifRefus']['new']) {
-                $description .= '(Motif de refus : '.MotifRefus::tryFrom($changes['motifRefus']['new'])->label().')';
+                $description .= '(Motif de refus : '.MotifRefus::from($changes['motifRefus']['new'])->label().')';
             }
 
             return $description;
@@ -343,10 +350,10 @@ class HistoryEntryManager
                             break;
                     }
                     if (array_key_exists('motifCloture', $changes) && null !== $changes['motifCloture']['new']) {
-                        $description .= '(Motif de clôture : '.MotifCloture::tryFrom($changes['motifCloture']['new'])->label().')';
+                        $description .= '(Motif de clôture : '.MotifCloture::from($changes['motifCloture']['new'])->label().')';
                     }
                     if (array_key_exists('motifRefus', $changes) && null !== $changes['motifRefus']['new']) {
-                        $description .= '(Motif de refus : '.MotifRefus::tryFrom($changes['motifRefus']['new'])->label().')';
+                        $description .= '(Motif de refus : '.MotifRefus::from($changes['motifRefus']['new'])->label().')';
                     }
 
                     return $description;
@@ -426,7 +433,9 @@ class HistoryEntryManager
             return null;
         }
 
-        $territory = $entry->getSignalement()->getAddress()->getTerritory();
+        /** @var Signalement $signalement */
+        $signalement = $entry->getSignalement();
+        $territory = $signalement->getAddress()->getTerritory();
         $currentPartner = $user->getPartnerInTerritoryOrFirstOneOrNull($territory);
 
         if (null === $currentPartner) {
@@ -446,8 +455,10 @@ class HistoryEntryManager
         }
 
         $userPartnerEntityName = str_replace($this->historyEntryFactory::ENTITY_PROXY_PREFIX, '', UserPartner::class);
+        /** @var int $userPartnerId */
+        $userPartnerId = $userPartner->getId();
         $laterUpdate = $this->historyEntryRepository->findFirstEntityUpdateAfter(
-            $userPartner->getId(),
+            $userPartnerId,
             $userPartnerEntityName,
             $entry->getCreatedAt()
         );

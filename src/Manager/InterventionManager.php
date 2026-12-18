@@ -104,7 +104,7 @@ class InterventionManager
 
     public function editConclusionVisiteFromRequest(
         Intervention $intervention,
-        ?Partner $createdByPartner = null,
+        Partner $createdByPartner,
         ?string $fileName = null,
     ): void {
         /** @var User $user */

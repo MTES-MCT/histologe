@@ -122,9 +122,9 @@ class HistoryEntry
     }
 
     /** @return array<mixed> */
-    public function getChanges(): ?array
+    public function getChanges(): array
     {
-        return $this->changes;
+        return $this->changes ?? [];
     }
 
     /** @param array<mixed> $changes */

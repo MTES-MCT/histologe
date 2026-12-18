@@ -20,8 +20,8 @@ class FileManager
     }
 
     public function createOrUpdate(
-        ?string $filename = null,
-        ?string $title = null,
+        string $filename,
+        string $title,
         ?Signalement $signalement = null,
         ?User $user = null,
         ?DocumentType $documentType = null,

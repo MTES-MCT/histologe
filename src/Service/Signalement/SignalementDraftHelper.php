@@ -32,10 +32,10 @@ class SignalementDraftHelper
         }
     }
 
-    public static function getEmailDeclarant(SignalementDraftRequest $signalementDraftRequest): ?string
+    public static function getEmailDeclarant(SignalementDraftRequest $signalementDraftRequest): string
     {
         if (empty($signalementDraftRequest->getProfil())) {
-            return null;
+            return '';
         }
 
         switch (strtoupper($signalementDraftRequest->getProfil())) {
@@ -48,7 +48,7 @@ class SignalementDraftHelper
             case ProfileDeclarant::BAILLEUR_OCCUPANT->name:
                 return $signalementDraftRequest->getVosCoordonneesOccupantEmail();
             default:
-                return null;
+                return '';
         }
     }
 

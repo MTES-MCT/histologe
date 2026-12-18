@@ -2,6 +2,7 @@
 
 namespace App\Dto\Api\Request;
 
+use App\Entity\Enum\ArreteType;
 use OpenApi\Attributes as OA;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -136,5 +137,23 @@ class ArreteRequest implements RequestInterface
                 ->atPath('mainLeveeDate')
                 ->addViolation();
         }
+    }
+
+    public function getDate(): \DateTimeImmutable
+    {
+        if (null === $this->date) {
+            throw new \LogicException('Date is not set');
+        }
+
+        return new \DateTimeImmutable($this->date);
+    }
+
+    public function getType(): ArreteType
+    {
+        if (null === $this->type) {
+            throw new \LogicException('Type is not set');
+        }
+
+        return ArreteType::fromLabel($this->type);
     }
 }

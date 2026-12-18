@@ -202,7 +202,9 @@ class AffectationManager
         $user = $affectation->getAnsweredBy();
         $signalement = $affectation->getSignalement();
         $params['subject'] = $affectation->getPartner()->getNom();
-        $params['motif_cloture'] = $affectation->getMotifCloture();
+        /** @var MotifCloture $motifCloture */
+        $motifCloture = $affectation->getMotifCloture();
+        $params['motif_cloture'] = $motifCloture;
         $params['motif_suivi'] = $message;
         $params['travaux_mise_en_conformite'] = $affectation->getTravauxMiseEnConformite();
         $suivi = $this->suiviManager->createSuivi(
@@ -256,6 +258,7 @@ class AffectationManager
             }
         } else {
             foreach ($partnersIdToRemove as $partnerIdToRemove) {
+                /** @var Partner $partner */
                 $partner = $this->partnerRepository->find($partnerIdToRemove);
                 foreach ($signalement->getAffectations() as $affectation) {
                     if ($affectation->getPartner()->getId() === $partner->getId()) {
@@ -272,7 +275,7 @@ class AffectationManager
             $message = \sprintf(
                 '[%s][%s] Suppression du partenaire %s sur le dossier synchronisé #%s',
                 $affectation->getSignalement()->getAddress()->getTerritory()->getZipAndName(),
-                $affectation->getPartner()->getType()->value,
+                $affectation->getPartner()->getType()?->value,
                 $affectation->getPartner()->getId(),
                 $affectation->getSignalement()->getReference()
             );

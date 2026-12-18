@@ -27,7 +27,7 @@ class FailedEmailManager
             ->setFromFullname($message->getFrom()[0]->getName())
             ->setReplyTo($replyTo)
             ->setIsRecipientVisible($notificationMail->isRecipientVisible())
-            ->setSubject($message->getSubject())
+            ->setSubject((string) $message->getSubject())
             ->setContext($message->getContext())
             ->setNotifyUsager($notifyUsager)
             ->setErrorMessage($exception->getMessage());

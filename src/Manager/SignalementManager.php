@@ -15,6 +15,7 @@ use App\Dto\Request\Signalement\OccupationLogementRequest;
 use App\Dto\Request\Signalement\ProcedureDemarchesRequest;
 use App\Dto\Request\Signalement\SituationFoyerRequest;
 use App\Dto\SignalementAffectationListView;
+use App\Entity\DesordrePrecision;
 use App\Entity\Enum\AffectationStatus;
 use App\Entity\Enum\EtageType;
 use App\Entity\Enum\MotifCloture;
@@ -423,9 +424,11 @@ class SignalementManager
     ): bool {
         $bailleur = null;
         if ($signalement->getIsLogementSocial() && $coordonneesBailleurRequest->getDenomination()) {
+            /** @var Territory $territory */
+            $territory = $this->zipcodeProvider->getTerritoryByInseeCode($signalement->getAddress()->getCityCode());
             $bailleur = $this->bailleurRepository->findOneBailleurBy(
                 $coordonneesBailleurRequest->getDenomination(),
-                $this->zipcodeProvider->getTerritoryByInseeCode($signalement->getAddress()->getCityCode())
+                $territory
             );
         }
 
@@ -661,10 +664,12 @@ class SignalementManager
                     $signalement->addDesordrePrecision($precisionToLink);
                 }
             } elseif ($removeSuroccupationDesordre) {
+                /** @var DesordrePrecision $precisionToLink */
                 $precisionToLink = $this->desordrePrecisionRepository->findOneBy(
                     ['desordrePrecisionSlug' => 'desordres_type_composition_logement_suroccupation_allocataire']
                 );
                 $signalement->removeDesordrePrecision($precisionToLink);
+                /** @var DesordrePrecision $precisionToLink */
                 $precisionToLink = $this->desordrePrecisionRepository->findOneBy(
                     ['desordrePrecisionSlug' => 'desordres_type_composition_logement_suroccupation_non_allocataire']
                 );

@@ -245,7 +245,7 @@ class ArreteDescriptionGeneratorTest extends TestCase
             'arrete_modificatif_numero' => null,
         ]);
         $description = ArreteDescriptionGenerator::buildDescriptionArreteUpdated($arreteWithoutModif, []);
-        $this->assertNull($description);
+        $this->assertEquals('', $description);
     }
 
     public function testArreteDescriptionOnMainLeveeCreated(): void
@@ -310,8 +310,6 @@ class ArreteDescriptionGeneratorTest extends TestCase
             $dossierArreteSISH->getArreteMLDate(),
         );
 
-        return $arrete->setArreteType(ArreteType::fromEsaboraLabel(
-            $dossierArreteSISH->getArreteType() ?? 'Arrêté L.511-11 - Suroccupation'
-        ));
+        return $arrete->setArreteType(ArreteType::fromEsaboraLabel($dossierArreteSISH->getArreteType()));
     }
 }
