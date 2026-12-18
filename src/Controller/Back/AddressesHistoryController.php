@@ -52,15 +52,17 @@ class AddressesHistoryController extends AbstractController
         if (!$this->isGranted('ROLE_ADMIN') && !$user->hasPartnerInTerritory($zone->getTerritory())) {
             throw $this->createAccessDeniedException();
         }
+        /** @var int $zoneId */
+        $zoneId = $zone->getId();
 
         // La date de mise à jour dans la clé renouvelle le cache quand la zone est modifiée
-        $cacheKey = sprintf('addresses-history-zone-%d-%d', $zone->getId(), $zone->getUpdatedAt()?->getTimestamp() ?? 0);
-        $addressIds = $cache->get($cacheKey, static function (ItemInterface $item) use ($zone, $addressesHistoryQuery): array {
+        $cacheKey = sprintf('addresses-history-zone-%d-%d', $zoneId, $zone->getUpdatedAt()?->getTimestamp() ?? 0);
+        $addressIds = $cache->get($cacheKey, static function (ItemInterface $item) use ($zone, $zoneId, $addressesHistoryQuery): array {
             $item->expiresAfter(3600);
             // Même tag que les settings du contexte historique des adresses pour ce territoire
             $item->tag([SearchFilterOptionDataProvider::CACHE_TAG.'-'.SettingsFactory::CONTEXT_ADDRESSES_HISTORY.$zone->getTerritory()->getZip()]);
 
-            return $addressesHistoryQuery->findAddressIdsInZone($zone->getId());
+            return $addressesHistoryQuery->findAddressIdsInZone($zoneId);
         });
 
         return $this->json(['addressIds' => $addressIds]);

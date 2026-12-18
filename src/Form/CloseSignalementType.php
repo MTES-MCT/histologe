@@ -139,15 +139,17 @@ class CloseSignalementType extends AbstractType
                     callback: static function (mixed $withoutProcedure, ExecutionContextInterface $context): void {
                         /** @var FormInterface<mixed> $form */
                         $form = $context->getObject();
+                        /** @var FormInterface<mixed> $formParent */
+                        $formParent = $form->getParent();
                         if ($withoutProcedure) {
-                            if ($form->getParent()->get('procedures')->getData()) {
+                            if ($formParent->get('procedures')->getData()) {
                                 $context->buildViolation('Sélectionnez soit une ou des procédure(s), soit "Aucune procédure n’a été engagée sur le dossier", mais pas les deux.')
                                     ->addViolation();
                             } else {
                                 return;
                             }
                         }
-                        if (!$form->getParent()->get('procedures')->getData()) {
+                        if (!$formParent->get('procedures')->getData()) {
                             $context->buildViolation('Sélectionnez au moins une procédure, ou cochez "Aucune procédure n’a été engagée sur le dossier".')
                                 ->addViolation();
                         }
