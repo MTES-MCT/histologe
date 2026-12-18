@@ -65,6 +65,7 @@ use Doctrine\DBAL\Exception;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -88,6 +89,7 @@ class SignalementController extends AbstractController
      */
     #[Route('/{uuid:signalement}', name: 'back_signalement_view')]
     public function viewSignalement(
+        #[MapEntity(expr: 'repository.findOneByUuidWithSuivisAndSuiviViews(signalement)')]
         Signalement $signalement,
         TagRepository $tagsRepository,
         SignalementManager $signalementManager,
@@ -340,6 +342,7 @@ class SignalementController extends AbstractController
 
     #[Route('/{uuid:signalement}/activite/marquer-comme-vue', name: 'back_signalement_mark_activity_as_seen', methods: 'POST')]
     public function markActivityAsSeen(
+        #[MapEntity(expr: 'repository.findOneByUuidWithSuivisAndSuiviViews(signalement)')]
         Signalement $signalement,
         Request $request,
         EventDispatcherInterface $eventDispatcher,
