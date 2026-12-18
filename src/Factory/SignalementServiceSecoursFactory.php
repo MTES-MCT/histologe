@@ -36,6 +36,7 @@ class SignalementServiceSecoursFactory
 
         // default data
         $signalement->setProfileDeclarant(ProfileDeclarant::SERVICE_SECOURS);
+        $signalement->setIsNotOccupant(true);
         $signalement->setIsCguAccepted(true);
         $signalement->setCreationSource(CreationSource::FORM_SERVICE_SECOURS);
         // data calculated from serviceSecoursRoute

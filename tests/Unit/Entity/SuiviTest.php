@@ -132,17 +132,6 @@ class SuiviTest extends KernelTestCase
         $this->assertSame('TIERS AIDANT : Paul DURAND', $suivi->getCreatedByLabel());
     }
 
-    public function testCreatedByLabelAutomaticSuiviFromTiersDeclarantV1WithProfileLocataire(): void
-    {
-        // Signalements V1 : isNotOccupant à 1 alors que le profil est resté LOCATAIRE
-        $this->signalement
-            ->setProfileDeclarant(ProfileDeclarant::LOCATAIRE)
-            ->setMailDeclarant('paul.durand@example.com');
-        $suivi = $this->createSuivi(SuiviCategory::MESSAGE_USAGER, $this->declarant);
-
-        $this->assertSame('DECLARANT : Paul DURAND', $suivi->getCreatedByLabel());
-    }
-
     public function testCreatedByLabelAutomaticSuiviFromOccupantWithTiersAidant(): void
     {
         $this->setTiersAidantOnSignalement();

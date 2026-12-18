@@ -66,7 +66,7 @@ readonly class InterventionUpdatedByEsaboraSubscriber implements EventSubscriber
             category: $suiviCategory,
             partner: $event->getPartner(),
             user: $event->getUser(),
-            isVisibleForUsager: !$signalement->isTiersDeclarant(),
+            isVisibleForUsager: $signalement->isOccupantDeclarant(),
             sendMail: false,
         );
         if (InterventionType::VISITE === $intervention->getType()
