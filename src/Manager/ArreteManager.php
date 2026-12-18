@@ -196,7 +196,7 @@ class ArreteManager
             category : $suiviCategory,
             partner: $affectation->getPartner(),
             user: $userSystem,
-            isVisibleForUsager: !$signalement->isTiersDeclarant(),
+            isVisibleForUsager: $signalement->isOccupantDeclarant(),
             sendMail: false,
         );
 

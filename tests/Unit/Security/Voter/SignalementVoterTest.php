@@ -2,6 +2,7 @@
 
 namespace App\Tests\Unit\Security\Voter;
 
+use App\Entity\Enum\ProfileDeclarant;
 use App\Entity\Signalement;
 use App\Entity\User;
 use App\Security\Voter\SignalementVoter;
@@ -14,10 +15,10 @@ use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 class SignalementVoterTest extends TestCase
 {
     #[DataProvider('provideInviteTiersAidant')]
-    public function testInviteTiersAidant(bool $isNotOccupant, ?string $mailDeclarant, string $role, int $expected): void
+    public function testInviteTiersAidant(ProfileDeclarant $profileDeclarant, ?string $mailDeclarant, string $role, int $expected): void
     {
         $signalement = (new Signalement())
-            ->setIsNotOccupant($isNotOccupant)
+            ->setProfileDeclarant($profileDeclarant)
             ->setMailDeclarant($mailDeclarant);
 
         $security = $this->createStub(Security::class);
@@ -33,11 +34,13 @@ class SignalementVoterTest extends TestCase
     public static function provideInviteTiersAidant(): \Generator
     {
         // Le vote ne dépend que de l'état du signalement, pas du rôle de l'utilisateur
-        yield 'Occupant sans tiers - super admin' => [false, null, User::ROLE_ADMIN, VoterInterface::ACCESS_GRANTED];
-        yield 'Occupant sans tiers - agent partenaire' => [false, null, User::ROLE_USER_PARTNER, VoterInterface::ACCESS_GRANTED];
-        yield 'Occupant avec un e-mail vide' => [false, '', User::ROLE_USER_PARTNER, VoterInterface::ACCESS_GRANTED];
-        yield 'Occupant avec un tiers aidant' => [false, 'aidant@example.com', User::ROLE_ADMIN, VoterInterface::ACCESS_DENIED];
-        yield 'Tiers déclarant' => [true, 'tiers@example.com', User::ROLE_ADMIN, VoterInterface::ACCESS_DENIED];
-        yield 'Tiers déclarant sans e-mail' => [true, null, User::ROLE_ADMIN, VoterInterface::ACCESS_DENIED];
+        yield 'Occupant sans tiers - super admin' => [ProfileDeclarant::LOCATAIRE, null, User::ROLE_ADMIN, VoterInterface::ACCESS_GRANTED];
+        yield 'Occupant sans tiers - agent partenaire' => [ProfileDeclarant::LOCATAIRE, null, User::ROLE_USER_PARTNER, VoterInterface::ACCESS_GRANTED];
+        yield 'Occupant bailleur sans tiers' => [ProfileDeclarant::BAILLEUR_OCCUPANT, null, User::ROLE_USER_PARTNER, VoterInterface::ACCESS_GRANTED];
+        yield 'Occupant avec un e-mail vide' => [ProfileDeclarant::LOCATAIRE, '', User::ROLE_USER_PARTNER, VoterInterface::ACCESS_GRANTED];
+        yield 'Occupant avec un tiers aidant' => [ProfileDeclarant::LOCATAIRE, 'aidant@example.com', User::ROLE_ADMIN, VoterInterface::ACCESS_DENIED];
+        yield 'Tiers déclarant' => [ProfileDeclarant::TIERS_PARTICULIER, 'tiers@example.com', User::ROLE_ADMIN, VoterInterface::ACCESS_DENIED];
+        yield 'Tiers déclarant sans e-mail' => [ProfileDeclarant::TIERS_PARTICULIER, null, User::ROLE_ADMIN, VoterInterface::ACCESS_DENIED];
+        yield 'Service de secours déclarant' => [ProfileDeclarant::SERVICE_SECOURS, 'sdis@example.com', User::ROLE_ADMIN, VoterInterface::ACCESS_DENIED];
     }
 }

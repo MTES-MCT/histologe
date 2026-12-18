@@ -117,10 +117,9 @@ class SignalementTest extends KernelTestCase
     }
 
     #[DataProvider('provideHasTiersAidant')]
-    public function testHasTiersAidant(bool $isNotOccupant, ProfileDeclarant $profileDeclarant, ?string $mailDeclarant, bool $expected): void
+    public function testHasTiersAidant(ProfileDeclarant $profileDeclarant, ?string $mailDeclarant, bool $expected): void
     {
         $signalement = (new Signalement())
-            ->setIsNotOccupant($isNotOccupant)
             ->setProfileDeclarant($profileDeclarant)
             ->setMailDeclarant($mailDeclarant);
 
@@ -129,12 +128,13 @@ class SignalementTest extends KernelTestCase
 
     public static function provideHasTiersAidant(): \Generator
     {
-        yield 'Occupant locataire avec un tiers aidant' => [false, ProfileDeclarant::LOCATAIRE, 'aidant@example.com', true];
-        yield 'Occupant bailleur avec un tiers aidant' => [false, ProfileDeclarant::BAILLEUR_OCCUPANT, 'aidant@example.com', true];
-        yield 'Occupant sans tiers' => [false, ProfileDeclarant::LOCATAIRE, null, false];
-        yield 'Occupant avec un e-mail vide' => [false, ProfileDeclarant::LOCATAIRE, '', false];
-        yield 'Tiers particulier déclarant' => [true, ProfileDeclarant::TIERS_PARTICULIER, 'tiers@example.com', false];
-        // Signalements V1 : isNotOccupant à 1 alors que le profil est resté LOCATAIRE
-        yield 'Tiers déclarant V1 avec profil locataire' => [true, ProfileDeclarant::LOCATAIRE, 'tiers@example.com', false];
+        yield 'Occupant locataire avec un tiers aidant' => [ProfileDeclarant::LOCATAIRE, 'aidant@example.com', true];
+        yield 'Occupant bailleur avec un tiers aidant' => [ProfileDeclarant::BAILLEUR_OCCUPANT, 'aidant@example.com', true];
+        yield 'Occupant sans tiers' => [ProfileDeclarant::LOCATAIRE, null, false];
+        yield 'Occupant avec un e-mail vide' => [ProfileDeclarant::LOCATAIRE, '', false];
+        yield 'Tiers particulier déclarant' => [ProfileDeclarant::TIERS_PARTICULIER, 'tiers@example.com', false];
+        yield 'Tiers pro déclarant' => [ProfileDeclarant::TIERS_PRO, 'pro@example.com', false];
+        yield 'Bailleur déclarant' => [ProfileDeclarant::BAILLEUR, 'bailleur@example.com', false];
+        yield 'Service de secours déclarant' => [ProfileDeclarant::SERVICE_SECOURS, 'sdis@example.com', false];
     }
 }

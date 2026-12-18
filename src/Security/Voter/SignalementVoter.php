@@ -407,6 +407,6 @@ class SignalementVoter extends Voter
 
     private function canInviteTiersAidant(Signalement $signalement): bool
     {
-        return !$signalement->getIsNotOccupant() && empty($signalement->getMailDeclarant());
+        return $signalement->isOccupantDeclarant() && !$signalement->getMailDeclarant();
     }
 }
