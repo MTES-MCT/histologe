@@ -17,6 +17,7 @@ const props = reactive<StoreProps>({
   ajaxurl: '',
   initialEventId: null,
   initialDate: null,
+  initialView: 'dayGridMonth',
 })
 
 export const store = { state, props }

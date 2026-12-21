@@ -88,21 +88,20 @@
                         link: path('back_injonction_signalement_index',  {territoire: items.territory_id, messages: 'bailleur' })
                     } %}
                 {% endif %}
-                {% if feature_calendar and items.nextEvent is defined %}
-                    {% set nextEventTile = {
+                {% if feature_calendar and items.weekEvents is defined %}
+                    {% set week = items.weekEvents %}
+                    {% set weekEndLabel = week.end|format_date(locale='fr', timezone=false, pattern='d MMMM') %}
+                    {% set weekStartLabel = week.start|date('m') == week.end|date('m')
+                        ? week.start|format_date(locale='fr', timezone=false, pattern='d')
+                        : week.start|format_date(locale='fr', timezone=false, pattern='d MMMM') %}
+                    {% include 'back/dashboard/components/_tuile.html.twig' with {
                         icon_path: 'img/picto-dsfr/calendar.svg',
-                        title: items.nextEvent.name,
+                        title: 'Semaine du ' ~ weekStartLabel ~ ' au ' ~ weekEndLabel ~ ' : '
+                            ~ singular_or_plural(week.visites, 'visite', 'visites') ~ ' et ' ~ singular_or_plural(week.clubs, 'club', 'clubs'),
                         badge_class: 'fr-badge--purple-glycine',
-                        badge_label: items.nextEvent.dateEvent|format_datetime(locale='fr', timezone=territory_timezone, pattern='dd/MM/yyyy HH:mm'),
-                        link: path('back_calendar', {
-                            event: items.nextEvent.id,
-                            date: items.nextEvent.dateEvent|date('Y-m-d', territory_timezone)
-                        })
+                        badge_label: singular_or_plural(week.visites + week.clubs, 'évènement', 'évènements'),
+                        link: path('back_calendar', { view: 'semaine', territoire: items.territory_id })
                     } %}
-                    {% if items.nextEvent.description is defined and items.nextEvent.description is not empty %}
-                        {% set nextEventTile = nextEventTile|merge({ description: items.nextEvent.description }) %}
-                    {% endif %}
-                    {% include 'back/dashboard/components/_tuile.html.twig' with nextEventTile %}
                 {% elseif not feature_calendar and items.nextClubEvent %}
                     {% include 'back/dashboard/components/_tuile.html.twig' with {
                         icon_path: 'img/picto-dsfr/calendar.svg',
