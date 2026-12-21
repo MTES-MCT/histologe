@@ -6,6 +6,7 @@ use App\Entity\Address;
 use App\Entity\Enum\ProcedureCategory;
 use App\Entity\Enum\ProcedureType;
 use App\Entity\File;
+use App\Entity\Model\SuiviMetaData;
 use App\Entity\Partner;
 use App\Entity\Signalement;
 use App\Entity\SignalementProcedure;
@@ -57,7 +58,9 @@ class ProcedureEngageeServiceTest extends TestCase
         $suiviFile2 = (new SuiviFile())->setFile($file2)->setTitle('doc2.pdf');
 
         $lastSuivi = new Suivi();
-        $lastSuivi->setOriginalData(['commentaire' => '<p>Commentaire inchangé</p>']);
+        $metaData = new SuiviMetaData();
+        $metaData->setCommentaireProcedureEngagee('<p>Commentaire inchangé</p>');
+        $lastSuivi->setMetaData($metaData);
         $lastSuivi->addSuiviFile($suiviFile1);
         $lastSuivi->addSuiviFile($suiviFile2);
         $lastSuivi->addSuiviFile($deletedSuiviFile);
@@ -81,7 +84,9 @@ class ProcedureEngageeServiceTest extends TestCase
         $file2 = $this->createFileStub(2, 'doc2.pdf');
 
         $lastSuivi = new Suivi();
-        $lastSuivi->setOriginalData(['commentaire' => '<p>Commentaire inchangé</p>']);
+        $metaData = new SuiviMetaData();
+        $metaData->setCommentaireProcedureEngagee('<p>Commentaire inchangé</p>');
+        $lastSuivi->setMetaData($metaData);
         $lastSuivi->addSuiviFile((new SuiviFile())->setFile($file1)->setTitle('doc1.pdf'));
 
         $signalement = $this->createSignalementStub([ProcedureType::RSD], $lastSuivi);
@@ -101,7 +106,9 @@ class ProcedureEngageeServiceTest extends TestCase
         $file1 = $this->createFileStub(1, 'doc1.pdf');
 
         $lastSuivi = new Suivi();
-        $lastSuivi->setOriginalData(['commentaire' => '<p>Commentaire inchangé</p>']);
+        $metaData = new SuiviMetaData();
+        $metaData->setCommentaireProcedureEngagee('<p>Commentaire inchangé</p>');
+        $lastSuivi->setMetaData($metaData);
         $lastSuivi->addSuiviFile((new SuiviFile())->setFile($file1)->setTitle('doc1.pdf'));
 
         $signalement = $this->createSignalementStub([ProcedureType::RSD], $lastSuivi);

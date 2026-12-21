@@ -3,6 +3,7 @@
 namespace App\Tests\Functional\Repository;
 
 use App\Entity\Enum\SuiviCategory;
+use App\Entity\Model\SuiviMetaData;
 use App\Entity\Signalement;
 use App\Entity\Suivi;
 use App\Repository\SignalementRepository;
@@ -103,8 +104,11 @@ class SuiviRepositoryTest extends KernelTestCase
     {
         $signalement = $this->getSignalementByReference('2022-8');
         $suivi = $this->createSuivi($signalement, SuiviCategory::MESSAGE_ESABORA_SCHS);
-        $suivi->setOriginalData(['keyDataList' => ['ignored', 'schs-event-key-1']]);
+        $metaData = new SuiviMetaData();
+        $metaData->setEsaboraOriginalData(['keyDataList' => ['ignored', 'schs-event-key-1']]);
+        $suivi->setMetaData($metaData);
         $this->entityManager->flush();
+        $this->entityManager->clear();
 
         $result = $this->suiviRepository->findExistingEventsForSCHS();
 
@@ -120,7 +124,7 @@ class SuiviRepositoryTest extends KernelTestCase
         $result = $this->suiviRepository->findExistingEventsForSCHS();
 
         foreach ($result as $suivi) {
-            $this->assertNotNull($suivi->getOriginalData());
+            $this->assertNotNull($suivi->getMetaData());
         }
     }
 
