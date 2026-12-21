@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Bailleur;
+use App\Entity\BailleurTerritory;
 use App\Entity\Territory;
 use App\Entity\User;
 use App\Service\ListFilters\SearchBailleur;
@@ -58,6 +59,27 @@ class BailleurRepository extends ServiceEntityRepository
         $queryBuilder->orderBy('b.name', \SortDirection::Ascending);
 
         return $queryBuilder;
+    }
+
+    /**
+     * Bailleurs vers lesquels transférer les signalements d'un autre bailleur :
+     * présents sur au moins un des territoires donnés, hors bailleur d'origine et bailleurs radiés.
+     * Les territoires de chaque bailleur sont chargés dans la même requête (utilisés pour le filtrage côté client).
+     *
+     * @param array<int, Territory> $territories
+     */
+    public function getTransferTargetsQueryBuilder(array $territories, Bailleur $excludedBailleur): QueryBuilder
+    {
+        return $this->createQueryBuilder('b')
+            ->addSelect('bt')
+            ->innerJoin('b.bailleurTerritories', 'bt')
+            ->where('b.id != :excludedBailleurId')
+            ->andWhere('b.name NOT LIKE :radie')
+            ->andWhere('b.id IN (SELECT IDENTITY(btFilter.bailleur) FROM '.BailleurTerritory::class.' btFilter WHERE btFilter.territory IN (:territories))')
+            ->setParameter('excludedBailleurId', $excludedBailleur->getId())
+            ->setParameter('radie', Bailleur::BAILLEUR_RADIE.'%')
+            ->setParameter('territories', $territories)
+            ->orderBy('b.name', \SortDirection::Ascending);
     }
 
     /**

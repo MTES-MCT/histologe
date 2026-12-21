@@ -1,0 +1,24 @@
+<section>
+    <h2>Signalements liés</h2>
+    {% if linkedSignalements is empty and linkedSignalementsWithoutAddress is empty %}
+        <p>Aucun signalement lié à ce bailleur.</p>
+    {% endif %}
+
+    {% if linkedSignalements is not empty %}
+        {% include 'back/bailleur/_signalements-list.html.twig' with { 'signalements': linkedSignalements, 'listId': 'linked-signalements', 'withTerritory': true } only %}
+
+        {% include 'back/bailleur/panels/_panel-transfer-signalements-to-bailleur.html.twig' %}
+        <button type="button"
+            class="fr-btn fr-btn--secondary fr-mt-2w"
+            data-panel-open="panel-transfer-signalements-to-bailleur"
+            aria-controls="panel-transfer-signalements-to-bailleur"
+            aria-expanded="false"
+            >Transférer vers un autre bailleur</button>
+    {% endif %}
+
+    {% if linkedSignalementsWithoutAddress is not empty %}
+        <h3 class="fr-mt-3w">Signalements sans adresse</h3>
+        <p>Ces signalements ne peuvent pas être transférés vers un autre bailleur, car leur territoire est inconnu.</p>
+        {% include 'back/bailleur/_signalements-list.html.twig' with { 'signalements': linkedSignalementsWithoutAddress, 'listId': 'linked-signalements-without-address', 'withTerritory': false } only %}
+    {% endif %}
+</section>
