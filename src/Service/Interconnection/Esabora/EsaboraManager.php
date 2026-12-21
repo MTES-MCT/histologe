@@ -10,6 +10,7 @@ use App\Entity\Enum\InterventionType;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\File;
 use App\Entity\Intervention;
+use App\Entity\Model\SuiviMetaData;
 use App\Entity\Suivi;
 use App\Entity\SuiviFile;
 use App\Entity\User;
@@ -297,7 +298,9 @@ class EsaboraManager
             user: $this->userManager->getSystemUser(),
         );
 
-        $suivi->setOriginalData($event->getOriginalData());
+        $suiviMetaData = new SuiviMetaData();
+        $suiviMetaData->setEsaboraOriginalData($event->getOriginalData());
+        $suivi->setMetaData($suiviMetaData);
 
         return $suivi;
     }

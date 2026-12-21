@@ -76,14 +76,14 @@ class SuiviRepository extends ServiceEntityRepository
     public function findExistingEventsForSCHS(): array
     {
         $qb = $this->createQueryBuilder('s')
-            ->where('s.originalData IS NOT NULL')
+            ->where('s.metaData IS NOT NULL')
             ->andWhere('s.category = :category')
             ->setParameter('category', SuiviCategory::MESSAGE_ESABORA_SCHS);
 
         $list = $qb->getQuery()->getResult();
         $indexed = [];
         foreach ($list as $suivi) {
-            $indexed[$suivi->getOriginalData()['keyDataList'][1]] = $suivi;
+            $indexed[$suivi->getMetaData()?->getEsaboraOriginalData()['keyDataList'][1]] = $suivi;
         }
 
         return $indexed;

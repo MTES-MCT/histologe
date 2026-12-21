@@ -6,6 +6,7 @@ use App\Entity\Enum\ProcedureCategory;
 use App\Entity\Enum\ProcedureType;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\File;
+use App\Entity\Model\SuiviMetaData;
 use App\Entity\Signalement;
 use App\Entity\SignalementProcedure;
 use App\Entity\Suivi;
@@ -33,7 +34,7 @@ class ProcedureEngageeService
     public function updateProcedureEngageeForSignalement(Signalement $signalement, FormInterface $form, bool &$isEdition = false): ?Suivi
     {
         $lastSuivi = $signalement->getSuivisWithCategory(SuiviCategory::ADD_OR_EDIT_PROCEDURE_ENGAGEE)->last();
-        $ancienCommentaire = $lastSuivi ? ($lastSuivi->getOriginalData()['commentaire'] ?? null) : null;
+        $ancienCommentaire = $lastSuivi ? ($lastSuivi->getMetaData()?->getCommentaireProcedureEngagee()) : null;
         $nouveauCommentaire = $form->get('commentaire')->getData();
         $anciennesProcedures = array_map(
             static fn (SignalementProcedure $procedure): string => $procedure->getProcedureType()->value,
@@ -85,7 +86,11 @@ class ProcedureEngageeService
             partner: $partner,
             user: $user,
         );
-        $suivi->setOriginalData(['commentaire' => $nouveauCommentaire]);
+
+        $suiviMetaData = new SuiviMetaData();
+        $suiviMetaData->setCommentaireProcedureEngagee($nouveauCommentaire);
+        $suivi->setMetaData($suiviMetaData);
+
         foreach ($form->get('files')->getData() as $file) {
             $suiviFile = (new SuiviFile())->setFile($file)->setSuivi($suivi)->setTitle($file->getTitle());
             $this->entityManager->persist($suiviFile);

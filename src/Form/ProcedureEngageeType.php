@@ -34,7 +34,7 @@ class ProcedureEngageeType extends AbstractType
         $files = [];
         if ($signalement->getSignalementProcedures(ProcedureCategory::PROCEDURE_ENGAGEE)->count() > 0) {
             $lastSuivi = $signalement->getSuivisWithCategory(SuiviCategory::ADD_OR_EDIT_PROCEDURE_ENGAGEE)->last();
-            $commentaire = $lastSuivi ? ($lastSuivi->getOriginalData()['commentaire']) : null;
+            $commentaire = $lastSuivi ? ($lastSuivi->getMetaData()?->getCommentaireProcedureEngagee()) : null;
             $files = $lastSuivi ? ($lastSuivi->getSuiviFiles()->map(static fn ($suiviFile) => $suiviFile->getFile())->toArray()) : [];
         }
 

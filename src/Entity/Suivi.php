@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Entity\Behaviour\EntityHistoryInterface;
 use App\Entity\Enum\HistoryEntryEvent;
 use App\Entity\Enum\SuiviCategory;
+use App\Entity\Model\SuiviMetaData;
 use App\Repository\SuiviRepository;
 use App\Service\Signalement\Suivi\SuiviRecipient;
 use App\Service\Signalement\Suivi\SuiviTransformerService;
@@ -79,9 +80,8 @@ class Suivi implements EntityHistoryInterface
     #[ORM\JoinColumn(nullable: true)]
     private ?User $deletedBy = null;
 
-    /** @var array<mixed> $originalData */
-    #[ORM\Column(nullable: true)]
-    private ?array $originalData = null;
+    #[ORM\Column(type: 'suivi_meta_data', nullable: true)]
+    private ?SuiviMetaData $metaData = null;
 
     #[ORM\Column]
     private bool $isSanitized;
@@ -369,16 +369,14 @@ class Suivi implements EntityHistoryInterface
         return $this;
     }
 
-    /** @return array<mixed> */
-    public function getOriginalData(): ?array
+    public function getMetaData(): ?SuiviMetaData
     {
-        return $this->originalData;
+        return $this->metaData;
     }
 
-    /** @param array<mixed> $originalData */
-    public function setOriginalData(?array $originalData): static
+    public function setMetaData(?SuiviMetaData $metaData): static
     {
-        $this->originalData = $originalData;
+        $this->metaData = $metaData;
 
         return $this;
     }
