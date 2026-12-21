@@ -5,6 +5,7 @@ namespace App\Entity\DoctrineType\Suivi;
 use App\Entity\Model\SuiviMetaData;
 use App\Factory\Suivi\SuiviMetaDataFactory;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
+use Doctrine\DBAL\Types\Exception\InvalidType;
 use Doctrine\DBAL\Types\Type;
 
 class SuiviMetaDataType extends Type
@@ -23,7 +24,7 @@ class SuiviMetaDataType extends Type
         }
 
         if (!$value instanceof SuiviMetaData) {
-            throw new \Exception(\sprintf('Only %s object is supported', SuiviMetaData::class));
+            throw InvalidType::new($value, self::NAME, ['null', SuiviMetaData::class]);
         }
 
         return json_encode($value->toArray());
