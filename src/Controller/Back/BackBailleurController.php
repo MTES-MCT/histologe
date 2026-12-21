@@ -8,6 +8,7 @@ use App\Form\BailleurType;
 use App\Form\SearchBailleurType;
 use App\Form\TransferSignalementsToBailleurType;
 use App\Repository\BailleurRepository;
+use App\Repository\SignalementRepository;
 use App\Repository\TerritoryRepository;
 use App\Service\ListFilters\SearchBailleur;
 use App\Service\MessageHelper;
@@ -97,6 +98,7 @@ class BackBailleurController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         TerritoryRepository $territoryRepository,
+        SignalementRepository $signalementRepository,
     ): Response {
         $form = $this->createForm(BailleurType::class, $bailleur);
         $form->handleRequest($request);
@@ -124,7 +126,8 @@ class BackBailleurController extends AbstractController
             return $this->redirectToRoute('back_bailleur_edit', ['bailleur' => $bailleur->getId()]);
         }
 
-        $linkedSignalements = $bailleur->getSignalements();
+        $linkedSignalements = $signalementRepository->findWithAddressByBailleur($bailleur);
+        $linkedSignalementsWithoutAddress = $signalementRepository->findBy(['bailleur' => $bailleur, 'address' => null]);
         $linkedPartners = $bailleur->getPartners();
         $transferSignalementsToBailleurForm = $this->createTransferSignalementsForm($bailleur, $territoryRepository->findBySignalementsOfBailleur($bailleur));
 
@@ -133,6 +136,7 @@ class BackBailleurController extends AbstractController
             'bailleur' => $bailleur,
             'create' => false,
             'linkedSignalements' => $linkedSignalements,
+            'linkedSignalementsWithoutAddress' => $linkedSignalementsWithoutAddress,
             'transferSignalementsToBailleurForm' => $transferSignalementsToBailleurForm,
             'linkedPartners' => $linkedPartners,
         ]);
@@ -184,7 +188,9 @@ class BackBailleurController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         TerritoryRepository $territoryRepository,
+        SignalementRepository $signalementRepository,
     ): Response {
+        // Les signalements sans adresse n'ont pas de territoire : ils ne sont pas transférables
         $territories = $territoryRepository->findBySignalementsOfBailleur($bailleur);
         if (empty($territories)) {
             $this->addFlash('alert', ['title' => 'Erreur de transfert', 'message' => 'Le bailleur ne possède aucun signalement à transférer.']);
@@ -198,21 +204,17 @@ class BackBailleurController extends AbstractController
             $newBailleur = $transferSignalementsToBailleurForm->get('newBailleur')->getData();
             /** @var Territory $territory */
             $territory = TransferSignalementsToBailleurType::getSelectedTerritory($transferSignalementsToBailleurForm, $territories);
-            $nbTransferred = 0;
-            foreach ($bailleur->getSignalements() as $signalement) {
-                if ($signalement->getAddress()?->getTerritory() !== $territory) {
-                    continue;
-                }
+            $signalements = $signalementRepository->findWithAddressByBailleur($bailleur, $territory);
+            foreach ($signalements as $signalement) {
                 $signalement->setBailleur($newBailleur);
                 $signalement->setDenominationProprio($newBailleur->getName());
-                ++$nbTransferred;
             }
             $entityManager->flush();
             $this->addFlash('success', [
                 'title' => 'Transfert réussi',
                 'message' => \sprintf(
                     '%d signalement(s) du territoire %s transféré(s) vers le bailleur %s.',
-                    $nbTransferred,
+                    \count($signalements),
                     $territory->getZipAndName(),
                     $newBailleur->getName()
                 ),

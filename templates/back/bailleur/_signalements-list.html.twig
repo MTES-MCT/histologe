@@ -1,0 +1,25 @@
+{% set nbVisible = 5 %}
+{% set nbHidden = signalements|length - nbVisible %}
+{% macro item(signalement, withTerritory) %}
+    <li>#{{ signalement.reference }}{% if withTerritory %} (Territoire : {{ signalement.address.territory.name }}){% endif %}</li>
+{% endmacro %}
+
+<ul>
+    {% for signalement in signalements|slice(0, nbVisible) %}
+        {{ _self.item(signalement, withTerritory) }}
+    {% endfor %}
+</ul>
+{% if nbHidden > 0 %}
+    <button type="button"
+        class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-btn--icon-right fr-icon-arrow-down-s-line btn-see-more"
+        aria-controls="{{ listId }}-more"
+        aria-expanded="false"
+        >Voir plus ({{ nbHidden }} signalement{{ nbHidden > 1 ? 's' }})</button>
+    <div class="fr-collapse" id="{{ listId }}-more">
+        <ul>
+            {% for signalement in signalements|slice(nbVisible) %}
+                {{ _self.item(signalement, withTerritory) }}
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}

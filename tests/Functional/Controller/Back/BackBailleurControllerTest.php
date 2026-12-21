@@ -270,6 +270,8 @@ class BackBailleurControllerTest extends WebTestCase
         $this->assertSelectorTextContains('main', '#'.$signalement->getReference().' (Territoire : Bouches-du-Rhône)');
         $this->assertSelectorExists('#form-transfer-signalements-to-bailleur');
         $this->assertSelectorNotExists('[data-transfer-territory-select]');
+        $this->assertSelectorNotExists('[data-transfer-count-territory]');
+        $this->assertSelectorTextContains('#form-transfer-signalements-to-bailleur', '1 signalement sera transféré.');
 
         $options = $crawler->filter('[data-transfer-bailleur-select] option');
         $optionLabels = $options->each(static fn ($option) => $option->text());
@@ -309,6 +311,9 @@ class BackBailleurControllerTest extends WebTestCase
         $bailleurLabels = $crawler->filter('[data-transfer-bailleur-select] option')->each(static fn ($option) => $option->text());
         $this->assertContains('3F SUD SA HLM', $bailleurLabels);
         $this->assertContains('Douarnenez Habitat', $bailleurLabels);
+        foreach (['13', '30'] as $zip) {
+            $this->assertSelectorTextSame('[data-transfer-count-territory="'.$this->getTerritory($zip)->getId().'"].fr-hidden', '1 signalement sera transféré.');
+        }
     }
 
     public function testTransferSignalementsOK(): void
@@ -343,6 +348,99 @@ class BackBailleurControllerTest extends WebTestCase
         $this->assertSelectorTextContains('.fr-notice--success', '1 signalement(s) du territoire 30 - Gard transféré(s) vers le bailleur Douarnenez Habitat.');
         $this->assertSame($newBailleur->getId(), $this->reloadSignalement($signalement30)->getBailleur()->getId());
         $this->assertSame($bailleur->getId(), $this->reloadSignalement($signalement13)->getBailleur()->getId(), 'Les signalements des autres territoires ne doivent pas être transférés.');
+    }
+
+    public function testBailleurEditPageWithSignalementWithoutAddress(): void
+    {
+        $bailleur = $this->getBailleur('13 HABITAT');
+        $signalement = $this->attachSignalementOfTerritoryToBailleur('30', $bailleur, removeAddress: true);
+
+        $crawler = $this->client->request('GET', $this->generateRoute('back_bailleur_edit', ['bailleur' => $bailleur->getId()]));
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('main h3', 'Signalements sans adresse');
+        $this->assertSelectorTextContains('main', '#'.$signalement->getReference());
+        $this->assertSelectorExists('#form-transfer-signalements-to-bailleur');
+        $this->assertSelectorNotExists('[data-transfer-territory-select]');
+        $bailleurLabels = $crawler->filter('[data-transfer-bailleur-select] option')->each(static fn ($option) => $option->text());
+        $this->assertNotContains('Douarnenez Habitat', $bailleurLabels);
+    }
+
+    public function testBailleurEditPageShowsLinkedPartnersWithTerritory(): void
+    {
+        $bailleur = $this->getBailleur('Habitat 44');
+
+        $this->client->request('GET', $this->generateRoute('back_bailleur_edit', ['bailleur' => $bailleur->getId()]));
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('main', 'Partner Habitat 44 (Territoire : Loire-Atlantique)');
+    }
+
+    #[DataProvider('provideNbLinkedSignalements')]
+    public function testBailleurEditPageShowsFirstLinkedSignalements(int $nbSignalements, int $nbHidden): void
+    {
+        $bailleur = $this->getBailleur('3F SUD SA HLM');
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        /** @var array<int, Signalement> $signalements */
+        $signalements = $entityManager->getRepository(Signalement::class)->findBy([], ['id' => 'ASC'], $nbSignalements * 2);
+        $this->assertCount($nbSignalements * 2, $signalements);
+        // En SQL : les listeners Doctrine ne gèrent pas la mise à jour d'un signalement sans adresse
+        foreach ($signalements as $index => $signalement) {
+            $data = ['bailleur_id' => $bailleur->getId()];
+            if ($index >= $nbSignalements) {
+                $data['address_id'] = null;
+            }
+            $entityManager->getConnection()->update('signalement', $data, ['id' => $signalement->getId()]);
+        }
+        $entityManager->clear();
+
+        $crawler = $this->client->request('GET', $this->generateRoute('back_bailleur_edit', ['bailleur' => $bailleur->getId()]));
+
+        $this->assertResponseIsSuccessful();
+        foreach (['linked-signalements-more', 'linked-signalements-without-address-more'] as $collapseId) {
+            $this->assertCount($nbHidden, $crawler->filter('#'.$collapseId.'.fr-collapse li'));
+            $button = $crawler->filter('button[aria-controls="'.$collapseId.'"]');
+            $this->assertCount($nbHidden > 0 ? 1 : 0, $button);
+            if ($nbHidden > 0) {
+                $this->assertStringContainsString('Voir plus ('.$nbHidden.' signalement', $button->text());
+            }
+        }
+    }
+
+    public static function provideNbLinkedSignalements(): \Generator
+    {
+        yield '5 signalements, pas de bouton' => [5, 0];
+        yield '6 signalements' => [6, 1];
+        yield '8 signalements' => [8, 3];
+    }
+
+    public function testTransferIgnoresSignalementsWithoutAddress(): void
+    {
+        $bailleur = $this->getBailleur('13 HABITAT');
+        $newBailleur = $this->getBailleur('3F SUD SA HLM');
+        $signalement = $this->attachSignalementOfTerritoryToBailleur('30', $bailleur, removeAddress: true);
+
+        $this->postTransfer($bailleur, ['newBailleur' => $newBailleur->getId()]);
+
+        $this->assertSelectorTextContains('.fr-notice--success', '1 signalement(s) du territoire 13 - Bouches-du-Rhône transféré(s)');
+        $this->assertSame($bailleur->getId(), $this->reloadSignalement($signalement)->getBailleur()->getId());
+    }
+
+    public function testBailleurWithOnlySignalementsWithoutAddressCannotTransfer(): void
+    {
+        $bailleur = $this->getBailleur('3F SUD SA HLM');
+        $signalement = $this->attachSignalementOfTerritoryToBailleur('30', $bailleur, removeAddress: true);
+
+        $this->client->request('GET', $this->generateRoute('back_bailleur_edit', ['bailleur' => $bailleur->getId()]));
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('main h3', 'Signalements sans adresse');
+        $this->assertSelectorNotExists('#form-transfer-signalements-to-bailleur');
+        $this->assertSelectorNotExists('[data-panel-open="panel-transfer-signalements-to-bailleur"]');
+
+        $this->postTransfer($bailleur, ['newBailleur' => $this->getBailleur('13 HABITAT')->getId()]);
+        $this->assertSelectorTextContains('.fr-notice--alert', 'Le bailleur ne possède aucun signalement à transférer.');
+        $this->assertSame($bailleur->getId(), $this->reloadSignalement($signalement)->getBailleur()->getId());
     }
 
     /**
@@ -424,7 +522,7 @@ class BackBailleurControllerTest extends WebTestCase
         $this->client->followRedirect();
     }
 
-    private function attachSignalementOfTerritoryToBailleur(string $zip, Bailleur $bailleur): Signalement
+    private function attachSignalementOfTerritoryToBailleur(string $zip, Bailleur $bailleur, bool $removeAddress = false): Signalement
     {
         /** @var EntityManagerInterface $entityManager */
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -442,6 +540,11 @@ class BackBailleurControllerTest extends WebTestCase
             ->getSingleResult();
         $signalement->setBailleur($bailleur);
         $entityManager->flush();
+        if ($removeAddress) {
+            // En SQL : les listeners Doctrine ne gèrent pas la mise à jour d'un signalement sans adresse
+            $entityManager->getConnection()->update('signalement', ['address_id' => null], ['id' => $signalement->getId()]);
+            $entityManager->refresh($signalement);
+        }
 
         return $signalement;
     }

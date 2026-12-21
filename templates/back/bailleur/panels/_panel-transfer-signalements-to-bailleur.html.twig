@@ -12,7 +12,7 @@
                 >Transférer vers un autre bailleur</h1>
 
             {% if transferSignalementsToBailleurForm.territory is defined %}
-                <p>Les signalements de ce bailleur sont répartis sur plusieurs territoires. Sélectionnez d'abord le territoire, puis le bailleur vers lequel transférer les signalements de ce territoire.</p>
+                <p>Les signalements de ce bailleur sont répartis sur plusieurs territoires. Sélectionnez d'abord le territoire concerné, puis le bailleur vers lequel transférer les signalements de ce territoire.</p>
             {% else %}
                 <p>Sélectionnez le bailleur vers lequel vous souhaitez transférer les signalements.</p>
             {% endif %}
@@ -22,6 +22,22 @@
                 {{ form_row(transferSignalementsToBailleurForm.territory) }}
             {% endif %}
             {{ form_row(transferSignalementsToBailleurForm.newBailleur) }}
+            <div aria-live="polite">
+                {% if transferSignalementsToBailleurForm.territory is defined %}
+                    {# Un message par territoire, affiché en JS selon le territoire sélectionné #}
+                    {% for choice in transferSignalementsToBailleurForm.territory.vars.choices %}
+                        {% set nbSignalements = linkedSignalements|filter(signalement => signalement.address.territory.id == choice.data.id)|length %}
+                        <div class="fr-alert fr-alert--info fr-alert--sm fr-hidden" data-transfer-count-territory="{{ choice.value }}">
+                            <p>{{ nbSignalements }} {{ nbSignalements > 1 ? 'signalements seront transférés' : 'signalement sera transféré' }}.</p>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    {% set nbSignalements = linkedSignalements|length %}
+                    <div class="fr-alert fr-alert--info fr-alert--sm">
+                        <p>{{ nbSignalements }} {{ nbSignalements > 1 ? 'signalements seront transférés' : 'signalement sera transféré' }}.</p>
+                    </div>
+                {% endif %}
+            </div>
             {{ form_end(transferSignalementsToBailleurForm) }}
         </div>
 

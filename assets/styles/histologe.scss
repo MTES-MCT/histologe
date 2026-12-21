@@ -1399,7 +1399,8 @@ ul + p {
     }
 }
 
-.menu-actions-signalement button.fr-icon-arrow-down-s-line[aria-expanded="true"]::after {
+.menu-actions-signalement button.fr-icon-arrow-down-s-line[aria-expanded="true"]::after,
+.btn-see-more[aria-expanded="true"]::after {
     transform: rotate(180deg);
 }
 

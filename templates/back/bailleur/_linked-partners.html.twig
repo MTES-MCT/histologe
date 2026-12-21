@@ -3,7 +3,7 @@
     {% if linkedPartners is not empty %}
         <ul>
             {% for partner in linkedPartners %}
-                <li>{{ partner.nom }} (<a href="{{ path('back_partner_view', {'id': partner.id}) }}">Voir</a>)</li>
+                <li>{{ partner.nom }} (Territoire : {{ partner.territory ? partner.territory.name : 'non renseigné' }}) - <a href="{{ path('back_partner_view', {'id': partner.id}) }}">Voir</a></li>
             {% endfor %}
         </ul>
     {% else %}

@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Dto\Api\Request\SignalementListQueryParams;
+use App\Entity\Bailleur;
 use App\Entity\EmailDeliveryIssue;
 use App\Entity\Enum\AffectationStatus;
 use App\Entity\Enum\MotifCloture;
@@ -48,6 +49,29 @@ class SignalementRepository extends ServiceEntityRepository
         private readonly ClockInterface $clock,
     ) {
         parent::__construct($registry, Signalement::class);
+    }
+
+    /**
+     * Signalements du bailleur rattachés à une adresse (chargée avec son territoire dans la même requête).
+     * Les signalements sans adresse sont exclus.
+     *
+     * @return array<int, Signalement>
+     */
+    public function findWithAddressByBailleur(Bailleur $bailleur, ?Territory $territory = null): array
+    {
+        $queryBuilder = $this->createQueryBuilder('s')
+            ->addSelect('a', 't')
+            ->innerJoin('s.address', 'a')
+            ->innerJoin('a.territory', 't')
+            ->where('s.bailleur = :bailleur')
+            ->setParameter('bailleur', $bailleur)
+            ->orderBy('t.zip', \SortDirection::Ascending)
+            ->addOrderBy('s.id', \SortDirection::Ascending);
+        if ($territory) {
+            $queryBuilder->andWhere('a.territory = :territory')->setParameter('territory', $territory);
+        }
+
+        return $queryBuilder->getQuery()->getResult();
     }
 
     /**
