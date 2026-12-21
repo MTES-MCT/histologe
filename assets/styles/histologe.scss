@@ -1298,6 +1298,21 @@ ul + p {
     }
 }
 
+// À partir de 768px, le DSFR force l'ouverture des .fr-collapse situés dans un fil d'Ariane :
+// on rétablit le comportement repliable pour le menu, affiché jusqu'à 992px
+.fr-breadcrumb .menu-mobile-silo .fr-collapse {
+    overflow: hidden;
+
+    &:not(.fr-collapse--expanded) {
+        max-height: var(--collapse-max-height);
+        visibility: hidden;
+    }
+
+    &::before {
+        content: var(--collapser);
+    }
+}
+
 .menu-mobile-silo {
     font-size: 1rem;
 
