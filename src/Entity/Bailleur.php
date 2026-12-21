@@ -6,10 +6,14 @@ use App\Repository\BailleurRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\Ignore;
 
 #[ORM\Entity(repositoryClass: BailleurRepository::class)]
+#[UniqueEntity(fields: ['name'], message: 'Un bailleur portant ce nom existe déjà.')]
+#[UniqueEntity(fields: ['raisonSociale'], message: 'Un bailleur avec cette raison sociale existe déjà.')]
+#[UniqueEntity(fields: ['siret'], message: 'Un bailleur avec ce SIRET existe déjà.')]
 class Bailleur
 {
     public const string BAILLEUR_RADIE = '[Radié(e)]';

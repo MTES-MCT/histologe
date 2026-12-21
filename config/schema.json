@@ -12042,6 +12042,10 @@
                                             "$ref": "#/$defs/types/scalar",
                                             "default": "scheb_two_factor.csrf_token_manager"
                                         },
+                                        "time_limit": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "default": 300
+                                        },
                                         "provider": {
                                             "$ref": "#/$defs/types/scalar",
                                             "default": null
@@ -12955,6 +12959,9 @@
                                 ],
                                 "description": "Whether the continuous profiler is started and stopped manually (\"manual\") or runs while a sampled transaction is active (\"trace\")."
                             },
+                            "profiler_factory": {
+                                "$ref": "#/$defs/types/scalar"
+                            },
                             "enable_logs": {
                                 "$ref": "#/$defs/types/boolean"
                             },
@@ -13112,6 +13119,9 @@
                             "http_compression": {
                                 "$ref": "#/$defs/types/boolean"
                             },
+                            "http_enable_curl_share_handle": {
+                                "$ref": "#/$defs/types/boolean"
+                            },
                             "capture_silenced_errors": {
                                 "$ref": "#/$defs/types/boolean"
                             },
@@ -13255,6 +13265,63 @@
                             "isolate_breadcrumbs_by_message": false,
                             "isolate_context_by_message": false
                         }
+                    },
+                    "scheduler": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/types/object_null",
+                                "properties": {
+                                    "enabled": {
+                                        "$ref": "#/$defs/types/boolean",
+                                        "default": false
+                                    },
+                                    "excluded_messages": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ],
+                                        "description": "Message classes, commands, service calls or monitor slugs that are not monitored. Values wrapped in slashes are regular expressions."
+                                    }
+                                },
+                                "patternProperties": {
+                                    "^excluded_message$": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/scalar"
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                },
+                                                "description": "Message classes, commands, service calls or monitor slugs that are not monitored. Values wrapped in slashes are regular expressions."
+                                            }
+                                        ]
+                                    }
+                                },
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": [
+                                    "boolean"
+                                ]
+                            }
+                        ],
+                        "default": {
+                            "enabled": false,
+                            "excluded_messages": []
+                        },
+                        "description": "Sends cron check-ins for every recurring message of the Symfony Scheduler."
                     },
                     "tracing": {
                         "anyOf": [
@@ -14136,6 +14203,28 @@
                             "enabled": false
                         }
                     },
+                    "clock": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/types/object_null",
+                                "properties": {
+                                    "enabled": {
+                                        "$ref": "#/$defs/types/boolean",
+                                        "default": false
+                                    }
+                                },
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": [
+                                    "boolean"
+                                ]
+                            }
+                        ],
+                        "default": {
+                            "enabled": false
+                        }
+                    },
                     "html": {
                         "anyOf": [
                             {
@@ -14369,11 +14458,9 @@
                                             }
                                         ],
                                         "default": [
-                                            [
-                                                "-",
-                                                "*",
-                                                "+"
-                                            ]
+                                            "-",
+                                            "*",
+                                            "+"
                                         ]
                                     }
                                 },
