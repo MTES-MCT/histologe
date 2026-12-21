@@ -108,6 +108,7 @@ class SuiviRepositoryTest extends KernelTestCase
         $metaData->setEsaboraOriginalData(['keyDataList' => ['ignored', 'schs-event-key-1']]);
         $suivi->setMetaData($metaData);
         $this->entityManager->flush();
+        $this->entityManager->clear();
 
         $result = $this->suiviRepository->findExistingEventsForSCHS();
 

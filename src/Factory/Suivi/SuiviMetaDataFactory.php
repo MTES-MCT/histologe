@@ -12,7 +12,7 @@ class SuiviMetaDataFactory
     public static function createFromArray(array $data): SuiviMetaData
     {
         return new SuiviMetaData(
-            esaboraOriginalData: $data['esabora_data'] ?? null,
+            esaboraOriginalData: $data['esabora_original_data'] ?? null,
             commentaireProcedureEngagee: $data['commentaire_procedure_engagee'] ?? null,
         );
     }

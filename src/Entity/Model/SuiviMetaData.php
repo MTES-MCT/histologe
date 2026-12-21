@@ -41,7 +41,7 @@ class SuiviMetaData
     public function toArray(): array
     {
         return [
-            'esabora_data' => $this->esaboraOriginalData,
+            'esabora_original_data' => $this->esaboraOriginalData,
             'commentaire_procedure_engagee' => $this->commentaireProcedureEngagee,
         ];
     }
