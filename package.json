@@ -33,7 +33,7 @@
     "@hotwired/stimulus": "3.2.2",
     "@symfony/stimulus-bridge": "4.0.3",
     "@symfony/webpack-encore": "7.2.1",
-    "@typescript-eslint/parser": "8.74.0",
+    "@typescript-eslint/parser": "8.76.0",
     "core-js": "3.46.0",
     "dotenv-webpack": "8.1.1",
     "eslint": "10.16.0",
