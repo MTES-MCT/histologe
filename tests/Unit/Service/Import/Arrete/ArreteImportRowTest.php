@@ -27,6 +27,29 @@ class ArreteImportRowTest extends KernelTestCase
         }
     }
 
+    #[DataProvider('provideDateStrings')]
+    public function testDateParsing(string $input, ?string $expectedDate): void
+    {
+        $row = new ArreteImportRow()
+            ->setDateArrete($input)
+            ->setDateArreteMainLevee($input);
+
+        $this->assertSame($expectedDate, $row->getDateArrete()?->format('Y-m-d H:i:s'));
+        $this->assertSame($expectedDate, $row->getDateArreteMainLevee()?->format('Y-m-d H:i:s'));
+    }
+
+    public static function provideDateStrings(): \Generator
+    {
+        yield '4-digit year' => ['01/01/2026', '2026-01-01 00:00:00'];
+        yield '2-digit year (20xx)' => ['01/01/26', '2026-01-01 00:00:00'];
+        yield '2-digit year (19xx)' => ['15/03/98', '1998-03-15 00:00:00'];
+        yield 'Single-digit day and month' => ['1/2/26', '2026-02-01 00:00:00'];
+        yield 'Surrounding spaces' => [' 01/01/26 ', '2026-01-01 00:00:00'];
+        yield 'Empty string' => ['', null];
+        yield 'Invalid format' => ['2026-01-01', null];
+        yield 'Not a date' => ['abc', null];
+    }
+
     public static function provideRowData(): \Generator
     {
         $tomorrow = new \DateTimeImmutable('+1 day')->format('d/m/Y');
@@ -125,6 +148,43 @@ class ArreteImportRowTest extends KernelTestCase
                 ->setCommune('Paris')
                 ->setIdentifiantParcellaire('12345'),
             0,
+        ];
+
+        yield 'Valid row with 2-digit years' => [
+            new ArreteImportRow()
+                ->setDateArrete('01/01/23')
+                ->setDateArreteMainLevee('02/01/23')
+                ->setClassificationArrete('Insalubrité')
+                ->setNomVoie('Rue de la Paix')
+                ->setCodePostal('75002')
+                ->setCommune('Paris')
+                ->setIdentifiantParcellaire('12345'),
+            0,
+        ];
+
+        yield 'Invalid dateArrete (before 1900)' => [
+            new ArreteImportRow()
+                ->setDateArrete('01/01/0026')
+                ->setClassificationArrete('Insalubrité')
+                ->setNomVoie('Rue de la Paix')
+                ->setCodePostal('75002')
+                ->setCommune('Paris')
+                ->setIdentifiantParcellaire('12345'),
+            1,
+            'dateArrete',
+        ];
+
+        yield 'Invalid dateArreteMainLevee (before 1900)' => [
+            new ArreteImportRow()
+                ->setDateArrete('01/01/2020')
+                ->setDateArreteMainLevee('01/01/0026')
+                ->setClassificationArrete('Insalubrité')
+                ->setNomVoie('Rue de la Paix')
+                ->setCodePostal('75002')
+                ->setCommune('Paris')
+                ->setIdentifiantParcellaire('12345'),
+            2, // before dateArrete and before 1900
+            'dateArreteMainLevee',
         ];
 
         yield 'Valid row with rnbId' => [
