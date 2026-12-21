@@ -57,10 +57,10 @@ class ArreteDescriptionGenerator
     /**
      * @param array<string, string|null> $changedInformations
      */
-    public static function buildDescriptionArreteUpdated(Arrete $arrete, array $changedInformations): ?string
+    public static function buildDescriptionArreteUpdated(Arrete $arrete, array $changedInformations): string
     {
         if (empty($changedInformations)) {
-            return null;
+            return '';
         }
         if (isset($changedInformations['arrete_date'])) {
             $messages[] = \sprintf(
@@ -125,7 +125,7 @@ class ArreteDescriptionGenerator
             $messages[] = \sprintf('Type arrêté : %s', self::getArreteTypeLabel($arrete));
         }
 
-        return empty($messages) ? null : implode('<br>', $messages);
+        return empty($messages) ? '' : implode('<br>', $messages);
     }
 
     private static function getArreteTypeLabel(Arrete $arrete): string

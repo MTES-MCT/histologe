@@ -190,7 +190,7 @@ class SearchInterconnexionType extends AbstractType
             'class' => Partner::class,
             'choices' => $choicesPartners,
             'choice_label' => static function (Partner $partner) {
-                return sprintf('%s (%s)', $partner->getNom(), str_pad($partner->getTerritory()->getZip(), 2, '0'));
+                return sprintf('%s (%s)', $partner->getNom(), str_pad((string) $partner->getTerritory()?->getZip(), 2, '0'));
             },
             'required' => false,
             'label' => 'Partenaire',

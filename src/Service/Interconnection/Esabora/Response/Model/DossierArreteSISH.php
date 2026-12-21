@@ -80,9 +80,9 @@ class DossierArreteSISH
         return $this->arreteNumero;
     }
 
-    public function getArreteType(): ?string
+    public function getArreteType(): string
     {
-        return $this->arreteType;
+        return (string) $this->arreteType;
     }
 
     public function getArreteMLDate(): ?string

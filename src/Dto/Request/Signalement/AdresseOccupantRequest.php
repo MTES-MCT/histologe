@@ -46,18 +46,30 @@ class AdresseOccupantRequest implements RequestInterface
     ) {
     }
 
-    public function getAdresse(): ?string
+    public function getAdresse(): string
     {
+        if (null === $this->adresse) {
+            throw new \LogicException('adresse is not set');
+        }
+
         return $this->adresse;
     }
 
-    public function getCodePostal(): ?string
+    public function getCodePostal(): string
     {
+        if (null === $this->codePostal) {
+            throw new \LogicException('codePostal is not set');
+        }
+
         return $this->codePostal;
     }
 
-    public function getVille(): ?string
+    public function getVille(): string
     {
+        if (null === $this->ville) {
+            throw new \LogicException('ville is not set');
+        }
+
         return $this->ville;
     }
 

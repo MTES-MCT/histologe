@@ -30,7 +30,7 @@ class UserNotificationEmailType extends AbstractType
             'required' => false,
             'placeholder' => false,
             'mapped' => false,
-            'data' => $user->getIsMailingActive() ? $user->getIsMailingSummary() : null,
+            'data' => $user?->getIsMailingActive() ? $user->getIsMailingSummary() : null,
         ]);
         $builder->add('isMailingClubEvent', ChoiceType::class, [
             'choices' => [

@@ -43,6 +43,7 @@ class ZoneType extends AbstractType
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        /** @var Zone $zone */
         $zone = $builder->getData();
         $builder
             ->add('name', null, [

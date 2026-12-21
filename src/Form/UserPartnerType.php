@@ -44,6 +44,7 @@ class UserPartnerType extends AbstractType
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        /** @var User $user */
         $user = $builder->getData();
         if ($user->getUserPartners()->count() > 1) {
             $this->roles = [
