@@ -8,6 +8,7 @@ use App\Form\BailleurType;
 use App\Form\SearchBailleurType;
 use App\Form\TransferSignalementsToBailleurType;
 use App\Repository\BailleurRepository;
+use App\Repository\PartnerRepository;
 use App\Repository\SignalementRepository;
 use App\Repository\TerritoryRepository;
 use App\Service\ListFilters\SearchBailleur;
@@ -127,7 +128,7 @@ class BackBailleurController extends AbstractController
         }
 
         $linkedSignalements = $signalementRepository->findWithAddressByBailleur($bailleur);
-        $linkedSignalementsWithoutAddress = $signalementRepository->findBy(['bailleur' => $bailleur, 'address' => null]);
+        $linkedSignalementsWithoutAddress = $signalementRepository->findWithoutAddressByBailleur($bailleur);
         $linkedPartners = $bailleur->getPartners();
         $transferSignalementsToBailleurForm = $this->createTransferSignalementsForm($bailleur, $territoryRepository->findBySignalementsOfBailleur($bailleur));
 
@@ -147,14 +148,23 @@ class BackBailleurController extends AbstractController
         Bailleur $bailleur,
         Request $request,
         EntityManagerInterface $entityManager,
+        SignalementRepository $signalementRepository,
+        PartnerRepository $partnerRepository,
     ): JsonResponse {
         if (!$this->isCsrfTokenValid('bailleur_delete', $request->query->get('_token'))) {
             $flashMessages[] = ['type' => 'alert', 'title' => 'Erreur', 'message' => MessageHelper::ERROR_MESSAGE_CSRF];
 
             return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages, 'closeModal' => false]);
         }
-        if ($nb = $bailleur->getSignalements()->count() > 0) {
-            $flashMessages[] = ['type' => 'alert', 'title' => 'Erreur de suppression', 'message' => 'Le bailleur ne peut pas être supprimé car il est lié à '.$nb.' signalements.'];
+        $links = [];
+        if ($nbSignalements = $signalementRepository->count(['bailleur' => $bailleur])) {
+            $links[] = $nbSignalements.' signalement'.($nbSignalements > 1 ? 's' : '');
+        }
+        if ($nbPartners = $partnerRepository->count(['bailleur' => $bailleur])) {
+            $links[] = $nbPartners.' partenaire'.($nbPartners > 1 ? 's' : '');
+        }
+        if ($links) {
+            $flashMessages[] = ['type' => 'alert', 'title' => 'Erreur de suppression', 'message' => 'Le bailleur ne peut pas être supprimé car il est lié à '.implode(' et ', $links).'.'];
 
             return $this->json(['stayOnPage' => true, 'flashMessages' => $flashMessages, 'closeModal' => false]);
         }

@@ -140,8 +140,42 @@ class BackBailleurControllerTest extends WebTestCase
         $this->assertArrayHasKey('stayOnPage', $response);
         $this->assertArrayHasKey('closeModal', $response);
         $this->assertTrue($response['stayOnPage']);
-        $msgFlash = 'Le bailleur ne peut pas être supprimé car il est lié à 1 signalements.';
+        $msgFlash = 'Le bailleur ne peut pas être supprimé car il est lié à 1 signalement.';
         $this->assertEquals($msgFlash, $response['flashMessages'][0]['message']);
+    }
+
+    public function testBailleurDeleteWithLinkedPartnerKO(): void
+    {
+        $bailleur = $this->getBailleur('Habitat 44');
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->getConnection()->update('signalement', ['bailleur_id' => null], ['bailleur_id' => $bailleur->getId()]);
+        $route = $this->generateRoute('back_bailleur_delete', ['bailleur' => $bailleur->getId()]);
+
+        $this->client->request('POST', $route.'?_token='.$this->generateCsrfToken($this->client, 'bailleur_delete'));
+
+        $this->assertResponseIsSuccessful();
+        $response = json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertEquals('Le bailleur ne peut pas être supprimé car il est lié à 1 partenaire.', $response['flashMessages'][0]['message']);
+        $this->assertEquals('Habitat 44', $this->getBailleur('Habitat 44')->getName());
+    }
+
+    public function testBailleurDeleteWithLinkedSignalementsAndPartnerKO(): void
+    {
+        $bailleur = $this->getBailleur('Habitat 44');
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $connection = $entityManager->getConnection();
+        $connection->update('signalement', ['bailleur_id' => null], ['bailleur_id' => $bailleur->getId()]);
+        foreach ($connection->fetchFirstColumn('SELECT id FROM signalement ORDER BY id LIMIT 2') as $id) {
+            $connection->update('signalement', ['bailleur_id' => $bailleur->getId()], ['id' => $id]);
+        }
+        $route = $this->generateRoute('back_bailleur_delete', ['bailleur' => $bailleur->getId()]);
+
+        $this->client->request('POST', $route.'?_token='.$this->generateCsrfToken($this->client, 'bailleur_delete'));
+
+        $response = json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertEquals('Le bailleur ne peut pas être supprimé car il est lié à 2 signalements et 1 partenaire.', $response['flashMessages'][0]['message']);
     }
 
     public function testBailleurDeleteOK(): void
@@ -159,6 +193,40 @@ class BackBailleurControllerTest extends WebTestCase
 
         $bailleur = $bailleurRepository->findOneBy(['id' => $bailleur->getId()]);
         $this->assertNull($bailleur);
+    }
+
+    #[DataProvider('provideDeleteButton')]
+    public function testBailleurListDeleteButton(string $name, bool $withSignalement, ?string $disabledReason): void
+    {
+        $bailleur = $this->getBailleur($name);
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $connection = $entityManager->getConnection();
+        $connection->update('signalement', ['bailleur_id' => null], ['bailleur_id' => $bailleur->getId()]);
+        if ($withSignalement) {
+            $connection->update('signalement', ['bailleur_id' => $bailleur->getId()], ['id' => $connection->fetchOne('SELECT MIN(id) FROM signalement')]);
+        }
+        $entityManager->clear();
+
+        $crawler = $this->client->request('GET', $this->generateRoute('back_bailleur_index'), ['queryName' => $name]);
+
+        $this->assertResponseIsSuccessful();
+        $row = $crawler->filter('tr.signalement-row')->reduce(static fn ($row) => $row->filter('td')->eq(1)->text() === $name);
+        $this->assertCount(1, $row);
+        $this->assertCount(null === $disabledReason ? 1 : 0, $row->filter('button.open-modal-bailleur-delete'));
+        $disabledButton = $row->filter('button[disabled]');
+        $this->assertCount(null === $disabledReason ? 0 : 1, $disabledButton);
+        if (null !== $disabledReason) {
+            $this->assertSame('Suppression impossible : le bailleur '.$name.' est lié à '.$disabledReason, $disabledButton->attr('title'));
+        }
+    }
+
+    public static function provideDeleteButton(): \Generator
+    {
+        yield 'Aucun lien' => ['3F SUD SA HLM', false, null];
+        yield 'Lié à des signalements' => ['3F SUD SA HLM', true, 'des signalements'];
+        yield 'Lié à des partenaires' => ['Habitat 44', false, 'des partenaires'];
+        yield 'Lié à des signalements et des partenaires' => ['Habitat 44', true, 'des signalements et à des partenaires'];
     }
 
     public function testBailleurListHasAddButton(): void

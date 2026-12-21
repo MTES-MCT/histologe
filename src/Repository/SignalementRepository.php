@@ -60,9 +60,10 @@ class SignalementRepository extends ServiceEntityRepository
     public function findWithAddressByBailleur(Bailleur $bailleur, ?Territory $territory = null): array
     {
         $queryBuilder = $this->createQueryBuilder('s')
-            ->addSelect('a', 't')
+            ->addSelect('a', 't', 'su')
             ->innerJoin('s.address', 'a')
             ->innerJoin('a.territory', 't')
+            ->leftJoin('s.signalementUsager', 'su') // sans jointure, Doctrine fait une requête par signalement
             ->where('s.bailleur = :bailleur')
             ->setParameter('bailleur', $bailleur)
             ->orderBy('t.zip', \SortDirection::Ascending)
@@ -72,6 +73,22 @@ class SignalementRepository extends ServiceEntityRepository
         }
 
         return $queryBuilder->getQuery()->getResult();
+    }
+
+    /**
+     * @return array<int, Signalement>
+     */
+    public function findWithoutAddressByBailleur(Bailleur $bailleur): array
+    {
+        return $this->createQueryBuilder('s')
+            ->addSelect('su')
+            ->leftJoin('s.signalementUsager', 'su')
+            ->where('s.bailleur = :bailleur')
+            ->andWhere('s.address IS NULL')
+            ->setParameter('bailleur', $bailleur)
+            ->orderBy('s.id', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
     }
 
     /**

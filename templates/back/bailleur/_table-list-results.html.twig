@@ -18,7 +18,14 @@
             <td class="fr-text--right fr-ws-nowrap">
                 <a href="{{path('back_bailleur_edit', {bailleur: bailleur.id})}}" class="fr-btn fr-icon-edit-line" aria-label="Editer le bailleur {{bailleur.name}}" title="Editer le bailleur {{bailleur.name}}"
                     >Editer le bailleur {{ bailleur.name }}</a>
-                {% if not bailleur.signalements|length %}
+                {% set links = [] %}
+                {% if bailleur.signalements|length %}
+                    {% set links = links|merge(['des signalements']) %}
+                {% endif %}
+                {% if bailleur.partners|length %}
+                    {% set links = links|merge(['des partenaires']) %}
+                {% endif %}
+                {% if links is empty %}
                     <button
                         class="fr-btn fr-btn--secondary fr-icon-delete-line open-modal-bailleur-delete"
                         aria-label="Supprimer le bailleur {{bailleur.name}}"
@@ -29,7 +36,8 @@
                         data-name="{{bailleur.name}}"
                         >Supprimer le bailleur {{ bailleur.name }}</button>
                 {% else %}
-                    <button class="fr-btn fr-btn--secondary fr-icon-delete-line" aria-label="Le bailleur est lié à de signalements" title="Le bailleur est lié à de signalements" disabled>
+                    {% set disabledLabel = 'Suppression impossible : le bailleur ' ~ bailleur.name ~ ' est lié à ' ~ links|join(' et à ') %}
+                    <button class="fr-btn fr-btn--secondary fr-icon-delete-line" aria-label="{{ disabledLabel }}" title="{{ disabledLabel }}" disabled>{{ disabledLabel }}</button>
                 {% endif %}
             </td>
         </tr>
