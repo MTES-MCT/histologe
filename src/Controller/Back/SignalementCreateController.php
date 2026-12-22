@@ -578,7 +578,7 @@ class SignalementCreateController extends AbstractController
 
     private function setSignalementDataConsistentBeforeValidation(Signalement $signalement): void
     {
-        if (!$signalement->isTiersDeclarant()) {
+        if ($signalement->isOccupantDeclarant()) {
             $signalement->setMailDeclarant(null);
             $signalement->setNomDeclarant(null);
             $signalement->setPrenomDeclarant(null);

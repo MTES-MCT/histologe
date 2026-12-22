@@ -35,7 +35,7 @@ class ProfilDeclarantSpecification implements SpecificationInterface
                 $result = $signalement->isTiersDeclarant();
                 break;
             case 'occupant':
-                $result = !$signalement->isTiersDeclarant();
+                $result = $signalement->isOccupantDeclarant();
                 break;
             default:
                 $result = $signalementProfilDeclarant->value === $this->ruleProfilDeclarant;
