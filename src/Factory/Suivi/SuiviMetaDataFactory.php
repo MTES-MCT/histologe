@@ -14,6 +14,8 @@ class SuiviMetaDataFactory
         return new SuiviMetaData(
             esaboraOriginalData: $data['esabora_original_data'] ?? null,
             commentaireProcedureEngagee: $data['commentaire_procedure_engagee'] ?? null,
+            createdByNomComplet: $data['created_by_nom_complet'] ?? null,
+            createdByUserCategory: $data['created_by_user_category'] ?? null,
         );
     }
 }

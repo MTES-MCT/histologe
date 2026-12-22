@@ -8,6 +8,8 @@ class SuiviMetaData
     public function __construct(
         private ?array $esaboraOriginalData = null,
         private ?string $commentaireProcedureEngagee = null,
+        private ?string $createdByNomComplet = null,
+        private ?string $createdByUserCategory = null,
     ) {
     }
 
@@ -37,12 +39,38 @@ class SuiviMetaData
         return $this;
     }
 
+    public function getCreatedByNomComplet(): ?string
+    {
+        return $this->createdByNomComplet;
+    }
+
+    public function setCreatedByNomComplet(?string $createdByNomComplet): self
+    {
+        $this->createdByNomComplet = $createdByNomComplet;
+
+        return $this;
+    }
+
+    public function getCreatedByUserCategory(): ?string
+    {
+        return $this->createdByUserCategory;
+    }
+
+    public function setCreatedByUserCategory(?string $createdByUserCategory): self
+    {
+        $this->createdByUserCategory = $createdByUserCategory;
+
+        return $this;
+    }
+
     /** @return array<string, mixed> */
     public function toArray(): array
     {
         return [
             'esabora_original_data' => $this->esaboraOriginalData,
             'commentaire_procedure_engagee' => $this->commentaireProcedureEngagee,
+            'created_by_nom_complet' => $this->createdByNomComplet,
+            'created_by_user_category' => $this->createdByUserCategory,
         ];
     }
 }

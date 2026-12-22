@@ -34,6 +34,15 @@ class Suivi implements EntityHistoryInterface
     public const int TYPE_TECHNICAL = 4;
     public const int TYPE_USAGER_POST_CLOTURE = 5;
 
+    public const string CREATED_BY_USER_CATEGORY_ADMIN = 'admin';
+    public const string CREATED_BY_USER_CATEGORY_AGENT = 'agent';
+    public const string CREATED_BY_USER_CATEGORY_OCCUPANT = 'occupant';
+    public const string CREATED_BY_USER_CATEGORY_DECLARANT = 'declarant';
+    public const string CREATED_BY_USER_CATEGORY_USAGER = 'usager';
+    public const string CREATED_BY_USER_CATEGORY_BAILLEUR = 'bailleur';
+    public const string CREATED_BY_USER_CATEGORY_AUTO = 'auto';
+    public const string CREATED_BY_USER_CATEGORY_API = 'api';
+
     public const int DEFAULT_PERIOD_INACTIVITY = 30;
     public const int DEFAULT_PERIOD_RELANCE = 45;
     public const int DEFAULT_PERIOD_BOUCLE = 90;
@@ -207,6 +216,38 @@ class Suivi implements EntityHistoryInterface
         }
 
         return $this->getCreatedBy()?->getEmail();
+    }
+
+    public function getCreatedByUserCategory(): ?string
+    {
+        if ($this->getMetaData()?->getCreatedByUserCategory()) {
+            return $this->getMetaData()?->getCreatedByUserCategory();
+        }
+
+        if ($this->isAutomatic()) {
+            return self::CREATED_BY_USER_CATEGORY_AUTO;
+        }
+        if ($this->getCreatedBy()?->isApiUser()) {
+            return self::CREATED_BY_USER_CATEGORY_API;
+        }
+        if (
+            in_array($this->getCategory(), SuiviCategory::categoriesSubmittedByBailleur())
+            || SuiviCategory::INJONCTION_BAILLEUR_LOGIN_BAILLEUR === $this->getCategory()
+        ) {
+            return self::CREATED_BY_USER_CATEGORY_BAILLEUR;
+        } elseif ($this->getCreatedBy() && in_array($this->getCategory(), SuiviCategory::categoriesSubmittedByUsager())) {
+            return $this->getCreatedBy() === $this->getSignalement()->getSignalementUsager()?->getOccupant() ? self::CREATED_BY_USER_CATEGORY_OCCUPANT : self::CREATED_BY_USER_CATEGORY_DECLARANT;
+        } elseif ($this->getCreatedBy() && !$this->getCreatedBy()->isApiUser()) {
+            if ($this->getCreatedBy()?->isSuperAdmin()) {
+                return self::CREATED_BY_USER_CATEGORY_ADMIN;
+            }
+
+            return self::CREATED_BY_USER_CATEGORY_AGENT;
+        } elseif (!$this->getCreatedBy() && in_array($this->getCategory(), SuiviCategory::categoriesSubmittedByUsager())) {
+            return self::CREATED_BY_USER_CATEGORY_USAGER;
+        }
+
+        return self::CREATED_BY_USER_CATEGORY_AGENT;
     }
 
     public function getCreatedByLabel(

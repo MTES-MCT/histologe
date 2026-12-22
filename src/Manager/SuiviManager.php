@@ -11,6 +11,7 @@ use App\Entity\Enum\SuiviDelayedType;
 use App\Entity\Enum\TravauxMiseEnConformite;
 use App\Entity\File;
 use App\Entity\Intervention;
+use App\Entity\Model\SuiviMetaData;
 use App\Entity\Partner;
 use App\Entity\Signalement;
 use App\Entity\SignalementProcedure;
@@ -109,6 +110,13 @@ class SuiviManager
         $signalement->setLastSuiviAt($suivi->getCreatedAt());
         $signalement->setLastSuiviBy(SuiviHelper::getLastLabelFromSuivi($suivi));
         $signalement->setLastSuiviIsVisibleForUsager($suivi->getIsVisibleForUsager());
+
+        if ($user) {
+            $suiviMetaData = new SuiviMetaData();
+            $suiviMetaData->setCreatedByNomComplet($suivi->getCreatedByNomComplet());
+            $suiviMetaData->setCreatedByUserCategory($suivi->getCreatedByUserCategory());
+            $suivi->setMetaData($suiviMetaData);
+        }
 
         $this->entityManager->persist($suivi);
         $this->eventDispatcher->dispatch(new SuiviCreatedEvent($suivi), SuiviCreatedEvent::NAME);
