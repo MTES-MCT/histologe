@@ -71,7 +71,7 @@ jobs:
 
       # https://github.com/actions/checkout (official)
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # https://github.com/shivammathur/setup-php (community)
       - name: Setup PHP, extensions and composer with shivammathur/setup-php
@@ -89,7 +89,7 @@ jobs:
         run: cp .env.ci .env
 
       - name: NPM install
-        uses: actions/setup-node@v2
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
       - run: npm ci --omit=dev
@@ -106,7 +106,7 @@ jobs:
 
       # https://help.github.com/en/actions/configuring-and-managing-workflows/caching-dependencies-to-speed-up-workflows
       - name: Cache composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
            path: ${{ steps.composer-cache.outputs.dir }}
            key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
