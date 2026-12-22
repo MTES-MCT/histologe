@@ -93,7 +93,6 @@
 <tr><td><strong>RIAL (DGFiP)</strong> (<code>URL_DGFIP</code>, OAuth2)</td><td>Recherche des locaux fiscaux par adresse BAN ou par invariant fiscal. Réservé à <code>ROLE_ADMIN</code> (outil BO et fiche signalement)</td><td>Adresse, identifiant fiscal. Retourne des données fiscales sur le local</td></tr>
 <tr><td><strong>TOPO DGFiP</strong> (<code>data.economie.gouv.fr</code>)</td><td>Référentiel des voies</td><td>Codes de voie (aucune donnée personnelle)</td></tr>
 <tr><td><a href="http://geo.api.gouv.fr">geo.api.gouv.fr</a></td><td>Chargement des EPCI et des communes (commande <code>LoadEpciCommand</code>)</td><td>Aucune donnée personnelle</td></tr>
-<tr><td><strong>DocumentIA</strong> (socle IA interministériel, OCR + LLM)</td><td>Extraction de données depuis des documents. Outil réservé à <code>ROLE_ADMIN</code>, activé par <code>DOCUMENT_IA_ENABLE</code></td><td><strong>Le document lui-même</strong>, qui peut contenir des données personnelles. Point sensible pour l'AIPD</td></tr>
 <tr><td><strong>ProConnect</strong></td><td>Authentification des agents (OIDC)</td><td>Identité de l'agent</td></tr>
 <tr><td><code>api.ipify.org</code></td><td>Uniquement en cas d'erreur 401 sur RIAL, pour journaliser l'IP sortante</td><td>Aucune</td></tr>
 <tr><td>CSV des communes fusionnées (<code>NEW_COMMUNES_CSV_URL</code>, data.gouv)</td><td>Mise à jour du référentiel</td><td>Aucune</td></tr>

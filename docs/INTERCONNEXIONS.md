@@ -17,7 +17,6 @@
 | **RIAL (DGFiP)** (`URL_DGFIP`, OAuth2) | Recherche des locaux fiscaux par adresse BAN ou par invariant fiscal. Réservé à `ROLE_ADMIN` (outil BO et fiche signalement) | Adresse, identifiant fiscal. Retourne des données fiscales sur le local |
 | **TOPO DGFiP** (`data.economie.gouv.fr`) | Référentiel des voies | Codes de voie (aucune donnée personnelle) |
 | **geo.api.gouv.fr** | Chargement des EPCI et des communes (commande `LoadEpciCommand`) | Aucune donnée personnelle |
-| **DocumentIA** (socle IA interministériel, OCR + LLM) | Extraction de données depuis des documents. Outil réservé à `ROLE_ADMIN`, activé par `DOCUMENT_IA_ENABLE` | **Le document lui-même**, qui peut contenir des données personnelles. Point sensible pour l'AIPD |
 | **ProConnect** | Authentification des agents (OIDC) | Identité de l'agent |
 | `api.ipify.org` | Uniquement en cas d'erreur 401 sur RIAL, pour journaliser l'IP sortante | Aucune |
 | CSV des communes fusionnées (`NEW_COMMUNES_CSV_URL`, data.gouv) | Mise à jour du référentiel | Aucune |
