@@ -147,7 +147,7 @@ const onEventsSet = (events: EventApi[]): void => {
 const calendarOptions: CalendarOptions = reactive({
   ...dsfrOptions,
   plugins: [themePlugin, dayGridPlugin, listPlugin],
-  initialView: 'dayGridMonth',
+  initialView: store.props.initialView,
   initialDate: store.props.initialDate ?? undefined,
   locale: frLocale,
   // Chargés par FullCalendar pour la période affichée (jours des mois voisins compris)

@@ -37,4 +37,5 @@ export interface StoreProps {
   ajaxurl: string
   initialEventId: string | null
   initialDate: string | null
+  initialView: string
 }

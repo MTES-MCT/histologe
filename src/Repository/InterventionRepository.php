@@ -13,7 +13,6 @@ use App\Entity\UserSignalementSubscription;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
-use Symfony\Component\Clock\ClockInterface;
 
 /**
  * @extends ServiceEntityRepository<Intervention>
@@ -28,8 +27,7 @@ class InterventionRepository extends ServiceEntityRepository
     private const int NB_DAYS_DELAY_NOTIFICATION_VISIT_PAST = 2;
     private const int NB_DAYS_DELAY_NOTIFICATION_VISIT_FUTURE = -2;
 
-    public function __construct(ManagerRegistry $registry,
-        private readonly ClockInterface $clock, )
+    public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Intervention::class);
     }
@@ -116,23 +114,6 @@ class InterventionRepository extends ServiceEntityRepository
             ->setParameter('done', Intervention::STATUS_DONE)
             ->getQuery()
             ->getResult();
-    }
-
-    public function findNextForUser(User $user, ?int $territoryId = null): ?Intervention
-    {
-        return $this->createVisitesForUserQueryBuilder(
-            user: $user,
-            territoryId: $territoryId,
-            // Agents et admins partenaire : uniquement leurs dossiers (pour être cohérent avec l'état par défaut du calendrier)
-            onlySubscribed: !$user->isSuperAdmin() && !$user->isTerritoryAdmin(),
-        )
-            ->andWhere('i.scheduledAt >= :now')
-            ->setParameter('now', $this->clock->now()->setTime(0, 0, 0))
-            ->orderBy('i.scheduledAt', \SortDirection::Ascending)
-            ->addOrderBy('i.id', \SortDirection::Ascending)
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult();
     }
 
     /**

@@ -138,3 +138,19 @@ test('calendar for Agent', async ({ page, context }) => {
 
   await page.getByRole('link', { name: 'Se déconnecter' }).click();
 });
+
+test('dashboard week events tile opens calendar week view', async ({ page, context }) => {
+  await context.clearCookies();
+  await context.clearPermissions();
+
+  // Tableau de bord affiché après la connexion (onglet Accueil)
+  await login(page, 'admin-territoire-13-01@signal-logement.fr');
+  const tileLink = page.getByRole('link', { name: /^Semaine du .+ : \d+ visites? et \d+ clubs?$/ });
+  await expect(tileLink).toBeVisible();
+
+  await tileLink.click();
+  await expect(page).toHaveURL(/\/bo\/calendrier\/\?view=semaine/);
+  await expect(page.getByRole('tab', { name: 'Semaine', exact: true })).toHaveAttribute('aria-selected', 'true');
+
+  await page.getByRole('link', { name: 'Se déconnecter' }).click();
+});

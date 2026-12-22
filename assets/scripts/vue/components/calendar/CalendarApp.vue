@@ -30,6 +30,12 @@ import type { CalendarFilterOption } from './types'
 const sharedState = store.state
 const sharedProps = store.props
 
+const VIEWS_BY_URL_PARAM: Record<string, string> = {
+  mois: 'dayGridMonth',
+  semaine: 'dayGridWeek',
+  liste: 'listWeek',
+}
+
 const parseOptions = (json: string | undefined): CalendarFilterOption[] => {
   return json ? JSON.parse(json) : []
 }
@@ -50,6 +56,11 @@ const init = (): void => {
   sharedProps.initialEventId = urlParams.get('event') || null
   const dateParam = urlParams.get('date')
   sharedProps.initialDate = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : null
+  sharedProps.initialView = VIEWS_BY_URL_PARAM[urlParams.get('view') ?? ''] ?? 'dayGridMonth'
+  const territoireParam = urlParams.get('territoire')
+  if (territoireParam && sharedState.territories.some((territory) => String(territory.id) === territoireParam)) {
+    sharedState.filters.territoire = territoireParam
+  }
 }
 
 // Appelé dès le setup (et non dans onMounted) : le calendrier charge ses événements

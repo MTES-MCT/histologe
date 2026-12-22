@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Service\DashboardTabPanel\TabBodyLoader;
 
-use App\Entity\Address;
+use App\Dto\Request\CalendarEventRequest;
 use App\Entity\ClubEvent;
-use App\Entity\Enum\InterventionType;
 use App\Entity\Intervention;
-use App\Entity\Signalement;
-use App\Entity\Territory;
 use App\Entity\User;
 use App\Repository\ClubEventRepository;
 use App\Repository\InterventionRepository;
@@ -18,11 +15,12 @@ use App\Service\DashboardTabPanel\TabBodyLoader\DossiersDernierActionTabBodyLoad
 use App\Service\DashboardTabPanel\TabBodyType;
 use App\Service\DashboardTabPanel\TabDataManager;
 use App\Service\DashboardTabPanel\TabQueryParameters;
-use App\Service\TimezoneProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Clock\MockClock;
 
 class DossiersDernierActionTabBodyLoaderTest extends KernelTestCase
 {
@@ -97,6 +95,7 @@ class DossiersDernierActionTabBodyLoaderTest extends KernelTestCase
             $tabDataManager,
             $this->clubEventRepository,
             $this->createStub(InterventionRepository::class),
+            new MockClock(),
             false,
         );
         $tabBody = new TabBody(
@@ -147,6 +146,7 @@ class DossiersDernierActionTabBodyLoaderTest extends KernelTestCase
             $tabDataManager,
             $this->clubEventRepository,
             $this->createStub(InterventionRepository::class),
+            new MockClock(),
             false,
         );
         $tabBody = new TabBody(
@@ -167,81 +167,71 @@ class DossiersDernierActionTabBodyLoaderTest extends KernelTestCase
         $this->assertSame('back/dashboard/tabs/accueil/_body_derniere_action_dossiers.html.twig', $tabBody->getTemplate());
     }
 
-    public function testLoadWithCalendarNextEventIsVisiteWhenBeforeClubEvent(): void
-    {
-        $intervention = $this->createIntervention('2026-12-01 10:00');
-        $clubEvent = $this->createClubEvent('2026-12-02 14:00');
-
-        $data = $this->loadWithCalendar($intervention, $clubEvent);
-
-        $this->assertEquals([
-            'id' => 'visite-10',
-            'name' => 'Visite #2026-12',
-            'dateEvent' => $intervention->getScheduledAt(),
-        ], $data['nextEvent']);
-    }
-
-    public function testLoadWithCalendarNextEventIsClubEventWhenBeforeVisite(): void
-    {
-        $intervention = $this->createIntervention('2026-12-03 10:00');
-        $clubEvent = $this->createClubEvent('2026-12-02 14:00');
-
-        $data = $this->loadWithCalendar($intervention, $clubEvent);
-
-        $this->assertSame([
-            'id' => 'club-20',
-            'name' => 'Club SA',
-            'dateEvent' => $clubEvent->getDateEvent(),
-            'description' => null,
-        ], $data['nextEvent']);
-    }
-
-    public function testLoadWithCalendarNextEventIsVisiteWithoutClubEvent(): void
-    {
-        $intervention = $this->createIntervention('2026-12-01 10:00', InterventionType::VISITE_CONTROLE);
-
-        $data = $this->loadWithCalendar($intervention, null);
-
-        $this->assertEquals([
-            'id' => 'visite_controle-10',
-            'name' => 'Visite #2026-12',
-            'dateEvent' => $intervention->getScheduledAt(),
-        ], $data['nextEvent']);
-    }
-
-    public function testLoadWithCalendarNextEventIsClubEventWithoutVisite(): void
-    {
-        $clubEvent = $this->createClubEvent('2026-12-02 14:00');
-
-        $data = $this->loadWithCalendar(null, $clubEvent);
-
-        $this->assertSame([
-            'id' => 'club-20',
-            'name' => 'Club SA',
-            'dateEvent' => $clubEvent->getDateEvent(),
-            'description' => null,
-        ], $data['nextEvent']);
-    }
-
-    public function testLoadWithCalendarWithoutNextEvent(): void
-    {
-        $data = $this->loadWithCalendar(null, null);
-
-        $this->assertArrayNotHasKey('nextEvent', $data);
-        $this->assertArrayNotHasKey('nextClubEvent', $data);
-    }
-
     /**
-     * Chargement par un agent (sans KPI), avec la fonctionnalité calendrier activée.
-     *
-     * @return array<string, mixed>
+     * @return iterable<string, array{string}>
      */
-    private function loadWithCalendar(?Intervention $nextIntervention, ?ClubEvent $nextClubEvent): array
+    public static function provideNowInWeek(): iterable
+    {
+        yield 'lundi à minuit' => ['2026-12-21 00:00'];
+        yield 'mercredi' => ['2026-12-23 10:00'];
+        yield 'dimanche soir' => ['2026-12-27 23:00'];
+    }
+
+    #[DataProvider('provideNowInWeek')]
+    public function testLoadWithCalendarCountsEventsOfCurrentWeekForAgent(string $now): void
     {
         /** @var User&Stub $user */
         $user = $this->createStub(User::class);
         $user->method('isSuperAdmin')->willReturn(false);
         $user->method('isTerritoryAdmin')->willReturn(false);
+
+        // Semaine du lundi 21 au samedi 26 décembre (fin exclue : dimanche 27), filtre territoire du tableau de bord, uniquement ses dossiers
+        $expectedRequest = static fn (CalendarEventRequest $request): bool => '2026-12-21' === $request->getDateDebut()
+            && '2026-12-27' === $request->getDateFin()
+            && '42' === $request->getTerritoire()
+            && '1' === $request->getUniquementMesDossiers();
+
+        $data = $this->loadWithCalendar($user, $now, 42, $expectedRequest, 3, 2);
+
+        $this->assertEquals(new \DateTimeImmutable('2026-12-21 00:00'), $data['weekEvents']['start']);
+        $this->assertEquals(new \DateTimeImmutable('2026-12-26 00:00'), $data['weekEvents']['end']);
+        $this->assertSame(3, $data['weekEvents']['visites']);
+        $this->assertSame(2, $data['weekEvents']['clubs']);
+        $this->assertArrayNotHasKey('nextClubEvent', $data);
+    }
+
+    public function testLoadWithCalendarTerritoryAdminSeesAllSignalements(): void
+    {
+        /** @var User&Stub $user */
+        $user = $this->createStub(User::class);
+        $user->method('isSuperAdmin')->willReturn(false);
+        $user->method('isTerritoryAdmin')->willReturn(true);
+
+        // Ni filtre territoire, ni restriction à ses dossiers
+        $expectedRequest = static fn (CalendarEventRequest $request): bool => null === $request->getTerritoire()
+            && null === $request->getUniquementMesDossiers();
+
+        $data = $this->loadWithCalendar($user, '2026-12-23 10:00', null, $expectedRequest, 0, 0);
+
+        $this->assertSame(0, $data['weekEvents']['visites']);
+        $this->assertSame(0, $data['weekEvents']['clubs']);
+    }
+
+    /**
+     * Chargement avec la fonctionnalité calendrier activée.
+     *
+     * @param callable(CalendarEventRequest): bool $expectedRequest
+     *
+     * @return array<string, mixed>
+     */
+    private function loadWithCalendar(
+        User $user,
+        string $now,
+        ?int $territoryId,
+        callable $expectedRequest,
+        int $nbVisites,
+        int $nbClubs,
+    ): array {
         /** @var Security&Stub $security */
         $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturn(true);
@@ -251,28 +241,32 @@ class DossiersDernierActionTabBodyLoaderTest extends KernelTestCase
         $tabDataManager = $this->createStub(TabDataManager::class);
         $tabDataManager->method('getDernierActionDossiers')->willReturn(['data' => [], 'total' => 0, 'page' => 1]);
 
-        /** @var ClubEventRepository&Stub $clubEventRepository */
-        $clubEventRepository = $this->createStub(ClubEventRepository::class);
-        $clubEventRepository->method('findNextForUser')->willReturn($nextClubEvent);
-
-        // Le filtre territoire du tableau de bord est transmis à la recherche de la prochaine visite
         /** @var InterventionRepository&MockObject $interventionRepository */
         $interventionRepository = $this->createMock(InterventionRepository::class);
         $interventionRepository->expects($this->once())
-            ->method('findNextForUser')
-            ->with($user, 42)
-            ->willReturn($nextIntervention);
+            ->method('findAllFilteredForUser')
+            ->with($user, $this->callback($expectedRequest))
+            ->willReturn(array_fill(0, $nbVisites, new Intervention()));
+
+        /** @var ClubEventRepository&MockObject $clubEventRepository */
+        $clubEventRepository = $this->createMock(ClubEventRepository::class);
+        $clubEventRepository->expects($this->once())
+            ->method('findAllFilteredForUser')
+            ->with($user, $this->callback($expectedRequest))
+            ->willReturn(array_fill(0, $nbClubs, new ClubEvent()));
+        $clubEventRepository->expects($this->never())->method('findNextForUser');
 
         $loader = new DossiersDernierActionTabBodyLoader(
             $security,
             $tabDataManager,
             $clubEventRepository,
             $interventionRepository,
+            new MockClock($now),
             true,
         );
         $tabBody = new TabBody(
             type: TabBodyType::TAB_DATA_TYPE_DERNIER_ACTION_DOSSIERS,
-            tabQueryParameters: new TabQueryParameters(territoireId: 42)
+            tabQueryParameters: new TabQueryParameters(territoireId: $territoryId)
         );
 
         $loader->load($tabBody);
@@ -281,39 +275,5 @@ class DossiersDernierActionTabBodyLoaderTest extends KernelTestCase
         $this->assertIsArray($data);
 
         return $data;
-    }
-
-    private function createIntervention(string $scheduledAt, InterventionType $type = InterventionType::VISITE): Intervention
-    {
-        // getScheduledAt() convertit la date dans le fuseau horaire du territoire du signalement
-        $territory = (new Territory())->setTimezone(TimezoneProvider::TIMEZONE_EUROPE_PARIS);
-        $signalement = (new Signalement())
-            ->setReference('2026-12')
-            ->setAddress((new Address())->setTerritory($territory));
-
-        $intervention = (new Intervention())
-            ->setType($type)
-            ->setScheduledAt(new \DateTimeImmutable($scheduledAt))
-            ->setSignalement($signalement);
-        $this->setEntityId($intervention, 10);
-
-        return $intervention;
-    }
-
-    private function createClubEvent(string $dateEvent): ClubEvent
-    {
-        $clubEvent = (new ClubEvent())
-            ->setName('Club SA')
-            ->setDateEvent(new \DateTimeImmutable($dateEvent))
-            ->setDescription(null);
-        $this->setEntityId($clubEvent, 20);
-
-        return $clubEvent;
-    }
-
-    private function setEntityId(object $entity, int $id): void
-    {
-        $property = new \ReflectionProperty($entity, 'id');
-        $property->setValue($entity, $id);
     }
 }

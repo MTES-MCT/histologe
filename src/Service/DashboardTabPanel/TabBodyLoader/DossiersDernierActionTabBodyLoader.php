@@ -2,7 +2,7 @@
 
 namespace App\Service\DashboardTabPanel\TabBodyLoader;
 
-use App\Entity\Enum\InterventionType;
+use App\Dto\Request\CalendarEventRequest;
 use App\Entity\User;
 use App\Repository\ClubEventRepository;
 use App\Repository\InterventionRepository;
@@ -12,6 +12,7 @@ use App\Service\DashboardTabPanel\TabBodyType;
 use App\Service\DashboardTabPanel\TabDataManager;
 use App\Service\DashboardTabPanel\TabDossier;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class DossiersDernierActionTabBodyLoader extends AbstractTabBodyLoader
@@ -23,6 +24,7 @@ class DossiersDernierActionTabBodyLoader extends AbstractTabBodyLoader
         private readonly TabDataManager $tabDataManager,
         private readonly ClubEventRepository $clubEventRepository,
         private readonly InterventionRepository $interventionRepository,
+        private readonly ClockInterface $clock,
         #[Autowire(env: 'FEATURE_CALENDAR')]
         private readonly bool $featureCalendar,
     ) {
@@ -60,27 +62,25 @@ class DossiersDernierActionTabBodyLoader extends AbstractTabBodyLoader
         }
         $data['territory_id'] = $this->tabQueryParameters ? $this->tabQueryParameters->territoireId : null;
 
-        $nextClubEvent = $this->clubEventRepository->findNextForUser($user);
         if ($this->featureCalendar) {
-            $nextIntervention = $this->interventionRepository->findNextForUser($user, $this->tabQueryParameters?->territoireId);
-            $useIntervention = $nextIntervention && (!$nextClubEvent || $nextIntervention->getScheduledAt() < $nextClubEvent->getDateEvent());
-            if ($useIntervention) {
-                $type = InterventionType::VISITE_CONTROLE === $nextIntervention->getType() ? 'visite_controle' : 'visite';
-                $data['nextEvent'] = [
-                    'id' => $type.'-'.$nextIntervention->getId(),
-                    'name' => 'Visite #'.$nextIntervention->getSignalement()->getReference(),
-                    'dateEvent' => $nextIntervention->getScheduledAt(),
-                ];
-            } elseif ($nextClubEvent) {
-                $data['nextEvent'] = [
-                    'id' => 'club-'.$nextClubEvent->getId(),
-                    'name' => $nextClubEvent->getName(),
-                    'dateEvent' => $nextClubEvent->getDateEvent(),
-                    'description' => $nextClubEvent->getDescription(),
-                ];
-            }
+            $weekStart = $this->clock->now()->modify('monday this week')->setTime(0, 0);
+            $weekEnd = $weekStart->modify('+5 days');
+            $territoryId = $this->tabQueryParameters?->territoireId;
+            $calendarEventRequest = new CalendarEventRequest(
+                territoire: $territoryId ? (string) $territoryId : null,
+                dateDebut: $weekStart->format('Y-m-d'),
+                dateFin: $weekEnd->modify('+1 day')->format('Y-m-d'),
+                // Agents et admins partenaire : uniquement leurs dossiers, comme par défaut dans le calendrier
+                uniquementMesDossiers: !$user->isSuperAdmin() && !$user->isTerritoryAdmin() ? '1' : null,
+            );
+            $data['weekEvents'] = [
+                'start' => $weekStart,
+                'end' => $weekEnd,
+                'visites' => count($this->interventionRepository->findAllFilteredForUser($user, $calendarEventRequest)),
+                'clubs' => count($this->clubEventRepository->findAllFilteredForUser($user, $calendarEventRequest)),
+            ];
         } else {
-            $data['nextClubEvent'] = $nextClubEvent;
+            $data['nextClubEvent'] = $this->clubEventRepository->findNextForUser($user);
         }
 
         $tabBody->setData($data);
