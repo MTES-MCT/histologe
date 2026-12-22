@@ -16,12 +16,12 @@
       @blur="hideChartValue"
       >
       <Line
-        :chart-options="chartOptions"
-        :chart-data="chartData"
-        :chart-id="chartId"
+        :options="chartOptions"
+        :data="chartData"
+        :id="chartId"
         :plugins="plugins"
-        :css-classes="cssClasses"
-        :styles="styles"
+        :class="cssClasses"
+        :style="styles"
         :width="width"
         :height="height"
         />
