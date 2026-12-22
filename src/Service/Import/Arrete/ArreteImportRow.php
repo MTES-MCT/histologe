@@ -11,9 +11,11 @@ class ArreteImportRow
 {
     public const int FIRST_LINE = 2;
     public const string DATE_FORMAT = 'd/m/Y';
+    public const string DATE_FORMAT_SHORT = 'd/m/y';
 
     #[Assert\NotBlank(message: 'La date d\'arrêté est obligatoire.')]
     #[Assert\LessThanOrEqual('today', message: 'La date d\'arrêté ne peut pas être dans le futur.')]
+    #[Assert\GreaterThan('1900-01-01', message: 'La date d\'arrêté est invalide.')]
     #[Context([
         DateTimeNormalizer::FORMAT_KEY => self::DATE_FORMAT,
     ])]
@@ -28,6 +30,7 @@ class ArreteImportRow
         message: 'La date de main levée doit être postérieure à la date d\'arrêté.'
     )]
     #[Assert\LessThanOrEqual('today', message: 'La date de main levée ne peut pas être dans le futur.')]
+    #[Assert\GreaterThan('1900-01-01', message: 'La date de main levée est invalide.')]
     #[Context([
         DateTimeNormalizer::FORMAT_KEY => self::DATE_FORMAT,
     ])]
@@ -68,14 +71,7 @@ class ArreteImportRow
     public function setDateArrete(string|\DateTimeImmutable|null $dateArrete): self
     {
         if (is_string($dateArrete)) {
-            if (empty($dateArrete)) {
-                $this->dateArrete = null;
-
-                return $this;
-            }
-            $this->dateArrete = ($dateArreteWithoutMinute = \DateTimeImmutable::createFromFormat(self::DATE_FORMAT, $dateArrete))
-                ? $dateArreteWithoutMinute->setTime(0, 0)
-                : null;
+            $this->dateArrete = self::parseDate($dateArrete);
         } elseif ($dateArrete instanceof \DateTimeImmutable) {
             $this->dateArrete = $dateArrete->setTime(0, 0);
         } else {
@@ -105,14 +101,7 @@ class ArreteImportRow
     public function setDateArreteMainLevee(string|\DateTimeImmutable|null $dateArreteMainLevee): self
     {
         if (is_string($dateArreteMainLevee)) {
-            if (empty($dateArreteMainLevee)) {
-                $this->dateArreteMainLevee = null;
-
-                return $this;
-            }
-            $this->dateArreteMainLevee = ($dateArreteMainLeveeWithoutMinute = \DateTimeImmutable::createFromFormat(self::DATE_FORMAT, $dateArreteMainLevee))
-                ? $dateArreteMainLeveeWithoutMinute->setTime(0, 0)
-                : null;
+            $this->dateArreteMainLevee = self::parseDate($dateArreteMainLevee);
         } elseif ($dateArreteMainLevee instanceof \DateTimeImmutable) {
             $this->dateArreteMainLevee = $dateArreteMainLevee->setTime(0, 0);
         } else {
@@ -228,5 +217,13 @@ class ArreteImportRow
         $this->lineNumber = $lineNumber;
 
         return $this;
+    }
+
+    private static function parseDate(string $date): ?\DateTimeImmutable
+    {
+        $date = trim($date);
+        $format = preg_match('#^\d{1,2}/\d{1,2}/\d{2}$#', $date) ? self::DATE_FORMAT_SHORT : self::DATE_FORMAT;
+
+        return \DateTimeImmutable::createFromFormat('!'.$format, $date) ?: null;
     }
 }
