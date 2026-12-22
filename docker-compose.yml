@@ -133,7 +133,7 @@ services:
     container_name: signal_logement_redis
 
   signal_logement_clamav:
-    image: clamav/clamav
+    image: clamav/clamav:1.4.7
     container_name: signal_logement_clamav
     profiles:
       - full

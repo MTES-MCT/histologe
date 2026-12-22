@@ -94,6 +94,7 @@ readonly class MenuBuilder
             ->addChild(new MenuItem(label: 'Historique des modifications', route: 'back_history_entry_diff', roleGranted: User::ROLE_ADMIN))
             ->addChild(new MenuItem(label: 'Outil RIAL par BAN ID', route: 'back_tools_rial', roleGranted: User::ROLE_ADMIN))
             ->addChild(new MenuItem(label: 'Outil OCR (Tesseract)', route: 'back_tools_document_extractor', roleGranted: User::ROLE_ADMIN))
+            ->addChild(new MenuItem(label: 'État des services', route: 'back_health_check_index', roleGranted: User::ROLE_ADMIN))
         ;
         $techAdminToolsSubItem
             ->addChild(new MenuItem(route: 'back_territories_edit'))

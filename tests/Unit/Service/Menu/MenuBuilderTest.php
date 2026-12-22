@@ -34,5 +34,6 @@ class MenuBuilderTest extends KernelTestCase
         $this->assertEquals('Mes outils', $menuBuilder->build()->getChildren()[4]->getLabel());
         $this->assertEquals('Best of', $menuBuilder->build()->getChildren()[5]->getLabel());
         $this->assertEquals('Maxi Best of', $menuBuilder->build()->getChildren()[6]->getLabel());
+        $this->assertEquals('État des services', $menuBuilder->build()->getChildren()[6]->getChildren()[8]->getLabel());
     }
 }
