@@ -3,6 +3,7 @@
 namespace App\Command\Cron;
 
 use App\Entity\User;
+use App\Repository\Behaviour\SuiviAuthorAnonymizer;
 use App\Repository\UserRepository;
 use App\Service\Mailer\NotificationMail;
 use App\Service\Mailer\NotificationMailerRegistry;
@@ -27,6 +28,7 @@ class AnonymizeExpiredAccountCommand extends AbstractCronCommand
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly UserRepository $userRepository,
+        private readonly SuiviAuthorAnonymizer $suiviAuthorAnonymizer,
         private readonly NotificationMailerRegistry $notificationMailerRegistry,
         private readonly ParameterBagInterface $parameterBag,
         #[Autowire(env: 'FEATURE_ANONYMIZE_EXPIRED_ACCOUNT')]
@@ -68,12 +70,15 @@ class AnonymizeExpiredAccountCommand extends AbstractCronCommand
     {
         $expiredUsers = $this->userRepository->findExpiredUsers();
 
+        $nbSuivis = 0;
         /** @var User $user */
         foreach ($expiredUsers as $user) {
             $user->anonymize();
+            $nbSuivis += $this->suiviAuthorAnonymizer->anonymizeCreatedBy($user);
         }
 
         $this->io->success(\count($expiredUsers).' expired users anonymized.');
+        $this->io->success($nbSuivis.' suivis authors anonymized.');
 
         return \count($expiredUsers);
     }

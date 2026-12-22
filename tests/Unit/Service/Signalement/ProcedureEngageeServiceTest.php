@@ -99,6 +99,10 @@ class ProcedureEngageeServiceTest extends TestCase
 
         $this->assertSame($newSuivi, $result);
         $this->assertTrue($isEdition);
+        $metaData = $newSuivi->getMetaData();
+        $this->assertNotNull($metaData);
+        $this->assertSame('<p>Commentaire inchangé</p>', $metaData->getCommentaireProcedureEngagee());
+        $this->assertSame('Jean DUPONT', $metaData->getCreatedByNomComplet());
     }
 
     public function testCreatesSuiviWhenFileIsRemovedWithSameProceduresAndCommentaire(): void
@@ -121,6 +125,10 @@ class ProcedureEngageeServiceTest extends TestCase
 
         $this->assertSame($newSuivi, $result);
         $this->assertTrue($isEdition);
+        $metaData = $newSuivi->getMetaData();
+        $this->assertNotNull($metaData);
+        $this->assertSame('<p>Commentaire inchangé</p>', $metaData->getCommentaireProcedureEngagee());
+        $this->assertSame('Jean DUPONT', $metaData->getCreatedByNomComplet());
     }
 
     private function createFileStub(int $id, string $title): File
@@ -193,7 +201,8 @@ class ProcedureEngageeServiceTest extends TestCase
         $this->security->method('getUser')->willReturn($user);
         $this->twig->method('render')->willReturn('description');
 
-        $newSuivi = new Suivi();
+        // SuiviManager::createSuivi() initialise toujours les métadonnées (auteur du suivi)
+        $newSuivi = (new Suivi())->setMetaData(new SuiviMetaData(createdByNomComplet: 'Jean DUPONT'));
         $this->suiviManager->expects($this->once())->method('createSuivi')->willReturn($newSuivi);
 
         return $newSuivi;

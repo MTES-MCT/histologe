@@ -4,6 +4,7 @@ namespace App\Tests\Unit\Entity;
 
 use App\Entity\Address;
 use App\Entity\Enum\SuiviCategory;
+use App\Entity\Model\SuiviMetaData;
 use App\Entity\Partner;
 use App\Entity\Signalement;
 use App\Entity\SignalementUsager;
@@ -242,6 +243,76 @@ class SuiviTest extends KernelTestCase
         $suivi = $this->createSuivi(SuiviCategory::SIGNALEMENT_IS_CLOSED);
 
         $this->assertSame('', $suivi->getCreatedByLabel());
+    }
+
+    // getCreatedByLabel : auteur conservé dans les métadonnées
+
+    public function testCreatedByLabelUsesAuthorFromMetaData(): void
+    {
+        $partner = $this->createPartner('ADIL 13');
+        $suivi = $this->createSuivi(SuiviCategory::MESSAGE_PARTNER, $this->createAgent($partner), $partner)
+            ->setMetaData(new SuiviMetaData(
+                createdByNomComplet: 'Jeanne MARTIN',
+                createdByUserCategory: Suivi::CREATED_BY_USER_CATEGORY_AGENT,
+                createdByUserEmail: 'jeanne.martin@example.com',
+            ));
+
+        $this->assertSame('ADIL 13 : Jeanne MARTIN', $suivi->getCreatedByLabel());
+        $this->assertSame('Jeanne MARTIN', $suivi->getCreatedByNomComplet());
+        $this->assertSame('jeanne.martin@example.com', $suivi->getCreatedByEmail());
+    }
+
+    public function testCreatedByLabelAgentFromMetaDataWithoutCreatedBy(): void
+    {
+        $partner = $this->createPartner('ADIL 13');
+        $suivi = $this->createSuivi(SuiviCategory::MESSAGE_PARTNER, null, $partner)
+            ->setMetaData(new SuiviMetaData(
+                createdByNomComplet: 'Jean DUPONT',
+                createdByUserCategory: Suivi::CREATED_BY_USER_CATEGORY_AGENT,
+            ));
+
+        $this->assertSame('ADIL 13 : Jean DUPONT', $suivi->getCreatedByLabel(withAgentFonction: true));
+    }
+
+    public function testCreatedByLabelIgnoresEmptyMetaData(): void
+    {
+        $partner = $this->createPartner('ADIL 13');
+        $suivi = $this->createSuivi(SuiviCategory::MESSAGE_PARTNER, $this->createAgent($partner), $partner)
+            ->setMetaData(new SuiviMetaData(esaboraOriginalData: ['foo' => 'bar']));
+
+        $this->assertSame('ADIL 13 : Jean DUPONT', $suivi->getCreatedByLabel());
+        $this->assertSame(Suivi::CREATED_BY_USER_CATEGORY_AGENT, $suivi->getCreatedByUserCategory());
+    }
+
+    // getCreatedByUserCategory
+
+    public function testCreatedByUserCategoryAgentForAutomaticSuivi(): void
+    {
+        $suivi = $this->createSuivi(SuiviCategory::AFFECTATION_IS_ACCEPTED, $this->createAgent($this->createPartner('ADIL 13')));
+
+        $this->assertSame(Suivi::CREATED_BY_USER_CATEGORY_AGENT, $suivi->getCreatedByUserCategory());
+    }
+
+    public function testCreatedByUserCategoryAdmin(): void
+    {
+        $suivi = $this->createSuivi(SuiviCategory::MESSAGE_PARTNER, $this->createUser([User::ROLE_ADMIN], 'Admin', 'National'));
+
+        $this->assertSame(Suivi::CREATED_BY_USER_CATEGORY_ADMIN, $suivi->getCreatedByUserCategory());
+    }
+
+    public function testCreatedByUserCategoryUnknownForApiUser(): void
+    {
+        $suivi = $this->createSuivi(SuiviCategory::MESSAGE_PARTNER, $this->createUser([User::ROLE_API_USER], null, null));
+
+        $this->assertSame(Suivi::CREATED_BY_USER_CATEGORY_UNKNOWN, $suivi->getCreatedByUserCategory());
+    }
+
+    public function testCreatedByUserCategoryUnknownWithoutAuthor(): void
+    {
+        $suivi = $this->createSuivi(SuiviCategory::SIGNALEMENT_IS_CLOSED);
+
+        $this->assertSame(Suivi::CREATED_BY_USER_CATEGORY_UNKNOWN, $suivi->getCreatedByUserCategory());
+        $this->assertSame('', $suivi->getCreatedByLabel(withAgentFonction: true));
     }
 
     private function createSuivi(SuiviCategory $category, ?User $createdBy = null, ?Partner $partner = null): Suivi

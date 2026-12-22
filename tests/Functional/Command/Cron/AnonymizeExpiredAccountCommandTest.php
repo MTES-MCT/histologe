@@ -30,6 +30,7 @@ class AnonymizeExpiredAccountCommandTest extends KernelTestCase
             return;
         }
         $this->assertStringContainsString('1 expired users anonymized.', $output);
+        $this->assertStringContainsString('suivis authors anonymized.', $output);
         $this->assertEmailCount(1);
     }
 }

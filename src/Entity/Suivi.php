@@ -40,8 +40,7 @@ class Suivi implements EntityHistoryInterface
     public const string CREATED_BY_USER_CATEGORY_DECLARANT = 'declarant';
     public const string CREATED_BY_USER_CATEGORY_USAGER = 'usager';
     public const string CREATED_BY_USER_CATEGORY_BAILLEUR = 'bailleur';
-    public const string CREATED_BY_USER_CATEGORY_AUTO = 'auto';
-    public const string CREATED_BY_USER_CATEGORY_API = 'api';
+    public const string CREATED_BY_USER_CATEGORY_UNKNOWN = 'unknown';
 
     public const int DEFAULT_PERIOD_INACTIVITY = 30;
     public const int DEFAULT_PERIOD_RELANCE = 45;
@@ -226,18 +225,12 @@ class Suivi implements EntityHistoryInterface
         return $this->getCreatedBy()?->getEmail();
     }
 
-    public function getCreatedByUserCategory(): ?string
+    public function getCreatedByUserCategory(): string
     {
         if ($metaDataValue = $this->getMetaData()?->getCreatedByUserCategory()) {
             return $metaDataValue;
         }
 
-        if ($this->isAutomatic()) {
-            return self::CREATED_BY_USER_CATEGORY_AUTO;
-        }
-        if ($this->getCreatedBy()?->isApiUser()) {
-            return self::CREATED_BY_USER_CATEGORY_API;
-        }
         if (
             in_array($this->getCategory(), SuiviCategory::categoriesSubmittedByBailleur())
             || SuiviCategory::INJONCTION_BAILLEUR_LOGIN_BAILLEUR === $this->getCategory()
@@ -255,7 +248,7 @@ class Suivi implements EntityHistoryInterface
             return self::CREATED_BY_USER_CATEGORY_USAGER;
         }
 
-        return self::CREATED_BY_USER_CATEGORY_AGENT;
+        return self::CREATED_BY_USER_CATEGORY_UNKNOWN;
     }
 
     public function getCreatedByLabel(
@@ -265,10 +258,10 @@ class Suivi implements EntityHistoryInterface
         bool $withAgentFonction = false,
     ): ?string {
         $mention = '';
-        if (self::CREATED_BY_USER_CATEGORY_AUTO === $this->getCreatedByUserCategory()) {
+        if ($this->isAutomatic()) {
             $mention = '(Suivi automatique)';
         }
-        if (self::CREATED_BY_USER_CATEGORY_API === $this->getCreatedByUserCategory()) {
+        if ($this->getCreatedBy()?->isApiUser()) {
             $mention = '(Suivi créé par API)';
         }
 
@@ -282,20 +275,21 @@ class Suivi implements EntityHistoryInterface
             }
         }
 
+        $createdByUserCategory = $this->getCreatedByUserCategory();
         $author = null;
-        if (self::CREATED_BY_USER_CATEGORY_BAILLEUR === $this->getCreatedByUserCategory()) {
+        if (self::CREATED_BY_USER_CATEGORY_BAILLEUR === $createdByUserCategory) {
             $author = $forBailleur ? 'Vous (bailleur)' : 'BAILLEUR';
-        } elseif (in_array($this->getCreatedByUserCategory(), [self::CREATED_BY_USER_CATEGORY_OCCUPANT, self::CREATED_BY_USER_CATEGORY_DECLARANT], true)) {
-            $partnerOrType = self::CREATED_BY_USER_CATEGORY_OCCUPANT === $this->getCreatedByUserCategory() ? 'OCCUPANT' : 'DECLARANT';
+        } elseif (in_array($createdByUserCategory, [self::CREATED_BY_USER_CATEGORY_OCCUPANT, self::CREATED_BY_USER_CATEGORY_DECLARANT], true)) {
+            $partnerOrType = self::CREATED_BY_USER_CATEGORY_OCCUPANT === $createdByUserCategory ? 'OCCUPANT' : 'DECLARANT';
             $author = $this->getCreatedByNomComplet(true);
-        } elseif (in_array($this->getCreatedByUserCategory(), [self::CREATED_BY_USER_CATEGORY_AGENT, self::CREATED_BY_USER_CATEGORY_ADMIN], true)) {
+        } elseif (in_array($createdByUserCategory, [self::CREATED_BY_USER_CATEGORY_AGENT, self::CREATED_BY_USER_CATEGORY_ADMIN], true)) {
             if ($withAgentName) {
                 $author = $this->getCreatedByNomComplet(true);
-                if ($withAgentFonction && $this->getCreatedBy()->getFonction()) {
+                if ($withAgentFonction && $this->getCreatedBy()?->getFonction()) {
                     $author .= ' ('.$this->getCreatedBy()->getFonction().')';
                 }
             }
-        } elseif (self::CREATED_BY_USER_CATEGORY_USAGER === $this->getCreatedByUserCategory()) {
+        } elseif (self::CREATED_BY_USER_CATEGORY_USAGER === $createdByUserCategory) {
             // Suivi usager sans compte associé : impossible de savoir si c'est l'occupant ou le déclarant
             $partnerOrType = 'OCCUPANT/DECLARANT';
         }

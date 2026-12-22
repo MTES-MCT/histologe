@@ -6,7 +6,6 @@ use App\Entity\Enum\ProcedureCategory;
 use App\Entity\Enum\ProcedureType;
 use App\Entity\Enum\SuiviCategory;
 use App\Entity\File;
-use App\Entity\Model\SuiviMetaData;
 use App\Entity\Signalement;
 use App\Entity\SignalementProcedure;
 use App\Entity\Suivi;
@@ -87,9 +86,7 @@ class ProcedureEngageeService
             user: $user,
         );
 
-        $suiviMetaData = new SuiviMetaData();
-        $suiviMetaData->setCommentaireProcedureEngagee($nouveauCommentaire);
-        $suivi->setMetaData($suiviMetaData);
+        $suivi->getMetaData()->setCommentaireProcedureEngagee($nouveauCommentaire);
 
         foreach ($form->get('files')->getData() as $file) {
             $suiviFile = (new SuiviFile())->setFile($file)->setSuivi($suivi)->setTitle($file->getTitle());
