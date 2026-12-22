@@ -9,8 +9,9 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class ArreteImportRowTest extends KernelTestCase
 {
+    private const string EXPECTED_DATE_2026_01_01 = '2026-01-01 00:00:00';
     private ValidatorInterface $validator;
-
+    
     protected function setUp(): void
     {
         self::bootKernel();
@@ -40,11 +41,11 @@ class ArreteImportRowTest extends KernelTestCase
 
     public static function provideDateStrings(): \Generator
     {
-        yield '4-digit year' => ['01/01/2026', '2026-01-01 00:00:00'];
-        yield '2-digit year (20xx)' => ['01/01/26', '2026-01-01 00:00:00'];
+        yield '4-digit year' => ['01/01/2026', self::EXPECTED_DATE_2026_01_01];
+        yield '2-digit year (20xx)' => ['01/01/26', self::EXPECTED_DATE_2026_01_01];
         yield '2-digit year (19xx)' => ['15/03/98', '1998-03-15 00:00:00'];
         yield 'Single-digit day and month' => ['1/2/26', '2026-02-01 00:00:00'];
-        yield 'Surrounding spaces' => [' 01/01/26 ', '2026-01-01 00:00:00'];
+        yield 'Surrounding spaces' => [' 01/01/26 ', self::EXPECTED_DATE_2026_01_01];
         yield 'Empty string' => ['', null];
         yield 'Invalid format' => ['2026-01-01', null];
         yield 'Not a date' => ['abc', null];

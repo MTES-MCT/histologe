@@ -5,6 +5,7 @@ namespace App\Command\Temp;
 use App\Entity\Arrete;
 use App\Entity\Enum\ArreteCreationSource;
 use App\Repository\ArreteRepository;
+use App\Service\Import\Arrete\ArreteImportRow;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -71,7 +72,7 @@ class FixArreteImportedDatesCommand extends Command
                     $arrete->getId(),
                     $existingArrete->getId(),
                     $arrete->getAddress()->getFull(),
-                    $dateArrete->format('d/m/Y'),
+                    $dateArrete->format(ArreteImportRow::DATE_FORMAT),
                 ];
                 continue;
             }
@@ -79,10 +80,10 @@ class FixArreteImportedDatesCommand extends Command
             $fixed[] = [
                 $arrete->getId(),
                 $arrete->getAddress()->getFull(),
-                $arrete->getDateArrete()->format('d/m/Y'),
-                $dateArrete->format('d/m/Y'),
-                $arrete->getDateMainLevee()?->format('d/m/Y') ?? '-',
-                $dateMainLevee?->format('d/m/Y') ?? '-',
+                $arrete->getDateArrete()->format(ArreteImportRow::DATE_FORMAT),
+                $dateArrete->format(ArreteImportRow::DATE_FORMAT),
+                $arrete->getDateMainLevee()?->format(ArreteImportRow::DATE_FORMAT) ?? '-',
+                $dateMainLevee?->format(ArreteImportRow::DATE_FORMAT) ?? '-',
             ];
 
             if (!$dryRun) {
