@@ -1,9 +1,27 @@
-<h2 class="fr-h4">Activité du dossier</h2>
+<div class="fr-grid-row">
+    {% if feature_navigation_tertiaire %}
+        <div class="fr-col-2 fr-pt-10v fr-hidden fr-unhidden-lg">
+            <div class="silo-tab-side-menu-container">
+                <h3 class="fr-h6 title-blue-france">Accès rapide</h3>
+                <ul>
+                    <li><a href="#signalement-partenaires-ancre">Partenaires</a></li>
+                    <li><a href="#signalement-suivis-ancre">Suivis</a></li>
+                    <li><a href="#bloc-visites">Visites</a></li>
+                </ul>
+            </div>
+        </div>
+    {% endif %} 
+    <div class="{% if feature_navigation_tertiaire %}fr-col-12 fr-col-lg-10 with-side-menu fr-pt-10v{% else %}fr-col-12{% endif %}">
+        <h2 class="fr-h4">Activité du dossier</h2>
 
-{% include 'back/signalement/view/partners.html.twig' %}
-        
-{% include 'back/signalement/view/bloc-suivis.html.twig' %}
+        <div id="signalement-partenaires-ancre"></div>
+        {% include 'back/signalement/view/partners.html.twig' %}
+                
+        <div id="signalement-suivis-ancre"></div>
+        {% include 'back/signalement/view/bloc-suivis.html.twig' %}
 
-<div id="bloc-visites">
-    {% include 'back/signalement/view/visites/bloc-visites.html.twig' %}
+        <div id="bloc-visites">
+            {% include 'back/signalement/view/visites/bloc-visites.html.twig' %}
+        </div>
+    </div>
 </div>

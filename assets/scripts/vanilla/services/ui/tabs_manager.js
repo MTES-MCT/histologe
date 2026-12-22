@@ -20,3 +20,15 @@ btnElements.forEach((btnElement) => {
     window.location.hash = btnElement.id.substring(9);
   });
 });
+
+const mobileMenu = document.querySelector('.menu-mobile-silo');
+if (mobileMenu) {
+  const mobileToggle = mobileMenu.querySelector('button[aria-controls]');
+  mobileMenu.querySelectorAll('a[aria-controls]').forEach((link) => {
+    link.addEventListener('click', () => {
+      if (mobileToggle?.getAttribute('aria-expanded') === 'true') {
+        mobileToggle.click();
+      }
+    });
+  });
+}
