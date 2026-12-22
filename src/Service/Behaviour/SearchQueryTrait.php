@@ -3,10 +3,13 @@
 namespace App\Service\Behaviour;
 
 use Doctrine\Common\Collections\Collection;
+use Symfony\Component\Form\Attribute\FormField;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Validator\Constraints as Assert;
 
 trait SearchQueryTrait
 {
+    #[FormField(HiddenType::class)]
     #[Assert\Positive(message: 'La page doit être un nombre positif')]
     private ?int $page = 1;
 
