@@ -11,7 +11,7 @@ class ArreteImportRowTest extends KernelTestCase
 {
     private const string EXPECTED_DATE_2026_01_01 = '2026-01-01 00:00:00';
     private ValidatorInterface $validator;
-    
+
     protected function setUp(): void
     {
         self::bootKernel();
