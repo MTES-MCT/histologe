@@ -10,6 +10,7 @@ class SuiviMetaData
         private ?string $commentaireProcedureEngagee = null,
         private ?string $createdByNomComplet = null,
         private ?string $createdByUserCategory = null,
+        private ?string $createdByUserEmail = null,
     ) {
     }
 
@@ -63,6 +64,18 @@ class SuiviMetaData
         return $this;
     }
 
+    public function getCreatedByUserEmail(): ?string
+    {
+        return $this->createdByUserEmail;
+    }
+
+    public function setCreatedByUserEmail(?string $createdByUserEmail): self
+    {
+        $this->createdByUserEmail = $createdByUserEmail;
+
+        return $this;
+    }
+
     /** @return array<string, mixed> */
     public function toArray(): array
     {
@@ -71,6 +84,7 @@ class SuiviMetaData
             'commentaire_procedure_engagee' => $this->commentaireProcedureEngagee,
             'created_by_nom_complet' => $this->createdByNomComplet,
             'created_by_user_category' => $this->createdByUserCategory,
+            'created_by_user_email' => $this->createdByUserEmail,
         ];
     }
 }

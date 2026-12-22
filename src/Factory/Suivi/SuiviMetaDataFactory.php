@@ -16,6 +16,7 @@ class SuiviMetaDataFactory
             commentaireProcedureEngagee: $data['commentaire_procedure_engagee'] ?? null,
             createdByNomComplet: $data['created_by_nom_complet'] ?? null,
             createdByUserCategory: $data['created_by_user_category'] ?? null,
+            createdByUserEmail: $data['created_by_user_email'] ?? null,
         );
     }
 }

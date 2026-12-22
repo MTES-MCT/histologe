@@ -11,7 +11,7 @@
             {% if suivi.createdBy is not null %}
                 <div class="fr-tooltip fr-placement" id="tooltip_suivi_{{ suivi.id }}" role="tooltip">
                     <strong class="fr-ws-nowrap">
-                        {{ suivi.createdByNomComplet }}
+                        {{ suivi.createdByNomComplet(true) }}
                     </strong>
                     <hr>
                     {% if suivi.category in enum('App\\Entity\\Enum\\SuiviCategory').categoriesSubmittedByUsager and suivi.createdByEmail %}

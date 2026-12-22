@@ -198,6 +198,10 @@ class Suivi implements EntityHistoryInterface
 
     public function getCreatedByNomComplet(bool $firstNameFirst = false): ?string
     {
+        if ($metaDataValue = $this->getMetaData()?->getCreatedByNomComplet()) {
+            return $metaDataValue;
+        }
+
         if ($this->isCreatedByOccupant()) {
             return $this->getSignalement()->getNomOccupantComplet($firstNameFirst);
         } elseif ($this->isCreatedByDeclarant()) {
@@ -209,6 +213,10 @@ class Suivi implements EntityHistoryInterface
 
     public function getCreatedByEmail(): ?string
     {
+        if ($metaDataValue = $this->getMetaData()?->getCreatedByUserEmail()) {
+            return $metaDataValue;
+        }
+
         if ($this->isCreatedByOccupant()) {
             return $this->getSignalement()->getMailOccupant();
         } elseif ($this->isCreatedByDeclarant()) {
@@ -220,8 +228,8 @@ class Suivi implements EntityHistoryInterface
 
     public function getCreatedByUserCategory(): ?string
     {
-        if ($this->getMetaData()?->getCreatedByUserCategory()) {
-            return $this->getMetaData()?->getCreatedByUserCategory();
+        if ($metaDataValue = $this->getMetaData()?->getCreatedByUserCategory()) {
+            return $metaDataValue;
         }
 
         if ($this->isAutomatic()) {
@@ -238,7 +246,7 @@ class Suivi implements EntityHistoryInterface
         } elseif ($this->getCreatedBy() && in_array($this->getCategory(), SuiviCategory::categoriesSubmittedByUsager())) {
             return $this->getCreatedBy() === $this->getSignalement()->getSignalementUsager()?->getOccupant() ? self::CREATED_BY_USER_CATEGORY_OCCUPANT : self::CREATED_BY_USER_CATEGORY_DECLARANT;
         } elseif ($this->getCreatedBy() && !$this->getCreatedBy()->isApiUser()) {
-            if ($this->getCreatedBy()?->isSuperAdmin()) {
+            if ($this->getCreatedBy()->isSuperAdmin()) {
                 return self::CREATED_BY_USER_CATEGORY_ADMIN;
             }
 
@@ -257,10 +265,10 @@ class Suivi implements EntityHistoryInterface
         bool $withAgentFonction = false,
     ): ?string {
         $mention = '';
-        if ($this->isAutomatic()) {
+        if (self::CREATED_BY_USER_CATEGORY_AUTO === $this->getCreatedByUserCategory()) {
             $mention = '(Suivi automatique)';
         }
-        if ($this->getCreatedBy()?->isApiUser()) {
+        if (self::CREATED_BY_USER_CATEGORY_API === $this->getCreatedByUserCategory()) {
             $mention = '(Suivi créé par API)';
         }
 
@@ -275,22 +283,19 @@ class Suivi implements EntityHistoryInterface
         }
 
         $author = null;
-        if (
-            in_array($this->getCategory(), SuiviCategory::categoriesSubmittedByBailleur())
-            || SuiviCategory::INJONCTION_BAILLEUR_LOGIN_BAILLEUR === $this->getCategory()
-        ) {
+        if (self::CREATED_BY_USER_CATEGORY_BAILLEUR === $this->getCreatedByUserCategory()) {
             $author = $forBailleur ? 'Vous (bailleur)' : 'BAILLEUR';
-        } elseif ($this->getCreatedBy() && in_array($this->getCategory(), SuiviCategory::categoriesSubmittedByUsager())) {
-            $partnerOrType = $this->getCreatedBy() === $this->getSignalement()->getSignalementUsager()?->getOccupant() ? 'OCCUPANT' : 'DECLARANT';
+        } elseif (in_array($this->getCreatedByUserCategory(), [self::CREATED_BY_USER_CATEGORY_OCCUPANT, self::CREATED_BY_USER_CATEGORY_DECLARANT], true)) {
+            $partnerOrType = self::CREATED_BY_USER_CATEGORY_OCCUPANT === $this->getCreatedByUserCategory() ? 'OCCUPANT' : 'DECLARANT';
             $author = $this->getCreatedByNomComplet(true);
-        } elseif ($this->getCreatedBy() && !$this->getCreatedBy()->isApiUser()) {
+        } elseif (in_array($this->getCreatedByUserCategory(), [self::CREATED_BY_USER_CATEGORY_AGENT, self::CREATED_BY_USER_CATEGORY_ADMIN], true)) {
             if ($withAgentName) {
-                $author = $this->getCreatedBy()->getNomComplet(true);
+                $author = $this->getCreatedByNomComplet(true);
                 if ($withAgentFonction && $this->getCreatedBy()->getFonction()) {
                     $author .= ' ('.$this->getCreatedBy()->getFonction().')';
                 }
             }
-        } elseif (!$this->getCreatedBy() && in_array($this->getCategory(), SuiviCategory::categoriesSubmittedByUsager())) {
+        } elseif (self::CREATED_BY_USER_CATEGORY_USAGER === $this->getCreatedByUserCategory()) {
             // Suivi usager sans compte associé : impossible de savoir si c'est l'occupant ou le déclarant
             $partnerOrType = 'OCCUPANT/DECLARANT';
         }

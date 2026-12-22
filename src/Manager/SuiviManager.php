@@ -111,12 +111,13 @@ class SuiviManager
         $signalement->setLastSuiviBy(SuiviHelper::getLastLabelFromSuivi($suivi));
         $signalement->setLastSuiviIsVisibleForUsager($suivi->getIsVisibleForUsager());
 
+        $suiviMetaData = new SuiviMetaData();
+        $suiviMetaData->setCreatedByUserCategory($suivi->getCreatedByUserCategory());
         if ($user) {
-            $suiviMetaData = new SuiviMetaData();
-            $suiviMetaData->setCreatedByNomComplet($suivi->getCreatedByNomComplet());
-            $suiviMetaData->setCreatedByUserCategory($suivi->getCreatedByUserCategory());
-            $suivi->setMetaData($suiviMetaData);
+            $suiviMetaData->setCreatedByNomComplet($suivi->getCreatedByNomComplet(true));
+            $suiviMetaData->setCreatedByUserEmail($suivi->getCreatedByEmail());
         }
+        $suivi->setMetaData($suiviMetaData);
 
         $this->entityManager->persist($suivi);
         $this->eventDispatcher->dispatch(new SuiviCreatedEvent($suivi), SuiviCreatedEvent::NAME);
