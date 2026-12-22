@@ -13,6 +13,7 @@ class ArreteImportHeader
     public const string COMMUNE = 'commune';
     public const string DENOMINATION_SYNDIC = 'dénomination syndic';
     public const string ID_PARCELLAIRE = 'identifiant parcellaire';
+    public const string NUMERO_ARRETE = 'numéro arrêté';
 
     public const array REQUIRED_HEADERS = [
         self::NUMERO_VOIE,

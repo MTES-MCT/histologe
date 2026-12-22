@@ -63,7 +63,7 @@
                   </div>
                   <ul v-if="(item as any).arretes && (item as any).arretes.length > 0" class="list-unstyled">
                     <li v-for="(arrete, index) in (item as any).arretes" :key="index">
-                      <div class="fr-mb-3v"><span :class="getArreteClass(arrete.arreteType)" aria-hidden="true"></span> {{ arrete.arreteTypeLabel }} - {{ arrete.dateArrete }}</div>
+                      <div class="fr-mb-3v"><span :class="getArreteClass(arrete.arreteType)" aria-hidden="true"></span> {{ arrete.arreteTypeLabel }} - {{ arrete.dateArrete }}<span v-if="arrete.numeroArrete" class="fr-mb-3v"> - (N°{{ arrete.numeroArrete }})</span></div>
                       <div v-if="arrete.dateMainLevee" class="fr-mb-3v"><span class="fr-icon-thumb-up-line fr-mr-2v" aria-hidden="true"></span> Main levée : {{ arrete.dateMainLevee }}</div>
                     </li>
                   </ul>

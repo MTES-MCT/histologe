@@ -1,6 +1,7 @@
 {% set tableHead %}
     <th scope="col">Date de l'arrêté</th>
     <th scope="col">Type d'arrêté</th>
+    <th scope="col">Numéro de l'arrêté</th>
     <th scope="col">Main levée</th>
     <th scope="col">Adresse</th>
     <th scope="col">Importé le</th>
@@ -12,6 +13,11 @@
         <tr class="signalement-row">
             <td>{{ arrete.dateArrete|date('d/m/Y') }}</td>
             <td>{{ arrete.arreteType.label }}</td>
+            <td>
+                {% if arrete.additionalInformation.arrete_numero is defined and arrete.additionalInformation.arrete_numero %}
+                    {{ arrete.additionalInformation.arrete_numero }}
+                {% endif %}
+            </td>
             <td>
                 {% if arrete.mainLevee %}
                     <span class="fr-badge fr-badge--success fr-badge--no-icon">Oui</span>

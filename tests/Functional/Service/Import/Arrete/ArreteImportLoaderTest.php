@@ -265,6 +265,127 @@ class ArreteImportLoaderTest extends WebTestCase
     /**
      * @throws InvalidValueException
      */
+    public function testLoadWithSameAddressAndDifferentNumeroArrete(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $addressServiceFake = new AddressServiceFake();
+        $container->set(AddressService::class, $addressServiceFake);
+
+        /** @var ArreteImportLoader $arreteImportLoader */
+        $arreteImportLoader = $container->get(ArreteImportLoader::class);
+
+        $entityManager = $container->get('doctrine.orm.entity_manager');
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+
+        $validRows = [
+            new ArreteImportRow()
+                ->setNumeroVoie('29')
+                ->setNomVoie('Rue Désirée Clary')
+                ->setCodePostal('13002')
+                ->setCommune('Marseille')
+                ->setIdentifiantParcellaire('12345678')
+                ->setClassificationArrete('Mise en sécurité procédure urgente')
+                ->setDateArrete(new \DateTimeImmutable('2024-03-01'))
+                ->setNumeroArrete('AR-2024-001'),
+            new ArreteImportRow()
+                ->setNumeroVoie('29')
+                ->setNomVoie('Rue Désirée Clary')
+                ->setCodePostal('13002')
+                ->setCommune('Marseille')
+                ->setIdentifiantParcellaire('12345678')
+                ->setClassificationArrete('Mise en sécurité procédure urgente')
+                ->setDateArrete(new \DateTimeImmutable('2024-03-01'))
+                ->setNumeroArrete('AR-2024-002'),
+        ];
+
+        $arretes = $arreteImportLoader->load($validRows, $user);
+
+        $metadata = $arreteImportLoader->getMetadata();
+        $this->assertCount(2, $arretes);
+        $this->assertEquals(2, $metadata['countSuccess']);
+        $this->assertEmpty($metadata['errors']);
+        $this->assertEquals('AR-2024-001', $arretes[0]->getAdditionalInformation()['arrete_numero']);
+        $this->assertEquals('AR-2024-002', $arretes[1]->getAdditionalInformation()['arrete_numero']);
+    }
+
+    /**
+     * @throws InvalidValueException
+     */
+    public function testLoadWithNumeroArreteWhenSameArreteWithoutNumeroExists(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $addressServiceFake = new AddressServiceFake();
+        $container->set(AddressService::class, $addressServiceFake);
+
+        /** @var ArreteImportLoader $arreteImportLoader */
+        $arreteImportLoader = $container->get(ArreteImportLoader::class);
+
+        $entityManager = $container->get('doctrine.orm.entity_manager');
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+
+        $rowWithoutNumero = new ArreteImportRow()
+            ->setNumeroVoie('29')
+            ->setNomVoie('Rue Désirée Clary')
+            ->setCodePostal('13002')
+            ->setCommune('Marseille')
+            ->setIdentifiantParcellaire('12345678')
+            ->setClassificationArrete('Mise en sécurité procédure urgente')
+            ->setDateArrete(new \DateTimeImmutable('2024-03-01'));
+        $rowWithNumero = (clone $rowWithoutNumero)->setNumeroArrete('AR-2024-001');
+
+        $arretes = $arreteImportLoader->load([$rowWithoutNumero, $rowWithNumero, clone $rowWithoutNumero], $user);
+
+        $metadata = $arreteImportLoader->getMetadata();
+        $this->assertCount(2, $arretes);
+        $this->assertEquals(2, $metadata['countSuccess']);
+        $this->assertArrayNotHasKey('arrete_numero', $arretes[0]->getAdditionalInformation());
+        $this->assertEquals('AR-2024-001', $arretes[1]->getAdditionalInformation()['arrete_numero']);
+        // Re-importing the same arrêté without numero is still rejected
+        $this->assertCount(1, $metadata['errors']);
+        $this->assertStringContainsString('a déjà été importé', $metadata['errors'][0]);
+    }
+
+    /**
+     * @throws InvalidValueException
+     */
+    public function testLoadWithSameAddressAndSameNumeroArrete(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $addressServiceFake = new AddressServiceFake();
+        $container->set(AddressService::class, $addressServiceFake);
+
+        /** @var ArreteImportLoader $arreteImportLoader */
+        $arreteImportLoader = $container->get(ArreteImportLoader::class);
+
+        $entityManager = $container->get('doctrine.orm.entity_manager');
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+
+        $row = new ArreteImportRow()
+            ->setNumeroVoie('29')
+            ->setNomVoie('Rue Désirée Clary')
+            ->setCodePostal('13002')
+            ->setCommune('Marseille')
+            ->setIdentifiantParcellaire('12345678')
+            ->setClassificationArrete('Mise en sécurité procédure urgente')
+            ->setDateArrete(new \DateTimeImmutable('2024-03-01'))
+            ->setNumeroArrete('AR-2024-001');
+
+        $arretes = $arreteImportLoader->load([$row, clone $row], $user);
+
+        $metadata = $arreteImportLoader->getMetadata();
+        $this->assertCount(1, $arretes);
+        $this->assertEquals(1, $metadata['countSuccess']);
+        $this->assertCount(1, $metadata['errors']);
+        $this->assertStringContainsString('n°AR-2024-001', $metadata['errors'][0]);
+        $this->assertStringContainsString('a déjà été importé', $metadata['errors'][0]);
+    }
+
+    /**
+     * @throws InvalidValueException
+     */
     public function testLoadWithInvalidAddress(): void
     {
         self::bootKernel();
