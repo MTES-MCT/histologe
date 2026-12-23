@@ -51,7 +51,7 @@
     <link rel="stylesheet" href="{{ asset('build/dsfr/utility/icons/icons-weather/icons-weather.min.css') }}">
     <link rel="stylesheet" href={{ asset('build/app.css') }}>
 
-    {% if app.request.attributes.get('_route') == 'back_beta_statistiques' %}
+    {% if app.request.attributes.get('_route') == 'back_beta_statistiques' or app.request.attributes.get('_route') == 'back_beta_statistiques_agent' %}
         <meta http-equiv="refresh" content="{{ refreshDelayInSeconds|default(3600) }}"> <!-- in seconds -->
     {% endif %}
 
