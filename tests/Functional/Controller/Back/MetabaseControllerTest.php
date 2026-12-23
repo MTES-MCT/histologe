@@ -43,7 +43,7 @@ class MetabaseControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', $url);
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('h1', 'Statistiques (version beta)');
+        $this->assertSelectorTextContains('h1', 'Statistiques (nouvelle version)');
         $this->assertSelectorExists('iframe[data-type="metabase"]');
         $this->assertSelectorExists('iframe[title="Statistiques des signalements"]');
 
