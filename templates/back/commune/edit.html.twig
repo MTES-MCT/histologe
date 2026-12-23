@@ -59,22 +59,18 @@
                     </p>
                 </div>
             {% endif %}
-            {% if poiCommune and poiCommune.names|length > 0 %}
-                <div class="fr-alert {% if poiCommune.names|length == 1 and poiCommune.names[0] == commune.nom %}fr-alert--success{% else %}fr-alert--error{% endif %}">
+            {% if cogNomCommune %}
+                <div class="fr-alert {% if cogNomCommune == commune.nom(withArrondissement: true) %}fr-alert--success{% else %}fr-alert--error{% endif %}">
                     <p>
-                        La BAN retourne un résultat pour cette commune (Code INSEE {{ commune.codeInsee }}, Nom {{ commune.nom }}).
+                        Le Code officiel géographique (repris par la BAN) retourne un résultat pour cette commune (Code INSEE {{ commune.codeInsee }}, Nom {{ commune.nom(withArrondissement: true) }}).
                         <br>
-                        {% if poiCommune.names|length == 1 %}
-                            Le nom retourné est : {{ poiCommune.names[0] }}.
-                        {% else %}
-                            Les noms retournés sont : {{ poiCommune.names|join(', ') }}.
-                        {% endif %}
+                        Le nom officiel est : {{ cogNomCommune }}.
                     </p>
                 </div>
             {% else %}
                 <div class="fr-alert fr-alert--error">
                     <p>
-                        La BAN ne retourne aucun résultat pour cette commune (Code INSEE {{ commune.codeInsee }}, Nom {{ commune.nom }}).
+                        Le Code officiel géographique ne retourne aucun résultat pour cette commune (Code INSEE {{ commune.codeInsee }}, Nom {{ commune.nom(withArrondissement: true) }}).
                     </p>
                 </div>
             {% endif %}

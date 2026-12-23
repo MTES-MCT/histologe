@@ -3,6 +3,8 @@
 namespace App\Command;
 
 use App\Repository\CommuneRepository;
+use App\Service\Commune\CommuneRenamer;
+use App\Service\Gouv\Geo\GeoCommuneService;
 use App\Service\Import\CsvParser;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -33,6 +35,8 @@ class UpdateMergedCommunesCommand extends Command
         private readonly EntityManagerInterface $entityManager,
         private readonly CsvParser $csvParser,
         private readonly CommuneRepository $communeRepository,
+        private readonly GeoCommuneService $geoCommuneService,
+        private readonly CommuneRenamer $communeRenamer,
         #[Autowire(env: 'NEW_COMMUNES_CSV_URL')]
         private string $newCommunesCsvUrl,
         private array $csvData = [],
@@ -94,12 +98,17 @@ class UpdateMergedCommunesCommand extends Command
 
         // Si le code Insee de l'ancienne commune est le même que le code Insee de la nouvelle commune, on considère que c'est une simple modification du nom de la commune, et on renomme les communes existantes avec ce code Insee
         // Il y a une contrainte d'unicité sur le couple code postal / code insee, donc on est obligé de renommer, et pas marquer comme déprécié
+        // Le nom enregistré est celui du COG (compatible BAN), pas celui du csv (ce dernier contenant "Septvallons (Les)" au lieu de "Les Septvallons")
         if ($oldCommuneInsee === $newCommuneInsee) {
             $communesWithNewInsee = $this->communeRepository->findBy(['codeInsee' => $newCommuneInsee]);
             foreach ($communesWithNewInsee as $commune) {
-                if ($commune->getNom() !== $newCommuneName) {
-                    $this->io->info(\sprintf('Renames commune %d : %s to %s', $commune->getId(), $commune->getNom(), $newCommuneName));
-                    $commune->setNom($newCommuneName);
+                $cogName = $this->getCogName($newCommuneInsee, $newCommuneName);
+                if (null === $cogName) {
+                    break;
+                }
+                if ($commune->getNom(true) !== $cogName) {
+                    $this->io->info(\sprintf('Renames commune %d : %s to %s', $commune->getId(), $commune->getNom(true), $cogName));
+                    $this->communeRenamer->rename($commune, $cogName);
                     $this->renamedCommunes[$commune->getCodeInsee()] = $commune;
                     $this->entityManager->persist($commune);
                     ++$this->nbRenamed;
@@ -120,8 +129,13 @@ class UpdateMergedCommunesCommand extends Command
                 // Cas sûrement rare, mais permet d'éviter les erreurs lors du checkTerritory
                 $existingCommuneWithNewInseeAndPostalCode = $this->communeRepository->findOneBy(['codeInsee' => $newCommuneInsee, 'codePostal' => $commune->getCodePostal()]);
                 if (!$existingCommuneWithNewInseeAndPostalCode && !isset($this->resetInseeWithCP[$newCommuneInsee.'-'.$commune->getCodePostal()])) {
-                    $this->io->info(\sprintf('Renames commune %d : %s to %s and change Insee code to %s', $commune->getId(), $commune->getNom(), $newCommuneName, $newCommuneInsee));
-                    $commune->setNom($newCommuneName);
+                    $cogName = $this->getCogName($newCommuneInsee, $newCommuneName);
+                    if (null === $cogName) {
+                        continue;
+                    }
+                    $this->io->info(\sprintf('Renames commune %d : %s to %s and change Insee code to %s', $commune->getId(), $commune->getNom(true), $cogName, $newCommuneInsee));
+                    // Renommage avant le changement de code INSEE : les adresses concernées sont celles de l'ancien code INSEE
+                    $this->communeRenamer->rename($commune, $cogName);
                     $commune->setCodeInsee($newCommuneInsee);
                     $this->renamedCommunes[$commune->getCodeInsee()] = $commune;
                     $this->resetInseeWithCP[$newCommuneInsee.'-'.$commune->getCodePostal()] = $commune;
@@ -147,6 +161,16 @@ class UpdateMergedCommunesCommand extends Command
         }
 
         // On ne peut pas insérer si on n'a pas trouvé d'équivalent avec le nouveau code Insee, car on n'aura pas de code postal à mettre en correspondance
+    }
+
+    private function getCogName(string $codeInsee, string $csvName): ?string
+    {
+        $cogName = $this->geoCommuneService->getName($codeInsee);
+        if (null === $cogName) {
+            $this->io->warning(\sprintf('No commune found in COG with code Insee %s (%s), skipping rename', $codeInsee, $csvName));
+        }
+
+        return $cogName;
     }
 
     private function cleanInseeCode(string $codeInsee): string
