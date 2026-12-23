@@ -418,6 +418,11 @@ function fillCardContent(clone, row) {
   setText(clone, '[data-arrete-adresse-1]', `${row.numeroVoie ?? ''} ${row.nomVoie ?? ''}`);
   setText(clone, '[data-arrete-adresse-2]', `${row.codePostal ?? ''} ${row.commune ?? ''}`);
 
+  if (row.numeroArrete) {
+    setText(clone, '[data-arrete-numero-text]', row.numeroArrete);
+    clone.querySelector('[data-arrete-numero-container]')?.classList.remove('fr-display-none');
+  }
+
   if (row.dateArreteMainLevee) {
     setText(clone, '[data-arrete-date-main-levee]', row.dateArreteMainLevee);
     clone
@@ -448,6 +453,7 @@ function configureCardState(card, row, index) {
   card.dataset.arreteCodePostal = row.codePostal ?? '';
   card.dataset.arreteCommune = row.commune ?? '';
   card.dataset.arreteRnbId = row.rnbId ?? '';
+  card.dataset.arreteNumero = row.numeroArrete ?? '';
 }
 
 function configureAddressInput(clone, row, index) {
@@ -770,6 +776,7 @@ function collectRowsToConfirm() {
         nomVoie: card.dataset.arreteNomVoie ?? '',
         codePostal: card.dataset.arreteCodePostal ?? '',
         commune: card.dataset.arreteCommune ?? '',
+        numeroArrete: card.dataset.arreteNumero ?? '',
         rnbId:
           card.dataset.arreteRnbId ||
           card.querySelector('[data-arrete-rnb-id-input]')?.value ||

@@ -51,6 +51,23 @@ class ArreteImportRowTest extends KernelTestCase
         yield 'Not a date' => ['abc', null];
     }
 
+    #[DataProvider('provideNumeroArrete')]
+    public function testSetNumeroArrete(?string $input, ?string $expected): void
+    {
+        $row = new ArreteImportRow()->setNumeroArrete($input);
+
+        $this->assertSame($expected, $row->getNumeroArrete());
+    }
+
+    public static function provideNumeroArrete(): \Generator
+    {
+        yield 'Numero' => ['AR-2024-001', 'AR-2024-001'];
+        yield 'Surrounding spaces' => ['  AR-2024-001 ', 'AR-2024-001'];
+        yield 'Empty string' => ['', null];
+        yield 'Only spaces' => ['   ', null];
+        yield 'Null' => [null, null];
+    }
+
     public static function provideRowData(): \Generator
     {
         $tomorrow = new \DateTimeImmutable('+1 day')->format('d/m/Y');
@@ -186,6 +203,19 @@ class ArreteImportRowTest extends KernelTestCase
                 ->setIdentifiantParcellaire('12345'),
             2, // before dateArrete and before 1900
             'dateArreteMainLevee',
+        ];
+
+        yield 'Invalid numeroArrete (too long)' => [
+            new ArreteImportRow()
+                ->setDateArrete('01/01/2023')
+                ->setClassificationArrete('Insalubrité')
+                ->setNomVoie('Rue de la Paix')
+                ->setCodePostal('75002')
+                ->setCommune('Paris')
+                ->setIdentifiantParcellaire('12345')
+                ->setNumeroArrete(str_repeat('A', 256)),
+            1,
+            'numeroArrete',
         ];
 
         yield 'Valid row with rnbId' => [

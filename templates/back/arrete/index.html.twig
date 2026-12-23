@@ -155,6 +155,9 @@
                                             <ul>
                                                 <li>Date : {{ arrete.dateArrete|date('d/m/Y') }}</li>
                                                 <li>Type : {{ arrete.arreteType.label }}</li>
+                                                {% if arrete.additionalInformation.arrete_numero is defined and arrete.additionalInformation.arrete_numero %}
+                                                    <li>Numéro de l'arrêté : {{ arrete.additionalInformation.arrete_numero }}</li>
+                                                {% endif %}
                                                 <li>Main levée : {% if arrete.mainLevee %}Oui{% endif %}</li>
                                                 <li>Date de la main levée : {% if arrete.dateMainLevee %}{{ arrete.dateMainLevee|date('d/m/Y') }}{% endif %}</li>
                                             </ul>

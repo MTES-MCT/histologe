@@ -168,6 +168,7 @@ class AddressesHistoryController extends AbstractController
                 $responseAddresses[$addressKey]->addArrete([
                     'id' => $row['arreteId'],
                     'dateArrete' => $row['dateArrete'] ? $row['dateArrete']->format('d/m/Y') : null,
+                    'numeroArrete' => $row['arreteAdditionalInformation']['arrete_numero'] ?? null,
                     'arreteType' => $row['arreteType'],
                     'arreteTypeLabel' => $row['arreteType'] ? $row['arreteType']->completeLabel() : null,
                     'dateMainLevee' => $row['dateMainLevee'] ? $row['dateMainLevee']->format('d/m/Y') : null,
