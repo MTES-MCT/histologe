@@ -11,7 +11,7 @@ use App\Repository\CommuneRepository;
 use App\Repository\PartnerRepository;
 use App\Repository\Query\Commune\CommuneStatisticsQuery;
 use App\Repository\TerritoryRepository;
-use App\Service\Gouv\Ban\AddressService;
+use App\Service\Gouv\Geo\GeoCommuneService;
 use App\Service\ListFilters\SearchCommune;
 use App\Utils\FormHelper;
 use Doctrine\ORM\EntityManagerInterface;
@@ -75,10 +75,11 @@ class BackCommuneController extends AbstractController
         PartnerRepository $partnerRepository,
         TerritoryRepository $territoryRepository,
         EntityManagerInterface $em,
-        AddressService $addressService,
+        GeoCommuneService $geoCommuneService,
     ): Response {
-        $poiCommune = $addressService->getMunicipalityByCityCode($commune->getNom(), $commune->getCodeInsee());
-        $communePostCodes = $addressService->getPostCodesByCityCode($commune->getCodeInsee());
+        $geoCommune = $geoCommuneService->fetchCommune($commune->getCodeInsee());
+        $cogNomCommune = $geoCommune['nom'] ?? null;
+        $communePostCodes = $geoCommune['codesPostaux'] ?? [];
         $countSignalementsWithCommune = $communeStatisticsQuery->countForCommune($commune);
         $inconsistentAddresses = $addressRepository->findWithInconsistentCommuneName($commune);
         $inconsistentPostCodes = $addressRepository->findWithInconsistentCodePostal($commune);
@@ -99,13 +100,13 @@ class BackCommuneController extends AbstractController
         $nomUpdated = false;
         $inseeUpdated = false;
         if ($form->isSubmitted() && $form->isValid()) {
-            // Avant des propager les modifications, on s'assure que la correspondance dans la BAN existe
-            $newPoiCommune = $addressService->getMunicipalityByCityCode($commune->getNom(), $commune->getCodeInsee());
-            // Browse commune names and city codes from BAN response to find an exact match with the commune name and code INSEE
-            $hasCorrespondingCommuneName = !empty($newPoiCommune) ? in_array($commune->getNom(), $newPoiCommune->getNames(), true) : false;
-            $hasCorrespondingInseeCode = !empty($newPoiCommune) ? in_array($commune->getCodeInsee(), $newPoiCommune->getCityCodes(), true) : false;
-            if (!$hasCorrespondingCommuneName || !$hasCorrespondingInseeCode) {
-                $this->addFlash('error', ['title' => 'Erreur de validation', 'message' => 'La correspondance entre le nom et le code INSEE de la commune n\'existe pas dans la Base Adresse Nationale. Veuillez vérifier les informations saisies.']);
+            // Avant de propager les modifications, on s'assure que le nom est le nom officiel (COG, repris par la BAN) du code INSEE
+            $newCogNomCommune = $geoCommuneService->fetchCommune($commune->getCodeInsee())['nom'] ?? null;
+            if (null === $newCogNomCommune || $newCogNomCommune !== $commune->getNom(true)) {
+                $message = null === $newCogNomCommune
+                    ? 'Le code INSEE de la commune n\'existe pas dans le Code officiel géographique (ou l\'API est indisponible). Veuillez vérifier les informations saisies.'
+                    : \sprintf('Le nom officiel de la commune pour ce code INSEE (Code officiel géographique, repris par la Base Adresse Nationale) est "%s". Veuillez vérifier les informations saisies.', $newCogNomCommune);
+                $this->addFlash('error', ['title' => 'Erreur de validation', 'message' => $message]);
 
                 return $this->redirectToRoute('back_commune_edit', ['commune' => $commune->getId()]);
             }
@@ -192,7 +193,7 @@ class BackCommuneController extends AbstractController
             'countWithAutoAffectationRulesWithInseeToExclude' => $countWithAutoAffectationRulesWithInseeToExclude,
             'countWithPartenairesWithInsee' => $countWithPartenairesWithInsee,
             'countWithTerritoriesWithInsee' => $countWithTerritoriesWithInsee,
-            'poiCommune' => $poiCommune,
+            'cogNomCommune' => $cogNomCommune,
             'communePostCodes' => $communePostCodes,
         ]);
     }

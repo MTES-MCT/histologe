@@ -3,7 +3,6 @@
 namespace App\Service\Gouv\Ban;
 
 use App\Service\Gouv\Ban\Response\BanAddress;
-use App\Service\Gouv\Ban\Response\Poi;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -11,8 +10,6 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 class AddressService
 {
     private const string API_URL = 'https://data.geopf.fr/geocodage/search/?q=';
-    private const string API_PARAM_LIMIT = '&limit=1';
-    private const string GEO_API_COMMUNE_URL = 'https://geo.api.gouv.fr/communes/%s?fields=codesPostaux';
     public const float SCORE_IF_BAN_ID_ACCEPTED = 0.9;
 
     public function __construct(
@@ -38,43 +35,6 @@ class AddressService
         }
 
         return null;
-    }
-
-    public function getMunicipalityByCityCode(string $cityName, string $cityCode): ?Poi
-    {
-        try {
-            $url = self::API_URL.urlencode($cityName).'&citycode='.urlencode($cityCode).'&index=poi&category=commune&autocomplete=0'.self::API_PARAM_LIMIT;
-            $response = $this->httpClient->request('GET', $url);
-            if (Response::HTTP_OK === $response->getStatusCode() && !empty($response->toArray()['features'])) {
-                return new Poi($response->toArray());
-            }
-            $url = self::API_URL.urlencode($cityName).'&citycode='.urlencode($cityCode).'&index=poi&category=arrondissement municipal&autocomplete=0'.self::API_PARAM_LIMIT;
-            $response = $this->httpClient->request('GET', $url);
-            if (Response::HTTP_OK === $response->getStatusCode()) {
-                return new Poi($response->toArray());
-            }
-        } catch (\Throwable $exception) {
-            $this->logger->error($exception->getMessage());
-        }
-
-        return null;
-    }
-
-    /**
-     * @return array<string>
-     */
-    public function getPostCodesByCityCode(string $cityCode): array
-    {
-        try {
-            $response = $this->httpClient->request('GET', sprintf(self::GEO_API_COMMUNE_URL, urlencode($cityCode)));
-            if (Response::HTTP_OK === $response->getStatusCode()) {
-                return $response->toArray()['codesPostaux'] ?? [];
-            }
-        } catch (\Throwable $exception) {
-            $this->logger->error($exception->getMessage());
-        }
-
-        return [];
     }
 
     public function getAddress(string $address): BanAddress

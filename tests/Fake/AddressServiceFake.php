@@ -4,7 +4,6 @@ namespace App\Tests\Fake;
 
 use App\Service\Gouv\Ban\AddressService;
 use App\Service\Gouv\Ban\Response\BanAddress;
-use App\Service\Gouv\Ban\Response\Poi;
 
 class AddressServiceFake extends AddressService
 {
@@ -516,10 +515,5 @@ class AddressServiceFake extends AddressService
         }
 
         return $response;
-    }
-
-    public function getMunicipalityByCityCode(string $cityName, string $cityCode): ?Poi
-    {
-        return null;
     }
 }
