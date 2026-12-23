@@ -63,7 +63,7 @@ class ArreteImportRow
         return $this->numeroVoie.' '.$this->nomVoie.' '.$this->codePostal.' '.$this->commune;
     }
 
-    public function getDateArrete(): \DateTimeImmutable
+    public function getDateArrete(): ?\DateTimeImmutable
     {
         return $this->dateArrete;
     }

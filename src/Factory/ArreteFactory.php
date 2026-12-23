@@ -66,6 +66,12 @@ class ArreteFactory
      */
     public function createInstanceFrom(ArreteImportRow $arreteImportRow, User $user): ?Arrete
     {
+        // Date absente ou au format invalide : la ligne est normalement déjà rejetée à la validation
+        $dateArrete = $arreteImportRow->getDateArrete();
+        if (null === $dateArrete) {
+            return null;
+        }
+
         $rnbBuilding = !empty($arreteImportRow->getRnbId()) ? $this->rnbService->getBuilding($arreteImportRow->getRnbId()) : null;
         $addressResponse = $this->addressService->getAddress($arreteImportRow->getAddress());
         $hasValidBan = $addressResponse->getScore() >= AddressService::SCORE_IF_BAN_ID_ACCEPTED;
@@ -129,7 +135,7 @@ class ArreteFactory
         }
 
         $arrete = $this->createInstance(
-            dateArrete: $arreteImportRow->getDateArrete(),
+            dateArrete: $dateArrete,
             arreteType: ArreteType::fromLabel($arreteImportRow->getClassificationArrete()),
             address: $address,
             syndic: $arreteImportRow->getDenominationSyndic(),
