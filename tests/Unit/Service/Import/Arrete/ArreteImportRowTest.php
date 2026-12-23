@@ -35,7 +35,7 @@ class ArreteImportRowTest extends KernelTestCase
             ->setDateArrete($input)
             ->setDateArreteMainLevee($input);
 
-        $this->assertSame($expectedDate, $row->getDateArrete()?->format('Y-m-d H:i:s'));
+        $this->assertSame($expectedDate, $row->getDateArrete()->format('Y-m-d H:i:s'));
         $this->assertSame($expectedDate, $row->getDateArreteMainLevee()?->format('Y-m-d H:i:s'));
     }
 
