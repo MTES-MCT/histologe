@@ -6,6 +6,7 @@ use App\Entity\Enum\AffectationStatus;
 use App\Entity\Signalement;
 use App\Entity\User;
 use App\Entity\UserSignalementSubscription;
+use App\Exception\File\CustomFileScanException;
 use App\Form\UserNotificationEmailType;
 use App\Form\UserProfilInfoType;
 use App\Manager\UserManager;
@@ -162,14 +163,15 @@ class ProfilController extends AbstractController
         $errorMessage = [];
         $avatarFile = $form->get('avatar')->getData();
         if ($avatarFile instanceof UploadedFile) {
-            if (!$fileScanner->isClean($avatarFile->getPathname())) {
-                $errorMessage['errors']['user_profil_info[avatar]']['errors'][] = 'Le fichier est infecté';
-            } else {
-                try {
+            try {
+                if (!$fileScanner->isClean($avatarFile->getPathname())) {
+                    $errorMessage['errors']['user_profil_info[avatar]']['errors'][] =
+                        'Le fichier est infecté.';
+                } else {
                     $res = $uploadHandlerService->toTempFolder($avatarFile);
 
                     if (isset($res['error'])) {
-                        throw new \Exception($res['error']);
+                        throw new FileException($res['error']);
                     }
 
                     $imageManipulationHandler->avatar($res['filePath']);
@@ -180,10 +182,14 @@ class ProfilController extends AbstractController
                     }
 
                     $user->setAvatarFilename($res['file']);
-                } catch (FileException $e) {
-                    $logger->error($e->getMessage());
-                    $errorMessage['errors']['user_profil_info[avatar]']['errors'][] = 'Échec du téléchargement de l\'avatar.';
                 }
+            } catch (CustomFileScanException $exception) {
+                $logger->error($exception->getMessage());
+                $errorMessage['errors']['user_profil_info[avatar]']['errors'][] =
+                    'L\'analyse antivirus est temporairement indisponible. Veuillez réessayer ultérieurement.';
+            } catch (FileException $exception) {
+                $logger->error($exception->getMessage());
+                $errorMessage['errors']['user_profil_info[avatar]']['errors'][] = 'Échec du téléchargement de l\'avatar.';
             }
         }
 

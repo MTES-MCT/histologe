@@ -30,6 +30,7 @@ class ClearEntitiesCommandTest extends KernelTestCase
         $this->assertStringContainsString('SignalementDraft(s) deleted', $output);
         $this->assertStringContainsString('api_user_token(s) deleted', $output);
         $this->assertStringContainsString('messenger_messages(s) deleted', $output);
-        $this->assertEmailCount(6);
+        $this->assertStringContainsString('HealthCheckResult(s) deleted', $output);
+        $this->assertEmailCount(7);
     }
 }
