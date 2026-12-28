@@ -7,3 +7,9 @@ services:
 
   Symfony\Contracts\HttpClient\HttpClientInterface:
     class: Symfony\Component\HttpClient\MockHttpClient
+
+  App\Service\HealthCheck\HealthCheckRunner:
+    arguments:
+      $containerName: '%env(default:health_check_default_container:CONTAINER)%'
+    autowire: true
+    public: true
