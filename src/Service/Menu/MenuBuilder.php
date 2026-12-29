@@ -46,7 +46,9 @@ readonly class MenuBuilder
 
         if ($this->featureMetabaseStats) {
             $donneesChiffreesSubMenu
-                ->addChild(new MenuItem(label: 'Statistiques (version beta)', route: 'back_beta_statistiques', roleGranted: User::ROLE_ADMIN_TERRITORY));
+                ->addChild(new MenuItem(label: 'Statistiques (nouvelle version)', route: 'back_beta_statistiques', roleGranted: User::ROLE_ADMIN_TERRITORY));
+
+            $donneesChiffreesSubMenu->addChild(new MenuItem(label: 'Statistiques (nouvelle version)', route: 'back_beta_statistiques_agent', roleGranted: User::ROLE_USER, roleNotGranted: User::ROLE_ADMIN_TERRITORY));
         }
 
         $mesOutilsSubMenu = (new MenuItem(label: 'Mes outils', roleGranted: User::ROLE_USER))
