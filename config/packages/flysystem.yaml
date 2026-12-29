@@ -13,4 +13,4 @@ when@test:
         storages:
             file.storage:
                 local:
-                    directory: '%kernel.project_dir%/var/storage'
+                    directory: '%kernel.project_dir%/var/storage%env(default::TEST_TOKEN)%'
