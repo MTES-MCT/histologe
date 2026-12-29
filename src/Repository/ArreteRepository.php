@@ -91,6 +91,7 @@ class ArreteRepository extends ServiceEntityRepository
         Address $address,
         ?\DateTimeImmutable $dateMainLevee = null,
         ?string $syndic = null,
+        ?string $numeroArrete = null,
     ): ?Arrete {
         $qb = $this->createQueryBuilder('a')
             ->join('a.address', 'addr')
@@ -133,6 +134,11 @@ class ArreteRepository extends ServiceEntityRepository
         if ($syndic) {
             $qb->andWhere('a.syndic = :syndic OR a.syndic IS NULL')
                 ->setParameter('syndic', $syndic);
+        }
+
+        if ($numeroArrete) {
+            $qb->andWhere("JSON_EXTRACT(a.additionalInformation, '$.arrete_numero') = :numeroArrete")
+                ->setParameter('numeroArrete', $numeroArrete);
         }
 
         return $qb->getQuery()->setMaxResults(1)->getOneOrNullResult();

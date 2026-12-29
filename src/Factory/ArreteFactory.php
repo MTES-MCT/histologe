@@ -134,6 +134,13 @@ class ArreteFactory
             return null;
         }
 
+        $additionalInformation = [];
+        if (null !== $arreteImportRow->getNumeroArrete()) {
+            $additionalInformation = [
+                'arrete_numero' => $arreteImportRow->getNumeroArrete(),
+            ];
+        }
+
         $arrete = $this->createInstance(
             dateArrete: $dateArrete,
             arreteType: ArreteType::fromLabel($arreteImportRow->getClassificationArrete()),
@@ -142,6 +149,7 @@ class ArreteFactory
             identifiantParcellaire: $arreteImportRow->getIdentifiantParcellaire(),
             dateMainLevee: $arreteImportRow->getDateArreteMainLevee(),
             createdBy: $user,
+            additionalInformation: $additionalInformation,
         );
 
         return $arrete;
