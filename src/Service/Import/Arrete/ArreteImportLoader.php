@@ -54,7 +54,8 @@ class ArreteImportLoader
                 ->setCodePostal($row[ArreteImportHeader::CODE_POSTAL] ?? null)
                 ->setCommune($row[ArreteImportHeader::COMMUNE] ?? null)
                 ->setDenominationSyndic($row[ArreteImportHeader::DENOMINATION_SYNDIC] ?? null)
-                ->setIdentifiantParcellaire($row[ArreteImportHeader::ID_PARCELLAIRE] ?? null);
+                ->setIdentifiantParcellaire($row[ArreteImportHeader::ID_PARCELLAIRE] ?? null)
+                ->setNumeroArrete($row[ArreteImportHeader::NUMERO_ARRETE] ?? null);
 
             if (!empty($row[ArreteImportHeader::DATE_ARRETE_MAIN_LEVEE])) {
                 $arreteImportRow->setDateArreteMainLevee($row[ArreteImportHeader::DATE_ARRETE_MAIN_LEVEE]);
@@ -137,12 +138,15 @@ class ArreteImportLoader
                 $arrete->getAddress(),
                 $arrete->getDateMainLevee(),
                 $arrete->getSyndic(),
+                $arrete->getAdditionalInformation()['arrete_numero'] ?? null,
             );
 
             if ($existingArrete) {
+                $numeroArrete = $arrete->getAdditionalInformation()['arrete_numero'] ?? null;
                 $this->metadata['errors'][] = sprintf(
-                    'L\'arrêté %s du %s %s situé au %s a déjà été importé.',
+                    'L\'arrêté %s%s du %s %s situé au %s a déjà été importé.',
                     $arrete->getArreteType()->label(),
+                    $numeroArrete ? ' n°'.$numeroArrete : '',
                     $arrete->getDateArrete()->format('d/m/Y'),
                     $arrete->isMainLevee() ? 'avec main levée' : 'sans main levée',
                     $arrete->getAddress()->getFull()

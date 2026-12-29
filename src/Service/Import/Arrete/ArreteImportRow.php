@@ -58,6 +58,9 @@ class ArreteImportRow
 
     private ?int $lineNumber = null;
 
+    #[Assert\Length(max: 255, maxMessage: 'Le numéro d\'arrêté ne peut pas dépasser {{ limit }} caractères.')]
+    private ?string $numeroArrete = null;
+
     public function getAddress(): ?string
     {
         return $this->numeroVoie.' '.$this->nomVoie.' '.$this->codePostal.' '.$this->commune;
@@ -215,6 +218,19 @@ class ArreteImportRow
     public function setLineNumber(?int $lineNumber): self
     {
         $this->lineNumber = $lineNumber;
+
+        return $this;
+    }
+
+    public function getNumeroArrete(): ?string
+    {
+        return $this->numeroArrete;
+    }
+
+    public function setNumeroArrete(?string $numeroArrete): self
+    {
+        $numeroArrete = null !== $numeroArrete ? trim($numeroArrete) : null;
+        $this->numeroArrete = '' !== $numeroArrete ? $numeroArrete : null;
 
         return $this;
     }

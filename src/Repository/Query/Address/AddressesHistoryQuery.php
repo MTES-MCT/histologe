@@ -193,7 +193,8 @@ class AddressesHistoryQuery
                 'ar.id AS arreteId',
                 'ar.dateArrete',
                 'ar.arreteType',
-                'ar.dateMainLevee'
+                'ar.dateMainLevee',
+                'ar.additionalInformation AS arreteAdditionalInformation'
             )
             ->where('a.id IN (:addressIds)')
             ->setParameter('addressIds', $addressIds)
