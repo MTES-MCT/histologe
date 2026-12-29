@@ -297,10 +297,10 @@ retry-clean-interconnection: ## Retry & Clean interconnection
 
 ## Quality
 test: ## Run all tests — use VERBOSE=1 to display notices and deprecations
-	@$(DOCKER_COMP) exec -e XDEBUG_MODE=off signal_logement_phpfpm sh -c "$(PHPUNIT) $(FILE) --stop-on-failure --testdox -d memory_limit=-1 $(PHPUNIT_EXTRA)"
+	@$(DOCKER_COMP) exec -e XDEBUG_MODE=off signal_logement_phpfpm sh -c "rm -rf var/cache/test && php -d memory_limit=-1 -d opcache.enable_cli=1 $(PHPUNIT) $(FILE) --stop-on-failure --testdox $(PHPUNIT_EXTRA)"
 
 test-all: ## Run all tests
-	@$(DOCKER_COMP) exec -e XDEBUG_MODE=off signal_logement_phpfpm sh -c "$(PHPUNIT) $(FILE) --testdox -d memory_limit=-1"
+	@$(DOCKER_COMP) exec -e XDEBUG_MODE=off signal_logement_phpfpm sh -c "rm -rf var/cache/test && php -d memory_limit=-1 -d opcache.enable_cli=1 $(PHPUNIT) $(FILE) --testdox"
 
 test-coverage: ## Generate phpunit coverage report in html
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "XDEBUG_MODE=coverage $(PHPUNIT) --coverage-html coverage -d memory_limit=-1"

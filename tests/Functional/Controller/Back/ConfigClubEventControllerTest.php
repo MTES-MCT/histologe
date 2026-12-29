@@ -49,7 +49,7 @@ class ConfigClubEventControllerTest extends WebTestCase
         $response = $client->getResponse();
         $contentType = $response->headers->get('Content-Type');
         $this->assertStringContainsString('text/html', $contentType);
-        $this->assertStringContainsString('Access Denied. The user doesn\'t have ROLE_ADMIN.', (string) $response->getContent());
+        $this->assertStringContainsString('Accès refusé', (string) $response->getContent());
     }
 
     public function testEdit(): void

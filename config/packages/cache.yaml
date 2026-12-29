@@ -18,3 +18,8 @@ framework:
         pools:
             dashboard.cache:
                 adapter: cache.app
+
+when@test:
+    framework:
+        cache:
+            app: cache.adapter.array
