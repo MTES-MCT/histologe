@@ -4,12 +4,12 @@ namespace App\Controller\Back;
 
 use App\Entity\Enum\SignalementStatus;
 use App\Entity\Signalement;
-use App\Form\SearchArchivedSignalementType;
 use App\Repository\SignalementRepository;
 use App\Service\ListFilters\SearchArchivedSignalement;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,10 +24,11 @@ class ArchivedSignalementController extends AbstractController
     public function index(
         Request $request,
         SignalementRepository $signalementRepository,
+        FormFactoryInterface $formFactory,
         #[Autowire(param: 'standard_max_list_pagination')] int $maxListPagination,
     ): Response {
         $searchArchivedSignalement = new SearchArchivedSignalement();
-        $form = $this->createForm(SearchArchivedSignalementType::class, $searchArchivedSignalement);
+        $form = $formFactory->createNamed('', SearchArchivedSignalement::class, $searchArchivedSignalement); // @phpstan-ignore argument.type
         $form->handleRequest($request);
         if ($form->isSubmitted() && !$form->isValid()) {
             $searchArchivedSignalement = new SearchArchivedSignalement();
