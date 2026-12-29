@@ -154,7 +154,7 @@ class SuiviManager
             signalement: $signalement,
             description: $this->buildTiersInvitationDescription($signalement, SuiviDescriptionVariant::INVITATION_TIERS_ACCEPTEE),
             category: SuiviCategory::SIGNALEMENT_EDITED_FO,
-            user: $this->userManager->getSystemUser(),
+            user: $signalement->getSignalementUsager()->getDeclarant(),
             isVisibleForUsager: true,
         );
     }
