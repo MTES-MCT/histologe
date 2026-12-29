@@ -318,10 +318,10 @@ playwright-install: ## Open Playwright
 	@cd tests/e2e/ ; $(NPX) playwright install
 
 stan: ## Run PHPStan
-	@$(DOCKER_COMP) exec -it signal_logement_phpfpm composer stan $(FILE) 
+	@$(DOCKER_COMP) exec -it -e XDEBUG_MODE=off signal_logement_phpfpm sh -c '([ -f var/cache/test/App_KernelTestDebugContainer.xml ] || php bin/console cache:warmup --env=test) && composer stan $(FILE)'
 
 dead-code: ## Run PHPStan dead-code detector
-	@$(DOCKER_COMP) exec -it signal_logement_phpfpm composer dead-code $(FILE)
+	@$(DOCKER_COMP) exec -it -e XDEBUG_MODE=off signal_logement_phpfpm sh -c '([ -f var/cache/test/App_KernelTestDebugContainer.xml ] || php bin/console cache:warmup --env=test) && composer dead-code $(FILE)'
 
 cs-check: ## Check source code with PHP-CS-Fixer
 	@$(DOCKER_COMP) exec -it signal_logement_phpfpm composer cs-check
