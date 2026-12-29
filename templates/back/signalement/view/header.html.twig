@@ -2,6 +2,7 @@
     {% set isInjonction = signalement.statut is same as enum('App\\Entity\\Enum\\SignalementStatus').INJONCTION_BAILLEUR %}
     {% include 'back/breadcrumb_bo.html.twig' with {
         'canFix': true,
+        'menuMobileSignalement': true,
         'level2Title': isInjonction ? 'Liste des signalements en démarche accélérée' : 'Liste des signalements',
         'level2Link': isInjonction ? path('back_injonction_signalement_index') : path('back_signalements_index'),
         'level2Label': 'Retour à la liste des signalements',
