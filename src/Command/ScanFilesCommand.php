@@ -25,7 +25,7 @@ class ScanFilesCommand extends Command
         private readonly FileScanner $fileScanner,
         private readonly UploadHandlerService $uploadHandlerService,
         #[Autowire(env: 'CLAMAV_SCAN_ENABLE')]
-        private bool $clamavScanEnable,
+        private readonly bool $clamavScanEnable,
     ) {
         parent::__construct();
     }
@@ -41,21 +41,33 @@ class ScanFilesCommand extends Command
 
         $files = $this->fileRepository->findBy(['scannedAt' => null], ['createdAt' => 'DESC'], 500);
         $i = 0;
+        $skipped = 0;
         $total = \count($files);
+        $infectedFiles = [];
         foreach ($files as $file) {
             ++$i;
             $filePath = $this->uploadHandlerService->getTmpFilepath($file->getFilename());
             if (!$filePath) {
+                ++$skipped;
                 continue;
             }
             if (!$this->fileScanner->isClean($filePath, false)) {
-                $io->error('File '.$file->getFilename().' ID '.$file->getId().' is infected');
-                break;
+                $infectedFiles[] = [$file->getId(), $file->getFilename()];
             }
             $file->setScannedAt(new \DateTimeImmutable());
             $io->info('File "'.$i.'/'.$total.'" : '.$file->getFilename().' has been scanned with success');
             $this->entityManager->flush();
         }
+
+        if (!empty($infectedFiles)) {
+            $io->error('Infected files detected.');
+            $io->table(['ID', 'Filename'], $infectedFiles);
+        }
+
+        $io->table(
+            ['Total', 'Infected', 'Skipped'],
+            [[$total, \count($infectedFiles), $skipped]]
+        );
 
         return Command::SUCCESS;
     }
