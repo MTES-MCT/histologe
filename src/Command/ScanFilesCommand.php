@@ -53,6 +53,7 @@ class ScanFilesCommand extends Command
             }
             if (!$this->fileScanner->isClean($filePath, false)) {
                 $infectedFiles[] = [$file->getId(), $file->getFilename()];
+                continue;
             }
             $file->setScannedAt(new \DateTimeImmutable());
             $io->info('File "'.$i.'/'.$total.'" : '.$file->getFilename().' has been scanned with success');
