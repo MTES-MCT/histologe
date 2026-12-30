@@ -130,11 +130,9 @@ class GridAffectationLoader
                             $item[GridAffectationHeader::USER_ROLE]
                         );
                     }
-                    if ($isModeUpdate) {
-                        $user = $this->userRepository->findOneBy(['email' => $emailUser]);
-                        if ($user) {
-                            continue;
-                        }
+                    $user = $this->userRepository->findOneBy(['email' => $emailUser]);
+                    if ($user) {
+                        continue;
                     }
                     if ($roleLabel) {
                         $phone = TrimHelper::safeTrim(isset($item[GridAffectationHeader::USER_PHONE]) ? $item[GridAffectationHeader::USER_PHONE] : null);
