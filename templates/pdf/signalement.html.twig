@@ -137,11 +137,29 @@
                                 {% if signalement.matriculeDeclarant %}
                                     <li><b>Matricule :</b> {{ signalement.matriculeDeclarant }}</li>
                                 {% endif %}
-                                <li><b>Courriel :</b><a
+                                <li><b>Courriel :</b> <a
                                             href="mailto:{{ signalement.mailDeclarant }}">{{ signalement.mailDeclarant }}</a>
                                 </li>
-                                <li><b>Téléphone :</b>{{ signalement.telDeclarant }}</li>
+                                <li><b>Téléphone :</b> {{ signalement.telDeclarant }}</li>
                                 <li><b>Structure :</b> {{ signalement.structureDeclarant }}</li>
+                                <li>&nbsp;</li>
+                                <li>&nbsp;</li>
+                                <li>&nbsp;</li>
+                                <li>&nbsp;</li>
+                                <li>&nbsp;</li>
+                            </ul>
+                        </td>
+                    {% elseif signalement.hasTiersAidant %}
+                        <td>
+                            <h3 style="margin-bottom: 0">Informations du tiers aidant</h3>
+                            <ul style="list-style:none; margin-left:0px;padding-left:0px;">
+                                <li><b>Nom :</b> {{ signalement.nomDeclarant }} -
+                                    <b>Prénom :</b> {{ signalement.prenomDeclarant }}</li>
+                                <li><b>Courriel :</b> <a
+                                            href="mailto:{{ signalement.mailDeclarant }}">{{ signalement.mailDeclarant }}</a>
+                                </li>
+                                <li><b>Téléphone :</b> {{ signalement.telDeclarant }}</li>
+                                <li>&nbsp;</li>
                                 <li>&nbsp;</li>
                                 <li>&nbsp;</li>
                                 <li>&nbsp;</li>

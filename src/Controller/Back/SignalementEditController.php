@@ -139,8 +139,8 @@ class SignalementEditController extends AbstractController
         ValidatorInterface $validator,
         EntityManagerInterface $entityManager,
     ): JsonResponse {
-        // On bloque si ça a été crééé par un occupant et qu'aucun mail n'a encore été renseigné (via invitation)
-        if ($signalement->isV2() && !$signalement->getIsNotOccupant() && empty($signalement->getMailDeclarant())) {
+        // On bloque si ça a été créé par un occupant et qu'aucun mail n'a encore été renseigné (via invitation)
+        if ($signalement->isV2() && $this->isGranted(SignalementVoter::SIGN_INVITE_TIERS_AIDANT, $signalement)) {
             throw $this->createAccessDeniedException();
         }
         /** @var array<string, mixed> $payload */

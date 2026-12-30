@@ -115,4 +115,26 @@ class SignalementTest extends KernelTestCase
 
         $this->assertCount(0, $signalement->getSignalementQualifications());
     }
+
+    #[DataProvider('provideHasTiersAidant')]
+    public function testHasTiersAidant(ProfileDeclarant $profileDeclarant, ?string $mailDeclarant, bool $expected): void
+    {
+        $signalement = (new Signalement())
+            ->setProfileDeclarant($profileDeclarant)
+            ->setMailDeclarant($mailDeclarant);
+
+        $this->assertSame($expected, $signalement->hasTiersAidant());
+    }
+
+    public static function provideHasTiersAidant(): \Generator
+    {
+        yield 'Occupant locataire avec un tiers aidant' => [ProfileDeclarant::LOCATAIRE, 'aidant@example.com', true];
+        yield 'Occupant bailleur avec un tiers aidant' => [ProfileDeclarant::BAILLEUR_OCCUPANT, 'aidant@example.com', true];
+        yield 'Occupant sans tiers' => [ProfileDeclarant::LOCATAIRE, null, false];
+        yield 'Occupant avec un e-mail vide' => [ProfileDeclarant::LOCATAIRE, '', false];
+        yield 'Tiers particulier déclarant' => [ProfileDeclarant::TIERS_PARTICULIER, 'tiers@example.com', false];
+        yield 'Tiers pro déclarant' => [ProfileDeclarant::TIERS_PRO, 'pro@example.com', false];
+        yield 'Bailleur déclarant' => [ProfileDeclarant::BAILLEUR, 'bailleur@example.com', false];
+        yield 'Service de secours déclarant' => [ProfileDeclarant::SERVICE_SECOURS, 'sdis@example.com', false];
+    }
 }

@@ -53,7 +53,7 @@ final class DossierMessage implements DossierMessageInterface
         $this->partnerId = $affectation->getPartner()->getId();
         $this->dateDepotSignalement = $signalement->getCreatedAt()->format('m-d-Y');
 
-        if (!$signalement->isTiersDeclarant()) {
+        if ($signalement->isOccupantDeclarant()) {
             $this->declarant = [
                 'nomDeclarant' => $signalement->getNomOccupant() ?? 'Non renseigné',
                 'prenomDeclarant' => $signalement->getPrenomOccupant() ?? 'Non renseigné',

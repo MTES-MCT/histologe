@@ -83,4 +83,88 @@ class ExportIterableQueryTest extends KernelTestCase
             }
         }
     }
+
+    public function testStreamWithTiersDeclarantAndTiersAidantColumns(): void
+    {
+        $user = $this->entityManager->getRepository(User::class)->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+        $signalementRepository = $this->entityManager->getRepository(Signalement::class);
+
+        /** @var Signalement $signalementTiersDeclarant */
+        $signalementTiersDeclarant = $signalementRepository->findOneBy(['reference' => '2023-12']);
+        $signalementTiersDeclarant
+            ->setIsNotOccupant(true)
+            ->setNomDeclarant('Durand')
+            ->setPrenomDeclarant('Paul')
+            ->setMailDeclarant('paul.durand@example.com')
+            ->setMatriculeDeclarant('MAT-01')
+            ->setStructureDeclarant('Mairie')
+            ->setLienDeclarantOccupant('PRO');
+
+        /** @var Signalement $signalementTiersAidant */
+        $signalementTiersAidant = $signalementRepository->findOneBy(['reference' => '2024-12']);
+        $signalementTiersAidant
+            ->setIsNotOccupant(false)
+            ->setNomDeclarant('Martin')
+            ->setPrenomDeclarant('Claire')
+            ->setMailDeclarant('claire.martin@example.com');
+        $this->entityManager->flush();
+
+        $selectedColumns = [
+            'REFERENCE',
+            'NOM_TIERS_DECLARANT',
+            'MATRICULE_TIERS_DECLARANT',
+            'EMAIL_TIERS_DECLARANT',
+            'STRUCTURE_TIERS_DECLARANT',
+            'LIEN_TIERS_DECLARANT',
+            'NOM_TIERS_AIDANT',
+            'PRENOM_TIERS_AIDANT',
+            'EMAIL_TIERS_AIDANT',
+        ];
+
+        $generator = $this->exportIterableQuery->stream($user, [], $selectedColumns);
+        $results = array_column(iterator_to_array($generator, false), null, 'id');
+
+        $this->assertArrayHasKey($signalementTiersDeclarant->getId(), $results);
+        $this->assertSame([
+            'tiersDeclarantNom' => 'Durand',
+            'tiersDeclarantMatricule' => 'MAT-01',
+            'tiersDeclarantMail' => 'paul.durand@example.com',
+            'tiersDeclarantStructure' => 'Mairie',
+            'tiersDeclarantLien' => 'PRO',
+            'tiersAidantNom' => null,
+            'tiersAidantPrenom' => null,
+            'tiersAidantMail' => null,
+        ], $this->extractTiersValues($results[$signalementTiersDeclarant->getId()]));
+
+        $this->assertArrayHasKey($signalementTiersAidant->getId(), $results);
+        $this->assertSame([
+            'tiersDeclarantNom' => null,
+            'tiersDeclarantMatricule' => null,
+            'tiersDeclarantMail' => null,
+            'tiersDeclarantStructure' => null,
+            'tiersDeclarantLien' => null,
+            'tiersAidantNom' => 'Martin',
+            'tiersAidantPrenom' => 'Claire',
+            'tiersAidantMail' => 'claire.martin@example.com',
+        ], $this->extractTiersValues($results[$signalementTiersAidant->getId()]));
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function extractTiersValues(array $row): array
+    {
+        return array_intersect_key($row, array_flip([
+            'tiersDeclarantNom',
+            'tiersDeclarantMatricule',
+            'tiersDeclarantMail',
+            'tiersDeclarantStructure',
+            'tiersDeclarantLien',
+            'tiersAidantNom',
+            'tiersAidantPrenom',
+            'tiersAidantMail',
+        ]));
+    }
 }

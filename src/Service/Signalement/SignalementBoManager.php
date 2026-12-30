@@ -45,6 +45,7 @@ class SignalementBoManager
     {
         $profileDeclarant = ProfileDeclarant::tryFrom($form->get('profileDeclarant')->getData());
         $signalement->setProfileDeclarant($profileDeclarant);
+        $signalement->setIsNotOccupant($signalement->isTiersDeclarant());
         $signalement->setLienDeclarantOccupant($form->get('lienDeclarantOccupant')->getData());
         if ('vacant' === $form->get('profileOccupant')->getData()) {
             $signalement->setIsLogementVacant(true);
@@ -139,7 +140,7 @@ class SignalementBoManager
             return false;
         }
 
-        if (!$signalement->isTiersDeclarant()) {
+        if ($signalement->isOccupantDeclarant()) {
             $signalement->setMailDeclarant(null);
             $signalement->setNomDeclarant(null);
             $signalement->setPrenomDeclarant(null);

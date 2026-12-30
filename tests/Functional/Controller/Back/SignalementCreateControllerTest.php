@@ -92,6 +92,7 @@ class SignalementCreateControllerTest extends WebTestCase
         $this->assertCount(2, $signalements);
         $this->assertEquals($user->getId(), $signalements[0]->getCreatedBy()->getId());
         $this->assertEquals(SignalementStatus::DRAFT, $signalements[0]->getStatut());
+        $this->assertFalse($signalements[0]->getIsNotOccupant());
         $this->assertEquals(44, $signalements[1]->getAddress()->getTerritory()->getZip());
     }
 
@@ -220,10 +221,33 @@ class SignalementCreateControllerTest extends WebTestCase
         $this->assertEquals('Guérande', $signalement->getAddress()->getCity());
         $this->assertEquals(ProfileDeclarant::BAILLEUR_OCCUPANT, $signalement->getProfileDeclarant());
         $this->assertEquals(ProfileOccupant::BAILLEUR_OCCUPANT, $signalement->getProfileOccupant());
+        $this->assertFalse($signalement->getIsNotOccupant());
         $this->assertEquals('maison', $signalement->getNatureLogement());
         $this->assertEquals(4, $signalement->getNbOccupantsLogement());
         $this->assertEquals(2, $signalement->getTypeCompositionLogement()->getCompositionLogementNombreEnfants());
         $this->assertEquals('non', $signalement->getTypeCompositionLogement()->getCompositionLogementEnfants());
+    }
+
+    public function testEditAddressAsTiersPro(): void
+    {
+        $crawler = $this->getCrawler();
+
+        $form = $crawler->filter('#bo-form-signalement-adresse')->form();
+        $form->setValues([
+            'signalement_draft_address[adresseCompleteOccupant]' => '5 Rue Basse 44350 Guérande',
+            'signalement_draft_address[isLogementSocial]' => '0',
+            'signalement_draft_address[natureLogement]' => 'maison',
+            'signalement_draft_address[profileDeclarant]' => 'TIERS_PRO',
+            'signalement_draft_address[profileOccupant]' => 'LOCATAIRE',
+        ]);
+        $this->client->submit($form);
+
+        $response = json_decode((string) $this->client->getResponse()->getContent(), true);
+        $this->assertTrue($response['redirect']);
+
+        $signalement = $this->signalementRepository->findOneBy(['uuid' => '00000000-0000-0000-2025-000000000002']);
+        $this->assertEquals(ProfileDeclarant::TIERS_PRO, $signalement->getProfileDeclarant());
+        $this->assertTrue($signalement->getIsNotOccupant());
     }
 
     public function testEditAddressOnOtherTerritory(): void
