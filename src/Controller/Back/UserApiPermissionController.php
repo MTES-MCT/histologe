@@ -69,6 +69,49 @@ final class UserApiPermissionController extends AbstractController
         ]);
     }
 
+    #[Route(path: '/user/{id}/regenerer-mot-de-passe', name: 'back_api_user_regenerate_password', methods: ['POST'])]
+    public function regeneratePassword(
+        User $user,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        UserPasswordHasherInterface $hasher,
+    ): Response {
+        $currentUser = $this->getUser();
+        if (!$currentUser instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if (!$user->isApiUser()) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if (!$this->isCsrfTokenValid('user_api_regenerate_password_'.$user->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $password = $this->generateAndSetPassword($user, $hasher);
+        $entityManager->flush();
+
+        $this->addFlash('success', [
+            'title' => 'Mot de passe régénéré',
+            'message' => sprintf(
+                'Le mot de passe de l\'utilisateur API %s a bien été régénéré. Son nouveau mot de passe est  "%s".',
+                $user->getEmail(),
+                $password
+            ),
+        ]);
+
+        return $this->redirectToRoute('back_api_user_index');
+    }
+
+    private function generateAndSetPassword(User $user, UserPasswordHasherInterface $hasher): string
+    {
+        $password = UserManager::getComplexRandomPassword();
+        $user->setPassword($hasher->hashPassword($user, $password));
+
+        return $password;
+    }
+
     #[Route(path: '/permission/{id}/creer', name: 'back_api_user_permission_create', methods: ['GET', 'POST'])]
     public function permissionCreate(User $user, Request $request, EntityManagerInterface $entityManager): Response
     {
@@ -160,9 +203,7 @@ final class UserApiPermissionController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $password = UserManager::getComplexRandomPassword();
-            $passwordHashed = $hasher->hashPassword($user, $password);
-            $user->setPassword($passwordHashed);
+            $password = $this->generateAndSetPassword($user, $hasher);
 
             $entityManager->persist($user);
             $entityManager->flush();
