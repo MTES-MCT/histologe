@@ -93,7 +93,7 @@ class SynchronizeIdossCommand extends AbstractCronCommand
             $this->notificationMailerRegistry->send(
                 new NotificationMail(
                     type: NotificationMailerType::TYPE_CRON,
-                    to: (string) $this->parameterBag->get('admin_email'),
+                    to: (string) $this->parameterBag->get('monitoring_email'),
                     message: $message,
                     cronLabel: 'Synchronisation IDOSS',
                 )

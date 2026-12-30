@@ -179,7 +179,7 @@ class ImportGridAffectationCommand extends Command
         $this->notificationMailerRegistry->send(
             new NotificationMail(
                 type: NotificationMailerType::TYPE_CRON,
-                to: (string) $this->parameterBag->get('admin_email'),
+                to: (string) $this->parameterBag->get('monitoring_email'),
                 message: \sprintf(
                     $message,
                     $territory->getName(),

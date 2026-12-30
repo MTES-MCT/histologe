@@ -17,6 +17,7 @@ parameters:
     images_dir: '%kernel.project_dir%/public/img/'
     file_dir: '%kernel.project_dir%/public/build/files/'
     admin_email: '%env(resolve:ADMIN_EMAIL)%'
+    monitoring_email: '%env(resolve:MONITORING_EMAIL)%'
     notifications_email: '%env(resolve:NOTIFICATIONS_EMAIL)%'
     user_system_email: '%env(resolve:USER_SYSTEM_EMAIL)%'
     reply_to_email: '%env(resolve:REPLY_TO_EMAIL)%'

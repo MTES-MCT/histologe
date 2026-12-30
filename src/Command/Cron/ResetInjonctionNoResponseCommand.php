@@ -95,7 +95,7 @@ class ResetInjonctionNoResponseCommand extends AbstractCronCommand
         $this->notificationMailerRegistry->send(
             new NotificationMail(
                 type: NotificationMailerType::TYPE_CRON,
-                to: (string) $this->parameterBag->get('admin_email'),
+                to: (string) $this->parameterBag->get('monitoring_email'),
                 message: $feedbackMsg,
                 cronLabel: 'bascule vers la procédure classique',
                 cronCount: null,

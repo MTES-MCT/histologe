@@ -379,7 +379,7 @@ jobs:
         run: |
           {
             echo "From: PHP Watch <${SMTP_USERNAME}>"
-            echo "To: support@signal-logement.beta.gouv.fr"
+            echo "To: monitoring@signal-logement.beta.gouv.fr"
             echo "Subject: [PHP Watch] Bulletin de veille quotidien - $(date -u +%d-%m-%Y)"
             echo "MIME-Version: 1.0"
             echo "Content-Type: text/plain; charset=UTF-8"
@@ -444,5 +444,5 @@ jobs:
             --url "smtp://${SMTP_HOST}:${SMTP_PORT}" \
             --user "${SMTP_USERNAME}:${SMTP_PASSWORD}" \
             --mail-from "${SMTP_USERNAME}" \
-            --mail-rcpt "support@signal-logement.beta.gouv.fr" \
+            --mail-rcpt "monitoring@signal-logement.beta.gouv.fr" \
             --upload-file /tmp/email.txt

@@ -57,7 +57,7 @@ readonly class ExceptionListener
                 $this->notificationMailerRegistry->send(
                     new NotificationMail(
                         type: NotificationMailerType::TYPE_ERROR_SIGNALEMENT,
-                        to: $this->params->get('admin_email'),
+                        to: $this->params->get('monitoring_email'),
                         event: $event
                     )
                 );
