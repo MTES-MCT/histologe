@@ -4,7 +4,10 @@ namespace App\Tests\Unit\Command;
 
 use App\Command\UpdateMergedCommunesCommand;
 use App\Entity\Commune;
+use App\Repository\AddressRepository;
 use App\Repository\CommuneRepository;
+use App\Service\Commune\CommuneRenamer;
+use App\Service\Gouv\Geo\GeoCommuneService;
 use App\Service\Import\CsvParser;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -17,6 +20,7 @@ class UpdateMergedCommunesCommandTest extends TestCase
     private MockObject&EntityManagerInterface $entityManager;
     private Stub&CsvParser $csvParser;
     private MockObject&CommuneRepository $communeRepository;
+    private Stub&GeoCommuneService $geoCommuneService;
     private UpdateMergedCommunesCommand $command;
 
     protected function setUp(): void
@@ -24,11 +28,14 @@ class UpdateMergedCommunesCommandTest extends TestCase
         $this->entityManager = $this->createMock(EntityManagerInterface::class);
         $this->csvParser = $this->createStub(CsvParser::class);
         $this->communeRepository = $this->createMock(CommuneRepository::class);
+        $this->geoCommuneService = $this->createStub(GeoCommuneService::class);
 
         $this->command = new UpdateMergedCommunesCommand(
             $this->entityManager,
             $this->csvParser,
             $this->communeRepository,
+            $this->geoCommuneService,
+            new CommuneRenamer($this->createStub(AddressRepository::class)),
             'https://example.com/communes.csv'
         );
     }
@@ -130,9 +137,12 @@ class UpdateMergedCommunesCommandTest extends TestCase
 
     public function testProcessCsvRowDoesNotDeprecateIfSameName(): void
     {
+        $this->geoCommuneService->method('getName')->willReturnMap([['44110', 'Nort-sur-Erdre']]);
+
         $oldCommune = $this->createMock(Commune::class);
         $oldCommune->method('getNom')->willReturn('Les Touches');
         $oldCommune->expects($this->never())->method('setCommuneMergedInto');
+        $oldCommune->expects($this->once())->method('setNom')->with('Nort-sur-Erdre');
 
         $this->communeRepository
             ->expects($this->once())
@@ -159,6 +169,8 @@ class UpdateMergedCommunesCommandTest extends TestCase
 
     public function testProcessCsvRowRenamesNewCommune(): void
     {
+        $this->geoCommuneService->method('getName')->willReturnMap([['44110', 'Nort-sur-Erdros']]);
+
         $newCommune = $this->createMock(Commune::class);
         $newCommune->method('getNom')->willReturn('Nort-sur-Erdre');
         $newCommune->expects($this->once())->method('setNom')->with('Nort-sur-Erdros');
@@ -187,6 +199,8 @@ class UpdateMergedCommunesCommandTest extends TestCase
 
     public function testProcessCsvRowDoesNotRenameIfSameName(): void
     {
+        $this->geoCommuneService->method('getName')->willReturnMap([['44110', 'Nort-sur-Erdre']]);
+
         $newCommune = $this->createMock(Commune::class);
         $newCommune->method('getNom')->willReturn('Nort-sur-Erdre');
         $newCommune->expects($this->never())->method('setNom');
@@ -237,8 +251,67 @@ class UpdateMergedCommunesCommandTest extends TestCase
         $this->assertEquals(0, $nbRenamedProperty->getValue($this->command));
     }
 
+    public function testProcessCsvRowRenamesWithCogNameInsteadOfCsvName(): void
+    {
+        $this->geoCommuneService->method('getName')->willReturnMap([['02439', 'Les Septvallons']]);
+
+        $newCommune = $this->createMock(Commune::class);
+        $newCommune->method('getNom')->willReturn('Septvallons');
+        $newCommune->expects($this->once())->method('setNom')->with('Les Septvallons');
+
+        $this->communeRepository
+            ->expects($this->once())
+            ->method('findBy')
+            ->with(['codeInsee' => '02439'])
+            ->willReturn([$newCommune]);
+
+        $this->entityManager
+            ->expects($this->once())
+            ->method('persist')
+            ->with($newCommune);
+
+        $ioProperty = new \ReflectionProperty($this->command, 'io');
+        $ioProperty->setValue($this->command, $this->createStub(SymfonyStyle::class));
+
+        $this->command->processCsvRow([null, '02439', 'Septvallons (Les) *', '02439']);
+
+        $nbRenamedProperty = new \ReflectionProperty($this->command, 'nbRenamed');
+        $this->assertEquals(1, $nbRenamedProperty->getValue($this->command));
+    }
+
+    public function testProcessCsvRowDoesNotRenameIfInseeNotInCog(): void
+    {
+        $this->geoCommuneService->method('getName')->willReturn(null);
+
+        $newCommune = $this->createMock(Commune::class);
+        $newCommune->method('getNom')->willReturn('Nort-sur-Erdre');
+        $newCommune->expects($this->never())->method('setNom');
+
+        $this->communeRepository
+            ->expects($this->once())
+            ->method('findBy')
+            ->with(['codeInsee' => '44110'])
+            ->willReturn([$newCommune]);
+
+        $this->entityManager
+            ->expects($this->never())
+            ->method('persist');
+
+        $io = $this->createMock(SymfonyStyle::class);
+        $io->expects($this->once())->method('warning');
+        $ioProperty = new \ReflectionProperty($this->command, 'io');
+        $ioProperty->setValue($this->command, $io);
+
+        $this->command->processCsvRow([null, '44110', 'Nort-sur-Erdros', '44110']);
+
+        $nbRenamedProperty = new \ReflectionProperty($this->command, 'nbRenamed');
+        $this->assertEquals(0, $nbRenamedProperty->getValue($this->command));
+    }
+
     public function testProcessCsvRowCleansCommuneName(): void
     {
+        $this->geoCommuneService->method('getName')->willReturnMap([['44205', 'Test Commune']]);
+
         $newCommune = $this->createMock(Commune::class);
         $newCommune->method('getNom')->willReturn('Test');
         $newCommune->expects($this->once())->method('setNom')->with('Test Commune');
@@ -267,6 +340,8 @@ class UpdateMergedCommunesCommandTest extends TestCase
 
     public function testProcessCsvRowHandlesMultipleCommunesWithSameInsee(): void
     {
+        $this->geoCommuneService->method('getName')->willReturnMap([['44205', 'Nouvelle Commune']]);
+
         // Teste la dépréciation de multiples communes avec le même code INSEE ancien
         $newCommune = $this->createStub(Commune::class);
         $newCommune->method('getNom')->willReturn('Nouvelle Commune');

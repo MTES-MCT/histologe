@@ -5,6 +5,8 @@ namespace App\Command;
 use App\Entity\Commune;
 use App\Factory\CommuneFactory;
 use App\Repository\CommuneRepository;
+use App\Service\Commune\CommuneRenamer;
+use App\Service\Gouv\Geo\GeoCommuneService;
 use App\Service\Import\CsvParser;
 use App\Service\Signalement\ZipcodeProvider;
 use App\Utils\Address\ImportCommune;
@@ -35,6 +37,8 @@ class UpdateCommunesCommand extends Command
         private readonly CommuneFactory $communeFactory,
         private readonly ZipcodeProvider $zipcodeProvider,
         private readonly CommuneRepository $communeRepository,
+        private readonly GeoCommuneService $geoCommuneService,
+        private readonly CommuneRenamer $communeRenamer,
         private array $communes = [],
         private array $csvData = [],
     ) {
@@ -62,10 +66,13 @@ class UpdateCommunesCommand extends Command
             $itemCodePostal = $rowData[ImportCommune::INDEX_CSV_CODE_POSTAL];
             $itemNomCommune = $rowData[ImportCommune::INDEX_CSV_NOM_COMMUNE];
 
+            // Le nom enregistré est celui du COG (compatible BAN), le nom du csv n'est utilisé qu'en dernier recours à l'insertion
+            $cogNomCommune = $this->geoCommuneService->getName($itemCodeCommune);
+
             $keyCommune = $itemCodePostal.'-'.$itemCodeCommune;
             if (isset($this->communes[$keyCommune])) {
-                if ($this->communes[$keyCommune]->getNom() != $itemNomCommune) {
-                    $this->communes[$keyCommune]->setNom($itemNomCommune);
+                if (null !== $cogNomCommune && $this->communes[$keyCommune]->getNom(true) !== $cogNomCommune) {
+                    $this->communeRenamer->rename($this->communes[$keyCommune], $cogNomCommune);
                     ++$nbUpdate;
                 }
                 unset($this->communes[$keyCommune]);
@@ -78,9 +85,13 @@ class UpdateCommunesCommand extends Command
                 continue;
             }
 
+            if (null === $cogNomCommune) {
+                $this->io->warning(\sprintf('No commune found in COG with code INSEE %s, inserting commune %s with csv name', $itemCodeCommune, $itemNomCommune));
+            }
+
             $new = $this->communeFactory->createInstanceFrom(
                 territory: $territory,
-                nom: $itemNomCommune,
+                nom: $cogNomCommune ?? $itemNomCommune,
                 codePostal: $itemCodePostal,
                 codeInsee: $itemCodeCommune
             );
