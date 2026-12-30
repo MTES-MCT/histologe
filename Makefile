@@ -194,13 +194,15 @@ create-db-test: ## Create test database (and parallel clones)
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "$(SYMFONY) --env=test doctrine:database:create --no-interaction"
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "$(SYMFONY) --env=test doctrine:migrations:migrate --no-interaction"
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "$(SYMFONY) --env=test doctrine:fixtures:load --no-interaction"
-	@$(MAKE) create-db-test-parallel
+	@$(MAKE) .create-db-test-parallel
 
-create-db-test-parallel: ## Clone test database for parallel ParaTest workers (TEST_PROCESSES=4)
-	@$(DOCKER_COMP) exec -T signal_logement_mysql sh -c 'mysqldump -uroot -proot --single-transaction --routines --triggers $(DATABASE_NAME_TEST) > /tmp/test_dump.sql && i=1 && while [ $$i -le $(TEST_PROCESSES) ]; do mysql -uroot -proot -e "DROP DATABASE IF EXISTS $(DATABASE_NAME_TEST)$${i}; CREATE DATABASE $(DATABASE_NAME_TEST)$${i}; GRANT ALL PRIVILEGES ON $(DATABASE_NAME_TEST)$${i}.* TO '\''$(DATABASE_USER)'\''@'\''%'\'';" && mysql -uroot -proot $(DATABASE_NAME_TEST)$${i} < /tmp/test_dump.sql && i=$$((i + 1)); done && mysql -uroot -proot -e "FLUSH PRIVILEGES;" && rm -f /tmp/test_dump.sql'
+.create-db-test-parallel: ## Clone test database for parallel ParaTest workers (TEST_PROCESSES=4)
+	@if [ "$(TEST_PROCESSES)" -gt 1 ]; then \
+		$(DOCKER_COMP) exec -T signal_logement_mysql sh -c 'mysqldump -uroot -proot --single-transaction --routines --triggers $(DATABASE_NAME_TEST) > /tmp/test_dump.sql && i=1 && while [ $$i -le $(TEST_PROCESSES) ]; do mysql -uroot -proot -e "DROP DATABASE IF EXISTS $(DATABASE_NAME_TEST)$${i}; CREATE DATABASE $(DATABASE_NAME_TEST)$${i}; GRANT ALL PRIVILEGES ON $(DATABASE_NAME_TEST)$${i}.* TO '\''$(DATABASE_USER)'\''@'\''%'\'';" && mysql -uroot -proot $(DATABASE_NAME_TEST)$${i} < /tmp/test_dump.sql && i=$$((i + 1)); done && mysql -uroot -proot -e "FLUSH PRIVILEGES;" && rm -f /tmp/test_dump.sql'; \
+	fi
 
 .ensure-db-test-parallel:
-	@$(DOCKER_COMP) exec -T signal_logement_mysql mysql -uroot -proot -e "USE $(DATABASE_NAME_TEST)$(TEST_PROCESSES)" >/dev/null 2>&1 || $(MAKE) create-db-test-parallel
+	@$(DOCKER_COMP) exec -T signal_logement_mysql mysql -uroot -proot -e "USE $(DATABASE_NAME_TEST)$(TEST_PROCESSES)" >/dev/null 2>&1 || $(MAKE) .create-db-test-parallel
 
 create-db-test-postgres: ## Reset PostgreSQL test database and reload fixtures from Doctrine entities
 	@echo "\033[33mResetting PostgreSQL schema...\033[0m"
@@ -305,16 +307,16 @@ retry-clean-interconnection: ## Retry & Clean interconnection
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh ./scripts/retry-and-clean-interconnections.sh
 
 ## Quality
-test: ## Run all tests in parallel (TEST_PROCESSES=4) or a single file with FILE=... — use VERBOSE=1 for notices/deprecations
-	@if [ -n "$(FILE)" ]; then \
+test: ## Run all tests in parallel (TEST_PROCESSES=4, <=1 for sequential PHPUnit) or a single file with FILE=... — use VERBOSE=1 for notices/deprecations
+	@if [ -n "$(FILE)" ] || [ "$(TEST_PROCESSES)" -le 1 ]; then \
 		$(DOCKER_COMP) exec -e XDEBUG_MODE=off signal_logement_phpfpm sh -c "rm -rf var/cache/test && php -d memory_limit=-1 -d opcache.enable_cli=1 $(PHPUNIT) $(FILE) --stop-on-failure --testdox $(PHPUNIT_EXTRA)"; \
 	else \
 		$(MAKE) .ensure-db-test-parallel && \
 		$(DOCKER_COMP) exec -e XDEBUG_MODE=off signal_logement_phpfpm sh -c "rm -rf var/cache/test && php bin/console cache:warmup --env=test --no-debug && php -d memory_limit=-1 -d opcache.enable_cli=1 $(PARATEST) --processes=$(TEST_PROCESSES) --passthru-php='-d memory_limit=-1 -d opcache.enable_cli=1' --stop-on-failure $(PHPUNIT_EXTRA)"; \
 	fi
 
-test-all: ## Run all tests in parallel (TEST_PROCESSES=4) without stopping on failure
-	@if [ -n "$(FILE)" ]; then \
+test-all: ## Run all tests in parallel (TEST_PROCESSES=4, <=1 for sequential PHPUnit) without stopping on failure
+	@if [ -n "$(FILE)" ] || [ "$(TEST_PROCESSES)" -le 1 ]; then \
 		$(DOCKER_COMP) exec -e XDEBUG_MODE=off signal_logement_phpfpm sh -c "rm -rf var/cache/test && php -d memory_limit=-1 -d opcache.enable_cli=1 $(PHPUNIT) $(FILE) --testdox"; \
 	else \
 		$(MAKE) .ensure-db-test-parallel && \
