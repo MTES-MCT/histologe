@@ -263,8 +263,6 @@ class UserApiPermissionControllerTest extends WebTestCase
         $oldPassword = 'OldApiPassword!123';
         $userApi->setPassword($hasher->hashPassword($userApi, $oldPassword));
         $entityManager->flush();
-        $status = $userApi->getStatut();
-        $permissionIds = array_map(static fn ($permission) => $permission->getId(), $userApi->getUserApiPermissions()->toArray());
 
         /** @var RouterInterface $router */
         $router = static::getContainer()->get(RouterInterface::class);

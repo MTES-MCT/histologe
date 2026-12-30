@@ -76,11 +76,6 @@ final class UserApiPermissionController extends AbstractController
         EntityManagerInterface $entityManager,
         UserPasswordHasherInterface $hasher,
     ): Response {
-        $currentUser = $this->getUser();
-        if (!$currentUser instanceof User) {
-            throw $this->createAccessDeniedException();
-        }
-
         if (!$user->isApiUser()) {
             throw $this->createAccessDeniedException();
         }
