@@ -1,53 +1,63 @@
-{% if is_granted('SIGN_AFFECTATION_SEE', signalement) %}
-    <div class="fr-grid-row">
-        <div class="fr-col-9 fr-col-md-6">
-            <h3 class="fr-h5">Partenaires affectés</h3>
-        </div>
-        <div class="fr-col-3 fr-col-md-6">
-            <div class="fr-text--right fr-btns-group fr-btns-group--sm fr-btns-group--inline fr-btns-group--right fr-btns-group--icon-left">
-                <button 
-                    class="fr-btn fr-btn--secondary fr-btn--icon-left"
-                    data-fr-opened="false"
-                    aria-controls="fr-modal-historique-affectation"
-                >
-                    Voir l'historique des affectations
-                </button>
-                 {% if is_granted('SIGN_AFFECTATION_TOGGLE', signalement) %}
-                    <button class="fr-btn fr-fi-add-line fr-btn--icon-left" data-panel-open="panel-affectation" aria-controls="panel-affectation" aria-expanded="false">
-                        Affecter des partenaires
-                    </button>
-                {% endif %}
-            </div>
+<div class="fr-grid-row">
+    <div class="fr-col-9 fr-col-md-6">
+        <div class="fr-grid-row fr-grid-row--middle fr-mb-3w">
+            <img src="{{ asset('build/dsfr/artwork/pictograms/environment/human-cooperation.svg') }}" aria-hidden="true" class="fr-artwork fr-mr-2w" alt="" width="48" height="48">
+            <h3 class="title-blue-france fr-mb-0">Partenaire du dossier</h3>
         </div>
     </div>
-
-    <div class="fr-container--fluid">
-        <div id="affectations-with-action">
-            {% include 'back/signalement/view/affectation/_item-with-action.html.twig' %}
+    <div class="fr-col-3 fr-col-md-6">
+        <div class="fr-text--right fr-btns-group fr-btns-group--sm fr-btns-group--inline fr-btns-group--right fr-btns-group--icon-left">
+            <button type="button"
+                class="fr-btn fr-btn--tertiary fr-btn--sm fr-btn--icon-left fr-icon-eye-off-line"
+                data-toggle-section="signalement-partenaires-section"
+                data-toggle-section-opened-label="Masquer"
+                data-toggle-section-closed-label="Afficher"
+                aria-controls="signalement-partenaires-section"
+                aria-expanded="true"
+                ></button>
+                {% if is_granted('SIGN_AFFECTATION_TOGGLE', signalement) %}
+                    <button class="fr-btn" data-panel-open="panel-affectation" aria-controls="panel-affectation" aria-expanded="false">
+                        Gérer les affectations
+                    </button>
+            {% endif %}
         </div>
+    </div>
+</div>
+<div class="fr-grid-row" id="signalement-partenaires-section">
+    {% if is_granted('SIGN_AFFECTATION_SEE', signalement) %}
         {% if subscriptionsInMyPartner|length %}
-            <div class="fr-grid-row fr-grid-row--gutters">
-                <div class="fr-col-12">
-                    {% include 'back/signalement/view/affectation/_subscriptions-list.html.twig' with {'title': 'Agents du partenaire abonnés au dossier'} %}
-                </div>
+            <div class="fr-col-12">
+                {% include 'back/signalement/view/affectation/_subscriptions-list.html.twig' with {'title': 'Agents du partenaire abonnés au dossier'} %}
             </div>
         {% endif %}
-    </div>
-{% elseif 
-    signalement.statut is not same as enum('App\\Entity\\Enum\\SignalementStatus').CLOSED 
-    and (affectation and affectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').ACCEPTED) 
-%}
-    <div class="fr-container--fluid">
-        <div class="fr-grid-row fr-grid-row--gutters">
+        <div class="fr-col-9 fr-col-md-6 fr-mt-6v">
+            <h3 class="fr-h5">Partenaires affectés</h3>
+        </div>
+        <div class="fr-col-3 fr-col-md-6 fr-mt-6v">
+                <div class="fr-text--right fr-btns-group fr-btns-group--sm fr-btns-group--inline fr-btns-group--right fr-btns-group--icon-left">
+                    <button 
+                        class="fr-btn fr-btn--secondary fr-btn--icon-left"
+                        data-fr-opened="false"
+                        aria-controls="fr-modal-historique-affectation"
+                    >
+                        Voir l'historique
+                    </button>
+                </div>
+        </div>
+        <div class="fr-col-12">
+            <div id="affectations-with-action">
+                {% include 'back/signalement/view/affectation/_item-with-action.html.twig' %}
+            </div>
+        </div>
+    {% elseif signalement.statut is not same as enum('App\\Entity\\Enum\\SignalementStatus').CLOSED  and (affectation and affectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').ACCEPTED) %}
+            <div class="fr-col-12 fr-col-md-6">
+                {% include 'back/signalement/view/affectation/_subscriptions-list.html.twig' with {'title': 'Agents abonnés au dossier (mon partenaire)'} %}
+            </div>
             <div class="fr-col-12 fr-col-md-6">
                 <h3 class="fr-h5">Tous les partenaires impliqués</h3>
                 {% for partnerAffectation in signalement.affectations %}
                     {% include 'back/signalement/view/affectation/_item.html.twig' %}
                 {% endfor %}
             </div>
-            <div class="fr-col-12 fr-col-md-6">
-                {% include 'back/signalement/view/affectation/_subscriptions-list.html.twig' with {'title': 'Agents abonnés au dossier (mon partenaire)'} %}
-            </div>
-        </div>
-    </div>
-{% endif %}
+    {% endif %}
+</div>

@@ -579,9 +579,12 @@ function applySectionVisibility(button, isHidden) {
   const section = document.getElementById(button.dataset.toggleSection);
   if (!section) return;
 
+  const openedLabel = button.dataset.toggleSectionOpenedLabel || 'Masquer la section';
+  const closedLabel = button.dataset.toggleSectionClosedLabel || 'Afficher la section';
+
   section.classList.toggle('fr-hidden', isHidden);
   button.setAttribute('aria-expanded', String(!isHidden));
-  button.textContent = isHidden ? 'Afficher la section' : 'Masquer la section';
+  button.textContent = isHidden ? closedLabel : openedLabel;
   button.classList.toggle('fr-icon-eye-off-line', !isHidden);
   button.classList.toggle('fr-icon-eye-line', isHidden);
 }
