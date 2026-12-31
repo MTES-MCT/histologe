@@ -2001,7 +2001,8 @@ dialog.side-panel {
     @media (min-width: 992px) {
       .with-side-menu {
         border-left: 1px solid var(--border-default-grey);
-        padding-left: 2rem;
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
       }
     }
   }

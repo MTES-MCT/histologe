@@ -1,10 +1,26 @@
 {% for intervention in visites %}
-    <div class="fr-background-alt--grey fr-p-5v fr-mb-5v">
+    <div class="
+    {% if feature_navigation_tertiaire %}fr-p-3w fr-mb-3w 
+        {% if intervention.status is same as constant('App\\Entity\\Intervention::STATUS_PLANNED') %}
+            fr-frame--white 
+        {% else %}
+            fr-frame--grey 
+        {% endif %}
+    {% else %}
+        fr-background-alt--grey fr-p-5v fr-mb-5v 
+    {% endif %}
+    ">
         <div class="fr-grid-row">
             <div class="fr-col-12 fr-col-md-6 fr-h6 fr-mb-3v">
-                Visite
-                {% if visites is not empty or intervention.scheduledAt is not empty %}
-                    du {{ intervention.scheduledAtFormated }}
+                {% if feature_navigation_tertiaire %}
+                    <span class="title-blue-france">
+                {% endif %}
+                    Visite {% if intervention.scheduledAt is not empty %} du {{ intervention.scheduledAtFormated }}{% endif %}
+                {% if feature_navigation_tertiaire %}
+                    </span>
+                    {% if intervention.partner %}
+                    <span class="fr-text--medium">par</span> {{ intervention.partner.nom }}
+                    {% endif %}
                 {% endif %}
             </div>
             <div class="fr-col-12 fr-col-md-6">

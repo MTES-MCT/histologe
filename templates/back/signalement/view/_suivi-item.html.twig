@@ -1,4 +1,4 @@
-<div class="suivi-item fr-mt-2v fr-mb-6v {% if suivi.isAutomatic %}suivi-auto {% endif %}{% if loop.index > 3 %}fr-hidden {% endif %}">
+<div class="suivi-item fr-mt-2v fr-mb-8v {% if suivi.isAutomatic %}suivi-auto {% endif %}{% if loop.index > 3 %}fr-hidden {% endif %}">
     <div class="fr-grid-row">
         <div class="fr-col-12 fr-text--sm fr-mb-2v">
             <span class="title-blue-france" {% if app.user.isSuperAdmin or app.environment == 'dev' %} title="{{ suivi.createdAt|date('d/m/Y H:i:s') }}" {% endif %}>
