@@ -18,7 +18,7 @@ class ArreteDescriptionGenerator
                     $arrete->getDateMainLevee()->format('d/m/Y'),
                     $arrete->getAdditionalInformation()['arrete_modificatif_numero'],
                     $arrete->getAdditionalInformation()['arrete_modificatif_date'],
-                    $arrete->getAdditionalInformation()['numero_dossier']
+                    $arrete->getAdditionalInformation()['numero_dossier'] ?? null
                 );
             }
 
@@ -28,7 +28,7 @@ class ArreteDescriptionGenerator
                 $arrete->getDateMainLevee()->format('d/m/Y'),
                 $arrete->getAdditionalInformation()['arrete_numero'],
                 $arrete->getDateArrete()->format('d/m/Y'),
-                $arrete->getAdditionalInformation()['numero_dossier']
+                $arrete->getAdditionalInformation()['numero_dossier'] ?? null
             );
         }
 
@@ -46,7 +46,7 @@ class ArreteDescriptionGenerator
             'L\'arrêté %s du %s a été pris dans le dossier de n°%s.<br>',
             $arrete->getAdditionalInformation()['arrete_numero'],
             $arrete->getDateArrete()->format('d/m/Y'),
-            $arrete->getAdditionalInformation()['numero_dossier']
+            $arrete->getAdditionalInformation()['numero_dossier'] ?? null
         );
 
         $description .= \sprintf('Type arrêté : %s<br>', self::getArreteTypeLabel($arrete));
