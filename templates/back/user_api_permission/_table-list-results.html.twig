@@ -92,6 +92,14 @@
                 <a class="fr-btn fr-btn--success fr-btn--sm fr-fi-add-circle-line" href="{{ path('back_api_user_permission_create', {'id': user.id}) }}"
                     aria-label="Ajouter une permission"
                     title="Ajouter une permission"></a>
+                <button type="button" class="fr-btn fr-btn--sm fr-icon-refresh-line btn-regenerate-user-api-password"
+                    aria-label="Régénérer le mot de passe"
+                    title="Régénérer le mot de passe"
+                    aria-controls="fr-modal-api-user-regenerate-password" data-fr-opened="false"
+                    data-url="{{ path('back_api_user_regenerate_password', {id: user.id}) }}"
+                    data-email="{{ user.email }}"
+                    data-token="{{ csrf_token('user_api_regenerate_password_' ~ user.id) }}">
+                </button>
             </td>
         </tr>
     {% endfor %}

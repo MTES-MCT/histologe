@@ -6,6 +6,14 @@ document.getElementById('table-list-results')?.addEventListener('click', (event)
       btn.dataset.description;
   }
 
+  const regeneratePasswordBtn = event.target.closest('.btn-regenerate-user-api-password');
+  if (regeneratePasswordBtn) {
+    const form = document.querySelector('#user_api_regenerate_password_form');
+    form.action = regeneratePasswordBtn.dataset.url;
+    form.querySelector('#fr-modal-api-user-regenerate-password-token').value = regeneratePasswordBtn.dataset.token;
+    document.querySelector('#fr-modal-api-user-regenerate-password-email').textContent = regeneratePasswordBtn.dataset.email;
+  }
+
   const toggle = event.target.closest('.js-api-permission-toggle');
   if (toggle) {
     const cell = toggle.closest('td');
