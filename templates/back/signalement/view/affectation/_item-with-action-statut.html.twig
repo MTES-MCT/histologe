@@ -1,0 +1,23 @@
+<div {% if feature_navigation_tertiaire %}class="fr-mr-2v"{% endif %}>
+    {% if partnerAffectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').WAIT %}
+        <span class="fr-badge fr-badge--sm {{ partnerAffectation.statut.badgeClass }}">En attente</span>
+    {% elseif partnerAffectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').ACCEPTED %}
+        <span class="fr-badge fr-badge--sm {{ partnerAffectation.statut.badgeClass }}">Acceptée</span>
+    {% elseif partnerAffectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').REFUSED %}
+        <span class="fr-badge fr-badge--sm fr-fi-close-line {{ partnerAffectation.statut.badgeClass }}">Refusée</span>
+    {% elseif partnerAffectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').CLOSED %}
+        <span class="fr-badge fr-badge--sm fr-fi-close-circle-fill">Clôturée</span>
+    {% endif %}
+    {% if not feature_navigation_tertiaire %}
+        {% if not partnerAffectation.partner.receiveEmailNotifications %}
+            <span class="fr-badge fr-badge--warning fr-badge--sm">Notif. e-mail désactivées</span>
+        {% endif %}
+        {% if partnerEmailAlerts[partnerAffectation.partner.id] %}
+            <span class="fr-badge fr-badge--warning fr-badge--sm">Problème d'e-mail non remis</span>
+        {% endif %}
+    {% endif %}
+</div>
+
+{% if not feature_navigation_tertiaire %}
+    {% include 'back/signalement/view/affectation/_item-with-action-synchro.html.twig' %}
+{% endif %}

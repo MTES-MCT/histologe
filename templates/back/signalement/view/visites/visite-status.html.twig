@@ -1,4 +1,8 @@
-<strong>Statut de la visite :</strong>
+{% if feature_navigation_tertiaire %}
+    Statut de la visite :
+{% else %}
+    <strong>Statut de la visite :</strong>
+{% endif %}
 {% if signalement.interventions is empty %}
     <span class="fr-badge fr-badge--warning fr-badge--no-icon" title="A planifier">A planifier</span>
 {% elseif intervention.status is same as constant('App\\Entity\\Intervention::STATUS_PLANNED') %}

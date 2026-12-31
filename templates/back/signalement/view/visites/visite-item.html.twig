@@ -2,7 +2,11 @@
     <div class="fr-col-12 fr-col-md-6">
         {% if intervention is defined and intervention.type == enum('App\\Entity\\Enum\\InterventionType').VISITE_CONTROLE %}
             <div class="fr-mb-3v">
-                <strong>Type de visite :</strong>
+                {% if feature_navigation_tertiaire %}
+                    Type de visite :
+                {% else %}
+                    <strong>Type de visite :</strong>
+                {% endif %}
                 {{ intervention.type.label() }}
             </div>
         {% endif %}
@@ -10,7 +14,11 @@
             {% include 'back/signalement/view/visites/visite-status.html.twig' %}
         </div>
         <div class="fr-mb-3v">
-            <strong>Date de visite :</strong>
+            {% if feature_navigation_tertiaire %}
+                Date de la visite :
+            {% else %}
+                <strong>Date de visite :</strong>
+            {% endif %}
             {% if signalement.interventions is empty or intervention.scheduledAt is empty %}
                 Non renseignée
             {% else %}
@@ -18,7 +26,11 @@
             {% endif %}
         </div>
         <div class="fr-mb-3v">
-            <strong>Occupant présent :</strong>
+            {% if feature_navigation_tertiaire %}
+                Occupant présent :
+            {% else %}
+                <strong>Occupant présent :</strong>
+            {% endif %}
             {% if signalement.interventions is empty or intervention.occupantPresent is null %}
                 Non renseigné
             {% elseif intervention.occupantPresent %}
@@ -28,7 +40,11 @@
             {% endif %}
         </div>
         <div class="fr-mb-3v">
-            <strong>Propriétaire présent :</strong>
+            {% if feature_navigation_tertiaire %}
+                Propriétaire présent :
+            {% else %}
+                <strong>Propriétaire présent :</strong>
+            {% endif %}
             {% if signalement.interventions is empty or intervention.proprietairePresent is null %}
                 Non renseigné
             {% elseif intervention.proprietairePresent %}
@@ -40,7 +56,11 @@
     </div>
     <div class="fr-col-12 fr-col-md-6">
         <div class="fr-mb-3v">
-            <strong>Analyse :</strong>
+            {% if feature_navigation_tertiaire %}
+                Analyse de la situation :
+            {% else %}
+                <strong>Analyse :</strong>
+            {% endif %}
             {% if signalement.interventions is empty or intervention.concludeProcedure is empty %}
                 <span class="fr-badge fr-badge--no-icon" title="Non disponible">Non disponible</span>
             {% else %}
@@ -50,7 +70,11 @@
             {% endif %}
         </div>
         <div class="fr-mb-3v">
-            <strong>Partenaire :</strong>
+            {% if feature_navigation_tertiaire %}
+                Partenaire :
+            {% else %}
+                <strong>Partenaire :</strong>
+            {% endif %}
             {% if signalement.interventions is empty or intervention.partner is empty %}
                 Non renseigné
             {% else %}
@@ -94,6 +118,35 @@
 </div>
 
 {% if intervention is defined and isForBO is defined and isForBO %}
+    {% if feature_navigation_tertiaire %}
+        <div class="fr-grid-row">
+            <div class="fr-col-9 fr-col-md-6">
+                <h3 class="fr-h5">Photos prises pendant la visite</h3>
+            </div>
+            <div class="fr-col-9 fr-col-md-6">
+                {% if is_granted('INTERVENTION_EDIT_VISITE', intervention) %}
+                    <div class="fr-text--right fr-btns-group fr-btns-group--sm fr-btns-group--inline fr-btns-group--right fr-btns-group--icon-left">
+                        {% if s3_enable %}
+                            <button
+                                class="fr-btn fr-btn--secondary fr-icon-camera-line open-modal-upload-files-btn"
+                                data-fr-opened="false"
+                                data-panel-open="panel-upload-files"
+                                aria-controls="panel-upload-files"
+                                data-document-type="PHOTO_VISITE"
+                                data-file-filter="visite"
+                                data-intervention-id="{{intervention.id}}"
+                                >Ajouter des photos</button>
+                        {% else %}
+                            <button class="fr-btn fr-btn--secondary fr-icon-warning-fill" disabled title="Maintenance en cours">
+                                Ajouter des photos
+                            </button>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
     {% if s3_enable %}
         {% include 'back/signalement/view/photos-documents.html.twig' with {'zonetitle': null,'filesFilter': 'visite','interventionId': intervention.id,'context': 'visiteitem'} %}
     {% else %}

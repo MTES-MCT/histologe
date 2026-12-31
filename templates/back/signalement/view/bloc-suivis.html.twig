@@ -1,8 +1,15 @@
-<hr class="fr-mt-3w">
+<hr class="fr-mt-3w {% if feature_navigation_tertiaire %}hr--minor-blue-france{% endif %}">
 
 <div id="suivis" class="fr-grid-row">
     <div class="fr-col-9 fr-col-md-6">
-        <h3 class="fr-h5">Suivis</h3>
+        {% if feature_navigation_tertiaire %}
+            <div class="fr-grid-row fr-grid-row--middle fr-mb-3w">
+                <img src="{{ asset('build/dsfr/artwork/pictograms/leisure/community.svg') }}" aria-hidden="true" class="fr-artwork fr-mr-2w" alt="" width="48" height="48">
+                <h3 class="title-blue-france fr-mb-0">Suivis</h3>
+            </div>
+        {% else %}
+            <h3 class="fr-h5">Suivis</h3>
+        {% endif %}
         <div class="fr-toggle fr-mb-3v">
             <input type="checkbox" id="toggle-hide-technical" name="toggle-hide-technical">
             <label class="fr-toggle__label" for="toggle-hide-technical">Cacher les suivis automatiques</label>
@@ -13,7 +20,7 @@
             {% include '_partials/signalement/_panel-add-suivi.html.twig' %}
         </div>
         <div class="fr-col-3 fr-col-md-6 fr-text--right">
-            <button class="fr-btn fr-btn--icon-left fr-icon-quote-line" data-panel-open="panel-add-suivi" aria-controls="panel-add-suivi" aria-expanded="false">
+            <button class="fr-btn fr-btn--icon-left {% if feature_navigation_tertiaire %}fr-icon-chat-new-line{% else %}fr-icon-quote-line{% endif %}" data-panel-open="panel-add-suivi" aria-controls="panel-add-suivi" aria-expanded="false">
                 Ajouter un suivi
             </button>
         </div>

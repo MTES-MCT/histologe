@@ -65,6 +65,15 @@ pre {
     max-width: 100%;
 }
 
+.suivi-item-content {
+    background-color: var(--background-alt-grey);
+    border-left: 4px solid var(--border-action-high-blue-france);
+}
+.suivi-item-content.suivi-item-content-usager {
+    background-color: var(--background-alt-blue-france);
+    border-left: 4px solid var(--artwork-minor-blue-france);
+}
+
 /*STYLE*/
 .fr-w-100 {
     width: 100%;
@@ -1403,6 +1412,9 @@ ul + p {
 .hr--blue-france {
     border-top: 1px solid var(--border-active-blue-france);
 }
+.hr--minor-blue-france {
+    border-top: 2px solid var(--artwork-minor-blue-france);
+}
 
 .fr-tooltip hr{
     padding-bottom: 5px;
@@ -1989,7 +2001,8 @@ dialog.side-panel {
     @media (min-width: 992px) {
       .with-side-menu {
         border-left: 1px solid var(--border-default-grey);
-        padding-left: 2rem;
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
       }
     }
   }

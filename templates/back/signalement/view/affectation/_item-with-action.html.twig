@@ -10,80 +10,43 @@
                             {% if partnerAffectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').CLOSED %}
                                 <span class="fr-hint-text">
                                     Clôturé le {{ partnerAffectation.answeredAt|date('d/m/Y') }}
-                                    <br>
+                                    {% if feature_navigation_tertiaire %} {% else %}<br>{% endif %}
                                     {{ partnerAffectation.answeredBy ? 'par ' ~ partnerAffectation.answeredBy.nomComplet }}
                                 </span>
                             {% elseif partnerAffectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').ACCEPTED %}
                                 <span class="fr-hint-text">
                                     Accepté le {{ partnerAffectation.answeredAt|date('d/m/Y') }}
-                                    <br>
+                                    {% if feature_navigation_tertiaire %} {% else %}<br>{% endif %}
                                     {{ partnerAffectation.answeredBy ? 'par ' ~ partnerAffectation.answeredBy.nomComplet }}
                                 </span>
                             {% elseif partnerAffectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').REFUSED %}
                                 <span class="fr-hint-text">
                                     Refusé le {{ partnerAffectation.answeredAt|date('d/m/Y') }}
-                                    <br>
+                                    {% if feature_navigation_tertiaire %} {% else %}<br>{% endif %}
                                     {{ partnerAffectation.answeredBy ? 'par ' ~ partnerAffectation.answeredBy.nomComplet }}
                                 </span>
                             {% else %}
                                 <span class="fr-hint-text">
                                     Affecté le {{ partnerAffectation.createdAt|date('d/m/Y') }}
-                                    <br>
+                                    {% if feature_navigation_tertiaire %} {% else %}<br>{% endif %}
                                     {{ partnerAffectation.affectedBy ? 'par ' ~ partnerAffectation.affectedBy.nomComplet }}
                                 </span>
                             {% endif %}
                         </div>
-                        <div class="fr-col-10 fr-col-lg-3">
-                            <div>
-                                {% if partnerAffectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').WAIT %}
-                                    <span class="fr-badge fr-badge--sm {{ partnerAffectation.statut.badgeClass }}">En attente</span>
-                                {% elseif partnerAffectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').ACCEPTED %}
-                                    <span class="fr-badge fr-badge--sm {{ partnerAffectation.statut.badgeClass }}">Acceptée</span>
-                                {% elseif partnerAffectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').REFUSED %}
-                                    <span class="fr-badge fr-badge--sm fr-fi-close-line {{ partnerAffectation.statut.badgeClass }}">Refusée</span>
-                                {% elseif partnerAffectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').CLOSED %}
-                                    <span class="fr-badge fr-badge--sm fr-fi-close-circle-fill">Clôturée</span>
-                                {% endif %}
-                                {% if not partnerAffectation.partner.receiveEmailNotifications %}
-                                    <span class="fr-badge fr-badge--warning fr-badge--sm">Notif. e-mail désactivées</span>
-                                {% endif %}
-                                {% if partnerEmailAlerts[partnerAffectation.partner.id] %}
-                                    <span class="fr-badge fr-badge--warning fr-badge--sm">Problème d'e-mail non remis</span>
-                                {% endif %}
+                        {% if not feature_navigation_tertiaire %}
+                            <div class="fr-col-10 fr-col-lg-3">
+                                {% include 'back/signalement/view/affectation/_item-with-action-statut.html.twig' %}
                             </div>
-
-                            {% if syncStatuses[partnerAffectation.partner.id] is defined %}
-                                <div>
-                                    <span class="fr-badge fr-badge--warning fr-badge--sm">Syncro.</span>
-                                    <button class="fr-btn--tooltip fr-btn" type="button" aria-describedby="tooltip_sync_{{ partnerAffectation.id }}"
-                                        title="Voir les erreurs de synchronisation"
-                                        >Voir les erreurs de synchronisation</button>
-                                    <div class="fr-tooltip fr-placement" id="tooltip_sync_{{ partnerAffectation.id }}" role="tooltip">
-                                        <p class="fr-text--sm">
-                                            {% if 'push' in syncStatuses[partnerAffectation.partner.id].last_job_event_action %}
-                                                Echec de l'envoi de dossier.
-                                            {% elseif 'sync' in syncStatuses[partnerAffectation.partner.id].last_job_event_action %}
-                                                Echec de la synchronisation du dossier.
-                                            {% endif %}
-                                            <br>
-                                            Détails : 
-                                            {% if syncStatuses[partnerAffectation.partner.id].last_job_event_response is not empty %}
-                                                {{ syncStatuses[partnerAffectation.partner.id].last_job_event_response }}
-                                            {% else %}
-                                                Aucune information disponible.
-                                            {% endif %}
-                                            <br>
-                                            <a href="{{ path('back_interconnexion_index', { territory: signalement.address.territory.id, reference: signalement.reference, status: 'failed', partner: partnerAffectation.partner.id }) }}" class="fr-link" target="_blank">Voir le journal de synchronisation</a>
-                                        </p>
-                                    </div>
-                                </div>
+                        {% endif %}
+                        <div class="{% if feature_navigation_tertiaire %}fr-col-12 fr-col-lg-5{% else %}fr-col-2{% endif %} fr-text--right">
+                            {% if feature_navigation_tertiaire %}
+                                <div class="fr-display-flex-row fr-justify-content-right fr-align-items-center">
+                                {% include 'back/signalement/view/affectation/_item-with-action-statut.html.twig' %}
                             {% endif %}
-                        </div>
-                        <div class="fr-col-2 fr-text--right">
                             {% if is_granted('AFFECTATION_REINIT', partnerAffectation) %}
                                 <button type="button"
                                     title="Réaffecter le partenaire"
-                                    class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-refresh-line open-panel-reinit-affectation"
+                                    class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-refresh-line open-panel-reinit-affectation {% if feature_navigation_tertiaire %}fr-mr-2v{% endif %}"
                                     data-fr-opened="false"
                                     aria-controls="panel-reinit-affectation"
                                     data-panel-open="panel-reinit-affectation"
@@ -97,9 +60,26 @@
                                         data-is-synchronized="{{ partnerAffectation.isSynchronized and partnerAffectation.statut is same as enum('App\\Entity\\Enum\\AffectationStatus').ACCEPTED ? 1 : 0 }}"
                                         data-token="{{ csrf_token('signalement_remove_partner_'~signalement.id) }}"
                                         data-move-affectation-partner-id="{{ partnerAffectation.partner.id }}"
-                                        class="fr-btn fr-btn--sm fr-btn--secondary fr-fi-delete-line partner-row-delete"></button>
+                                        class="fr-btn fr-btn--sm fr-btn--secondary fr-fi-delete-line partner-row-delete {% if feature_navigation_tertiaire %}fr-mr-2v{% endif %}"></button>
+                            {% endif %}
+                            {% if feature_navigation_tertiaire %}
+                                </div>
                             {% endif %}
                         </div>
+                        {% if feature_navigation_tertiaire %}
+                            <div class="fr-col-12">
+                                <div class="fr-display-flex-row fr-align-items-center">
+                                    {% if not partnerAffectation.partner.receiveEmailNotifications %}
+                                        <span class="fr-badge fr-badge--warning fr-badge--sm fr-mr-2v">Notif. e-mail désactivées</span>
+                                    {% endif %}
+                                    {% if partnerEmailAlerts[partnerAffectation.partner.id] %}
+                                        <span class="fr-badge fr-badge--warning fr-badge--sm fr-mr-2v">Problème d'e-mail non remis</span>
+                                    {% endif %}
+                                    {% include 'back/signalement/view/affectation/_item-with-action-synchro.html.twig' %}
+                                    <div>&nbsp;</div>
+                                </div>
+                            </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>

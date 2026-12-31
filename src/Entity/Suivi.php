@@ -209,18 +209,22 @@ class Suivi implements EntityHistoryInterface
         return $this->getCreatedBy()?->getEmail();
     }
 
+    /**
+     * @return ($returnArray is true ? array{partnerOrType: ?string, author: ?string, mention: string} : string)
+     */
     public function getCreatedByLabel(
         string $separator = ' : ',
         bool $forBailleur = false,
         bool $withAgentName = true,
         bool $withAgentFonction = false,
-    ): ?string {
+        bool $returnArray = false,
+    ): string|array {
         $mention = '';
         if ($this->isAutomatic()) {
-            $mention = '(Suivi automatique)';
+            $mention = 'Suivi automatique';
         }
         if ($this->getCreatedBy()?->isApiUser()) {
-            $mention = '(Suivi créé par API)';
+            $mention = 'Suivi créé par API';
         }
 
         $partnerOrType = null;
@@ -257,11 +261,15 @@ class Suivi implements EntityHistoryInterface
             $partnerOrType = 'OCCUPANT/DECLARANT';
         }
 
+        if ($returnArray) {
+            return ['partnerOrType' => $partnerOrType, 'author' => $author, 'mention' => $mention];
+        }
+
         $label = implode($separator, array_filter([$partnerOrType, $author]));
         // La mention est accolée avec un espace, sauf si le séparateur est un retour à la ligne
         $mentionSeparator = str_contains($separator, "\n") ? $separator : ' ';
 
-        return implode($mentionSeparator, array_filter([$label, $mention]));
+        return implode($mentionSeparator, array_filter([$label, $mention ? '('.$mention.')' : '']));
     }
 
     public function getDescription(bool $transformHtml = true, bool $raw = false, SuiviRecipient $recipient = SuiviRecipient::DEFAULT): string

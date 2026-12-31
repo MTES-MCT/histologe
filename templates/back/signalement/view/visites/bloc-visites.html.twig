@@ -1,18 +1,24 @@
-<hr class="fr-mt-3w">
+<hr class="fr-mt-3w {% if feature_navigation_tertiaire %}hr--minor-blue-france{% endif %}">
 
 <div class="fr-grid-row" data-territory-timezone="{{ territory_timezone }}">
-    <div class="fr-col-12 fr-col-md-6">
-        <h2 class="fr-h5 fr-mb-3v">Visites du logement ({{ visites|length > 0 ? visites|length : 'aucune'}})</h2>
-
+    <div class="fr-col-12 fr-col-md-8">
+        {% if feature_navigation_tertiaire %}
+            <div class="fr-grid-row fr-grid-row--middle fr-mb-2v">
+                <img src="{{ asset('build/dsfr/artwork/pictograms/digital/calendar.svg') }}" aria-hidden="true" class="fr-artwork fr-mr-2w" alt="" width="48" height="48">
+                <h3 class="title-blue-france fr-mb-0">Visites du logement ({{ visites|length > 0 ? visites|length : 'aucune'}})</h3>
+            </div>
+        {% else %}
+            <h2 class="fr-h5 fr-mb-3v">Visites du logement ({{ visites|length > 0 ? visites|length : 'aucune'}})</h2>
+        {% endif %}
         <p class="fr-text--sm fr-pb-5v">
             Les visites sont gérées par les partenaires ayant la compétence "Visites" et les responsables de territoires.
         </p>
     </div>
-    <div class="fr-col-12 fr-col-md-6">
+    <div class="fr-col-12 fr-col-md-4">
         {% if is_granted('SIGN_SEE_VISITE_GRID', signalement) or is_granted('SIGN_ADD_VISITE', signalement) %}
             <div class="fr-my-5v fr-text--right">
                 {% if is_granted('SIGN_SEE_VISITE_GRID', signalement) and linkToVisitGrid %}
-                    <a class="fr-btn fr-btn--secondary fr-icon-article-line fr-btn--icon-left matomo_download" 
+                    <a class="fr-btn fr-btn--secondary {% if feature_navigation_tertiaire %}fr-icon-download-line {% else %}fr-icon-article-line {% endif %} fr-btn--icon-left matomo_download" 
                         title="Télécharger la grille de visite {% if signalement.address.territory.grilleVisiteFilename %}du territoire{% endif %}"
                         download href="{{ sign_url(linkToVisitGrid) }}"
                         >Grille de visite</a>
@@ -31,7 +37,13 @@
 
 <div id="list-visites">
     {% if signalement.interventions is empty %}
-        {% include 'back/signalement/view/visites/visite-item.html.twig' with { 'isForBO': true } %}
+        {% if feature_navigation_tertiaire %}
+            <div class="fr-p-3w fr-mb-3w fr-frame--white">
+                {% include 'back/signalement/view/visites/visite-item.html.twig' with { 'isForBO': true } %}
+            </div>
+        {% else %}
+            {% include 'back/signalement/view/visites/visite-item.html.twig' with { 'isForBO': true } %}
+        {% endif %}
     {% else %}
         {% include 'back/signalement/view/visites/visites-list.html.twig' %}
     {% endif %}
