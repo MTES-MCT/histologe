@@ -197,8 +197,9 @@ create-db-test: ## Create test database (and parallel clones)
 	@$(MAKE) .create-db-test-parallel
 
 .create-db-test-parallel: ## Clone test database for parallel ParaTest workers (TEST_PROCESSES=4)
+	@$(DOCKER_COMP) exec -T signal_logement_mysql sh -ec 'databases=$$(mysql -uroot -proot -NB -e "SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME REGEXP '\''^$(DATABASE_NAME_TEST)[0-9]+$$'\'';"); for db in $$databases; do mysql -uroot -proot -e "DROP DATABASE IF EXISTS \`$$db\`;"; printf "\033[33mDatabase %s dropped successfully\033[0m\n" "$$db"; done'
 	@if [ "$(TEST_PROCESSES)" -gt 1 ]; then \
-		$(DOCKER_COMP) exec -T signal_logement_mysql sh -c 'mysqldump -uroot -proot --single-transaction --routines --triggers $(DATABASE_NAME_TEST) > /tmp/test_dump.sql && i=1 && while [ $$i -le $(TEST_PROCESSES) ]; do mysql -uroot -proot -e "DROP DATABASE IF EXISTS $(DATABASE_NAME_TEST)$${i}; CREATE DATABASE $(DATABASE_NAME_TEST)$${i}; GRANT ALL PRIVILEGES ON $(DATABASE_NAME_TEST)$${i}.* TO '\''$(DATABASE_USER)'\''@'\''%'\'';" && mysql -uroot -proot $(DATABASE_NAME_TEST)$${i} < /tmp/test_dump.sql && i=$$((i + 1)); done && mysql -uroot -proot -e "FLUSH PRIVILEGES;" && rm -f /tmp/test_dump.sql'; \
+		$(DOCKER_COMP) exec -T signal_logement_mysql sh -ec 'mysqldump -uroot -proot --single-transaction --routines --triggers $(DATABASE_NAME_TEST) > /tmp/test_dump.sql; i=1; while [ $$i -le $(TEST_PROCESSES) ]; do mysql -uroot -proot -e "CREATE DATABASE $(DATABASE_NAME_TEST)$${i}; GRANT ALL PRIVILEGES ON $(DATABASE_NAME_TEST)$${i}.* TO '\''$(DATABASE_USER)'\''@'\''%'\'';"; mysql -uroot -proot $(DATABASE_NAME_TEST)$${i} < /tmp/test_dump.sql; printf "\033[32mDatabase %s created successfully\033[0m\n" "$(DATABASE_NAME_TEST)$${i}"; i=$$((i + 1)); done; rm -f /tmp/test_dump.sql'; \
 	fi
 
 .ensure-db-test-parallel:
