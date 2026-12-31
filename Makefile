@@ -324,8 +324,9 @@ test-all: ## Run all tests in parallel (TEST_PROCESSES=4, <=1 for sequential PHP
 		$(DOCKER_COMP) exec -e XDEBUG_MODE=off signal_logement_phpfpm sh -c "rm -rf var/cache/test && php bin/console cache:warmup --env=test --no-debug && php -d memory_limit=-1 -d opcache.enable_cli=1 $(PARATEST) --processes=$(TEST_PROCESSES) --passthru-php='-d memory_limit=-1 -d opcache.enable_cli=1'"; \
 	fi
 
-test-coverage: ## Generate phpunit coverage report in html
-	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "XDEBUG_MODE=coverage $(PHPUNIT) --coverage-html coverage -d memory_limit=-1"
+test-coverage: ## Generate PHPUnit coverage report in HTML (TEST_PROCESSES=4)
+	@$(MAKE) .ensure-db-test-parallel
+	@$(DOCKER_COMP) exec -e XDEBUG_MODE=coverage signal_logement_phpfpm sh -c "rm -rf var/cache/test && php bin/console cache:warmup --env=test --no-debug && php -d memory_limit=-1 -d opcache.enable_cli=1 $(PARATEST) --processes=$(TEST_PROCESSES) --passthru-php='-d memory_limit=-1 -d opcache.enable_cli=1' --coverage-html coverage"
 
 test-e2e: ## Run E2E tests — use FILE=statistiques (or FILE=tests/statistiques.spec.ts) to run a specific test file
 	@cd tests/e2e/ ; $(NPX) playwright test $(FILE)
