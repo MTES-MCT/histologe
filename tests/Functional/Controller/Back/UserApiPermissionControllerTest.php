@@ -5,8 +5,10 @@ namespace App\Tests\Functional\Controller\Back;
 use App\Repository\UserApiPermissionRepository;
 use App\Repository\UserRepository;
 use App\Tests\SessionHelper;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\RouterInterface;
 
 class UserApiPermissionControllerTest extends WebTestCase
@@ -211,12 +213,106 @@ class UserApiPermissionControllerTest extends WebTestCase
         $this->assertArrayHasKey('htmlTargetContents', $response);
         $this->assertTrue($response['stayOnPage']);
         $this->assertTrue($response['closeModal']);
+        self::assertStringContainsString('btn-regenerate-user-api-password', $response['htmlTargetContents'][1]['content']);
+        self::assertStringNotContainsString('id="fr-modal-api-user-regenerate-password"', $response['htmlTargetContents'][1]['content']);
         $msgFlash = 'La permission API a bien été supprimée.';
         $this->assertEquals($msgFlash, $response['flashMessages'][0]['message']);
         /** @var UserApiPermissionRepository $userApiPermissionRepository */
         $userApiPermissionRepository = static::getContainer()->get(UserApiPermissionRepository::class);
         $userApiPermissions = $userApiPermissionRepository->findBy(['user' => $userApi]);
         $this->assertEquals(0, count($userApiPermissions));
+    }
+
+    public function testRegeneratePasswordModalIsSharedAndButtonsAreConfigured(): void
+    {
+        self::ensureKernelShutdown();
+        $client = static::createClient();
+        /** @var UserRepository $userRepository */
+        $userRepository = static::getContainer()->get(UserRepository::class);
+        $admin = $userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+        $client->loginUser($admin);
+        $userApi = $userRepository->findOneBy(['email' => 'api-reunion-epci@signal-logement.fr']);
+
+        /** @var RouterInterface $router */
+        $router = static::getContainer()->get(RouterInterface::class);
+        $client->request('GET', $router->generate('back_api_user_index'));
+
+        $modalId = 'fr-modal-api-user-regenerate-password';
+        self::assertCount(1, $client->getCrawler()->filter('#'.$modalId));
+        $this->assertSelectorTextContains('#'.$modalId, 'Régénération du mot de passe API');
+
+        $button = $client->getCrawler()->filter('button.btn-regenerate-user-api-password[data-email="'.$userApi->getEmail().'"]')->first();
+        self::assertSame($router->generate('back_api_user_regenerate_password', ['id' => $userApi->getId()]), $button->attr('data-url'));
+        self::assertNotEmpty($button->attr('data-token'));
+    }
+
+    public function testRegeneratePassword(): void
+    {
+        self::ensureKernelShutdown();
+        $client = static::createClient();
+        /** @var UserRepository $userRepository */
+        $userRepository = static::getContainer()->get(UserRepository::class);
+        $admin = $userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+        $client->loginUser($admin);
+
+        $userApi = $userRepository->findOneBy(['email' => 'api-reunion-epci@signal-logement.fr']);
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        /** @var UserPasswordHasherInterface $hasher */
+        $hasher = static::getContainer()->get(UserPasswordHasherInterface::class);
+        $oldPassword = 'OldApiPassword!123';
+        $userApi->setPassword($hasher->hashPassword($userApi, $oldPassword));
+        $entityManager->flush();
+
+        /** @var RouterInterface $router */
+        $router = static::getContainer()->get(RouterInterface::class);
+        $route = $router->generate('back_api_user_regenerate_password', ['id' => $userApi->getId()]);
+        $csrfToken = $this->generateCsrfToken($client, 'user_api_regenerate_password_'.$userApi->getId());
+        $client->request('POST', $route, ['_token' => $csrfToken]);
+
+        $this->assertResponseRedirects($router->generate('back_api_user_index'));
+        $client->followRedirect();
+        $this->assertSelectorTextContains('.fr-notice--success .fr-notice__title', 'Mot de passe régénéré');
+        $this->assertSelectorTextContains('.fr-notice--success .fr-notice__desc', 'Le mot de passe de l\'utilisateur API '.$userApi->getEmail().' a bien été régénéré.');
+        $flashDescription = $client->getCrawler()->filter('.fr-notice--success .fr-notice__desc')->text();
+        $this->assertStringContainsString('Son nouveau mot de passe est', $flashDescription);
+    }
+
+    public function testRegeneratePasswordRejectsNonApiUser(): void
+    {
+        self::ensureKernelShutdown();
+        $client = static::createClient();
+        /** @var UserRepository $userRepository */
+        $userRepository = static::getContainer()->get(UserRepository::class);
+        $admin = $userRepository->findOneBy(['email' => 'admin-01@signal-logement.fr']);
+        $client->loginUser($admin);
+
+        /** @var RouterInterface $router */
+        $router = static::getContainer()->get(RouterInterface::class);
+        $route = $router->generate('back_api_user_regenerate_password', ['id' => $admin->getId()]);
+        $csrfToken = $this->generateCsrfToken($client, 'user_api_regenerate_password_'.$admin->getId());
+        $client->request('POST', $route, ['_token' => $csrfToken]);
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    public function testRegeneratePasswordRejectsUnauthorizedUser(): void
+    {
+        self::ensureKernelShutdown();
+        $client = static::createClient();
+        /** @var UserRepository $userRepository */
+        $userRepository = static::getContainer()->get(UserRepository::class);
+        $adminTerritory = $userRepository->findOneBy(['email' => 'admin-territoire-13-01@signal-logement.fr']);
+        $client->loginUser($adminTerritory);
+        $userApi = $userRepository->findOneBy(['email' => 'api-reunion-epci@signal-logement.fr']);
+
+        /** @var RouterInterface $router */
+        $router = static::getContainer()->get(RouterInterface::class);
+        $route = $router->generate('back_api_user_regenerate_password', ['id' => $userApi->getId()]);
+        $csrfToken = $this->generateCsrfToken($client, 'user_api_regenerate_password_'.$userApi->getId());
+        $client->request('POST', $route, ['_token' => $csrfToken]);
+
+        $this->assertResponseStatusCodeSame(403);
     }
 
     public function testAddUser(): void
