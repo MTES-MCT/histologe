@@ -1,0 +1,120 @@
+<div class="suivi-item fr-mt-2v fr-mb-6v {% if suivi.isAutomatic %}suivi-auto {% endif %}{% if loop.index > 3 %}fr-hidden {% endif %}">
+    <div class="fr-grid-row">
+        <div class="fr-col-12 fr-text--sm fr-mb-2v">
+            <span class="title-blue-france" {% if app.user.isSuperAdmin or app.environment == 'dev' %} title="{{ suivi.createdAt|date('d/m/Y H:i:s') }}" {% endif %}>
+                <span class="fr-icon-calendar-event-fill"></span>
+                <strong>{{ suivi.createdAt|date('d/m/Y') }}</strong>
+            </span>
+            {% set createdByLabel = suivi.getCreatedByLabel(returnArray: true) %}
+            {% if suivi.createdBy is not null %}
+                <div class="fr-tooltip fr-placement" id="tooltip_suivi_{{ suivi.id }}" role="tooltip">
+                    <strong class="fr-ws-nowrap">
+                        {{ suivi.createdByNomComplet }}
+                    </strong>
+                    <hr>
+                    {% if suivi.category in enum('App\\Entity\\Enum\\SuiviCategory').categoriesSubmittedByUsager and suivi.createdByEmail %}
+                        <span class="fr-ws-nowrap">{{ suivi.createdByEmail }}</span>
+                    {% else %}
+                        <span class="fr-ws-nowrap">{{ suivi.createdBy.email }}</span>
+                        {% if suivi.createdBy.fonction %}
+                            <hr>
+                            <span class="fr-ws-nowrap">{{ suivi.createdBy.fonction }}</span>
+                        {% endif %}
+                        {% if suivi.createdBy.phone %}
+                            <hr>
+                            <span class="fr-ws-nowrap">{{ suivi.createdBy.phoneDecoded|phone }}</span>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                par 
+                <span aria-describedby="tooltip_suivi_{{ suivi.id }}">
+                    {% if createdByLabel.partnerOrType %}<strong>{{ createdByLabel.partnerOrType }}</strong> {% endif %}
+                    {% if createdByLabel.author %}({{ createdByLabel.author }}) {% endif %}
+                    {% if createdByLabel.mention %}<small> - {{ createdByLabel.mention }}</small>{% endif %}
+                </span>
+            {% elseif suivi.isSubmittedByBailleur() %}
+                <div class="fr-tooltip fr-placement" id="tooltip_suivi_{{ suivi.id }}" role="tooltip">
+                    <strong class="fr-ws-nowrap">{{ suivi.signalement.displayedNomProprio }}</strong>
+                    {% if suivi.signalement.mailProprio %}
+                        <hr>
+                        <span class="fr-ws-nowrap">{{ suivi.signalement.mailProprio }}</span>
+                    {% endif %}
+                </div>
+                par 
+                <span aria-describedby="tooltip_suivi_{{ suivi.id }}">
+                    {% if createdByLabel.partnerOrType %}<strong>{{ createdByLabel.partnerOrType }}</strong> {% endif %}
+                    {% if createdByLabel.author %}({{ createdByLabel.author }}) {% endif %}
+                    {% if createdByLabel.mention %}<small> - {{ createdByLabel.mention }}</small>{% endif %}
+                </span>
+            {% else %}
+                par 
+                {% if createdByLabel.partnerOrType %}<strong>{{ createdByLabel.partnerOrType }}</strong> {% endif %}
+                {% if createdByLabel.author %}({{ createdByLabel.author }}) {% endif %}
+                {% if createdByLabel.mention %}<small> - {{ createdByLabel.mention }}</small>{% endif %}
+            {% endif %}
+        </div>
+    </div>
+    <div class="fr-grid-row fr-grid-row--middle fr-p-4v fr-mb-3v suivi-item-content 
+    {% if suivi.category in enum('App\\Entity\\Enum\\SuiviCategory').categoriesSubmittedByUsager or suivi.category in enum('App\\Entity\\Enum\\SuiviCategory').categoriesSubmittedByBailleur %}suivi-item-content-usager{% endif %}">
+        <div class="fr-col-8 bloc-suivi-content-row fr-px-3v">
+            {{ transform_suivi_description(suivi)|raw}}
+        </div>
+        {% set nbCol = is_granted('SUIVI_DELETE', suivi) or is_granted('SUIVI_EDIT', suivi) ? '3' : '4' %}
+        <div class="fr-col-{{ nbCol }}">
+            {% if suivi.isVisibleForUsager or suivi.isVisibleForBailleur %}
+                {% if suivi.isVisibleForUsager %}
+                    <span class="fr-badge fr-badge--info fr-badge--no-icon" title="Visible par l'usager">Visible par l'usager</span>
+                    {% if suivi.category in enum('App\\Entity\\Enum\\SuiviCategory').categoriesSubmittedByUsager %}
+                        <br>
+                        <span class="fr-badge fr-badge--yellow-tournesol fr-badge--no-icon fr-mt-1v">Message usager</span>
+                    {% endif %}
+                {% endif %}
+                {% if suivi.isVisibleForBailleur %}
+                    <span class="fr-badge fr-badge--info fr-badge--no-icon" title="Visible par le bailleur">Visible par le bailleur</span>
+                    {% if suivi.category in enum('App\\Entity\\Enum\\SuiviCategory').categoriesSubmittedByBailleur %}
+                        <br>
+                        <span class="fr-badge fr-badge--yellow-tournesol fr-badge--no-icon fr-mt-1v">Message bailleur</span>
+                    {% endif %}
+                {% endif %}
+            {% else %}
+                <span class="fr-badge fr-badge--info fr-badge--no-icon" title="Suivi interne">Suivi interne</span>
+            {% endif %}
+            <br>
+            {% if suivi.isVisibleForUsager and suivi.category not in enum('App\\Entity\\Enum\\SuiviCategory').categoriesSubmittedByUsager %}
+                {% if suivi.isSeenByUsager %}
+                    <div class="fr-text-default--success fr-mt-1v">
+                        <span class="fr-icon--sm fr-icon-checkbox-circle-fill" aria-hidden="true"></span> 
+                        <small>Lu par l'usager</small>
+                    </div>
+                {% else %}
+                    <div class="fr-text-default--error fr-mt-1v">
+                        <span class="fr-icon--sm fr-icon-error-line" aria-hidden="true"></span> 
+                        <small>Non lu par l'usager</small>
+                    </div>
+                {% endif %}
+            {% endif %}
+            {% include 'back/signalement/view/_suivis-seen-by-partners.html.twig' %}
+        </div>
+        {% if is_granted('SUIVI_DELETE', suivi) or is_granted('SUIVI_EDIT', suivi) %}
+            <div class="fr-col-1 fr-text--right">
+                {% if is_granted('SUIVI_EDIT', suivi) %}
+                    <button title="Modifier le suivi" 
+                        class="fr-btn fr-btn--sm fr-btn--secondary fr-fi-edit-line btn-edit-suivi"
+                        data-panel-open="panel-edit-suivi"
+                        aria-controls="panel-edit-suivi" 
+                        aria-expanded="false"
+                        data-url="{{ path('back_signalement_edit_suivi',{suivi:suivi.id}) }}"
+                        >
+                    </button>
+                {% endif %}
+                {% if is_granted('SUIVI_DELETE', suivi) %}
+                    <button title="Supprimer le suivi"
+                        data-delete="{{ path('back_signalement_delete_suivi',{uuid:signalement.uuid,suivi:suivi.id}) }}"
+                        data-token="{{ csrf_token('signalement_delete_suivi_'~signalement.id) }}"
+                        class="fr-btn fr-btn--sm fr-btn--secondary fr-fi-delete-line suivi-row-delete">
+                    </button>
+                {% endif %}
+            </div>            
+        {% endif %}
+    </div>
+</div>
