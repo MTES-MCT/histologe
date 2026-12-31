@@ -110,7 +110,7 @@ class AskFeedbackUsagerCommand extends AbstractCronCommand
         $this->notificationMailerRegistry->send(
             new NotificationMail(
                 type: NotificationMailerType::TYPE_CRON,
-                to: (string) $this->parameterBag->get('admin_email'),
+                to: (string) $this->parameterBag->get('monitoring_email'),
                 message: \sprintf(
                     '%s signalement(s) pour lesquels une demande de feedback a été envoyée à l\'usager répartis comme suit :<ul>
                         <li>%s '.self::FIRST_RELANCE_LOG_MESSAGE.',</li>

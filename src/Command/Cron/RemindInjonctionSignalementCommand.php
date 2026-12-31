@@ -112,7 +112,7 @@ class RemindInjonctionSignalementCommand extends AbstractCronCommand
         $this->notificationMailerRegistry->send(
             new NotificationMail(
                 type: NotificationMailerType::TYPE_CRON,
-                to: (string) $this->parameterBag->get('admin_email'),
+                to: (string) $this->parameterBag->get('monitoring_email'),
                 message: $feedbackMsg,
                 cronLabel: 'rappel de réponse du bailleur en cours d\'injonction',
                 cronCount: null,
@@ -202,7 +202,7 @@ class RemindInjonctionSignalementCommand extends AbstractCronCommand
         $this->notificationMailerRegistry->send(
             new NotificationMail(
                 type: NotificationMailerType::TYPE_CRON,
-                to: (string) $this->parameterBag->get('admin_email'),
+                to: (string) $this->parameterBag->get('monitoring_email'),
                 message: $feedbackMsg,
                 cronLabel: 'rappel de mise à jour en cours d\'injonction',
                 cronCount: null,
@@ -252,7 +252,7 @@ class RemindInjonctionSignalementCommand extends AbstractCronCommand
         $this->notificationMailerRegistry->send(
             new NotificationMail(
                 type: NotificationMailerType::TYPE_CRON,
-                to: (string) $this->parameterBag->get('admin_email'),
+                to: (string) $this->parameterBag->get('monitoring_email'),
                 message: $feedbackMsg,
                 cronLabel: 'rappel usager suite demande de cloture par bailleur au bout de '.$usagerClotureThresholdFR,
                 cronCount: null,
@@ -324,7 +324,7 @@ class RemindInjonctionSignalementCommand extends AbstractCronCommand
         $this->notificationMailerRegistry->send(
             new NotificationMail(
                 type: NotificationMailerType::TYPE_CRON,
-                to: (string) $this->parameterBag->get('admin_email'),
+                to: (string) $this->parameterBag->get('monitoring_email'),
                 message: $feedbackMsg,
                 cronLabel: 'rappel usager et bailleur suite à une relance de clôture restée sans réponse depuis '.$usagerClotureThresholdFR,
                 cronCount: null,
@@ -381,7 +381,7 @@ class RemindInjonctionSignalementCommand extends AbstractCronCommand
         $this->notificationMailerRegistry->send(
             new NotificationMail(
                 type: NotificationMailerType::TYPE_CRON,
-                to: (string) $this->parameterBag->get('admin_email'),
+                to: (string) $this->parameterBag->get('monitoring_email'),
                 message: $feedbackMsg,
                 cronLabel: 'signalement clôturé pour absence de suivi de travaux',
                 cronCount: null,

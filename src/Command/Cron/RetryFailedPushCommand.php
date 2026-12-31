@@ -115,7 +115,7 @@ class RetryFailedPushCommand extends AbstractCronCommand
         $this->notificationMailerRegistry->send(
             new NotificationMail(
                 type: NotificationMailerType::TYPE_CRON,
-                to: (string) $this->parameterBag->get('admin_email'),
+                to: (string) $this->parameterBag->get('monitoring_email'),
                 message: \sprintf('%s dossier(s) ont été repoussé vers %s', $nbAffectations, $config['label']),
                 cronLabel: sprintf('[%s] Reprise de dossiers en erreur', $config['label'])),
         );

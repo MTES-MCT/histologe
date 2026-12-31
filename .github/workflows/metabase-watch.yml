@@ -143,7 +143,7 @@ jobs:
         run: |
           {
             echo "From: Metabase Watch <${SMTP_USERNAME}>"
-            echo "To: support@signal-logement.beta.gouv.fr"
+            echo "To: monitoring@signal-logement.beta.gouv.fr"
             echo "Subject: [Metabase Watch] Bulletin de veille quotidien - $(date -u +%d-%m-%Y)"
             echo "Content-Type: text/plain; charset=UTF-8"
             echo ""
@@ -189,5 +189,5 @@ jobs:
             --url "smtp://${SMTP_HOST}:${SMTP_PORT}" \
             --user "${SMTP_USERNAME}:${SMTP_PASSWORD}" \
             --mail-from "${SMTP_USERNAME}" \
-            --mail-rcpt "support@signal-logement.beta.gouv.fr" \
+            --mail-rcpt "monitoring@signal-logement.beta.gouv.fr" \
             --upload-file /tmp/email.txt
