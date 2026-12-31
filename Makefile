@@ -12,6 +12,8 @@ PATH_MB_DUMP_SQL = data/dump.pgsql
 PATH_MB_REPORT_SQL = .docker/metabase/resources-report.sql
 PATH_MB_INCIDENT_REPORT_SQL = .docker/metabase/incident-resources.sql
 PHPUNIT       = ./vendor/bin/phpunit
+PARATEST      = ./vendor/bin/paratest
+TEST_PROCESSES ?= 4
 SYMFONY       = php bin/console --profile
 NPX           = npx
 NPM           = npm
@@ -187,11 +189,21 @@ anonymize-db-postgres: ## Anonymize PostgreSQL database
 		-c "SET anon.nosuperuser = off; SELECT anon.anonymize_database();"
 	@echo "\033[32mPostgreSQL anonymization completed.\033[0m"
 
-create-db-test: ## Create test database
+create-db-test: ## Create test database (and parallel clones)
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "$(SYMFONY) --env=test doctrine:database:drop --force --no-interaction || true"
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "$(SYMFONY) --env=test doctrine:database:create --no-interaction"
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "$(SYMFONY) --env=test doctrine:migrations:migrate --no-interaction"
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "$(SYMFONY) --env=test doctrine:fixtures:load --no-interaction"
+	@$(MAKE) .create-db-test-parallel
+
+.create-db-test-parallel: ## Clone test database for parallel ParaTest workers (TEST_PROCESSES=4)
+	@$(DOCKER_COMP) exec -T signal_logement_mysql sh -ec 'databases=$$(mysql -uroot -proot -NB -e "SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME REGEXP '\''^$(DATABASE_NAME_TEST)[0-9]+$$'\'';"); for db in $$databases; do mysql -uroot -proot -e "DROP DATABASE IF EXISTS \`$$db\`;"; printf "\033[33mDatabase %s dropped successfully\033[0m\n" "$$db"; done'
+	@if [ "$(TEST_PROCESSES)" -gt 1 ]; then \
+		$(DOCKER_COMP) exec -T signal_logement_mysql sh -ec 'mysqldump -uroot -proot --single-transaction --routines --triggers $(DATABASE_NAME_TEST) > /tmp/test_dump.sql; i=1; while [ $$i -le $(TEST_PROCESSES) ]; do mysql -uroot -proot -e "CREATE DATABASE $(DATABASE_NAME_TEST)$${i}; GRANT ALL PRIVILEGES ON $(DATABASE_NAME_TEST)$${i}.* TO '\''$(DATABASE_USER)'\''@'\''%'\'';"; mysql -uroot -proot $(DATABASE_NAME_TEST)$${i} < /tmp/test_dump.sql; printf "\033[32mDatabase %s created successfully\033[0m\n" "$(DATABASE_NAME_TEST)$${i}"; i=$$((i + 1)); done; rm -f /tmp/test_dump.sql'; \
+	fi
+
+.ensure-db-test-parallel:
+	@$(DOCKER_COMP) exec -T signal_logement_mysql mysql -uroot -proot -e "USE $(DATABASE_NAME_TEST)$(TEST_PROCESSES)" >/dev/null 2>&1 || $(MAKE) .create-db-test-parallel
 
 create-db-test-postgres: ## Reset PostgreSQL test database and reload fixtures from Doctrine entities
 	@echo "\033[33mResetting PostgreSQL schema...\033[0m"
@@ -296,14 +308,25 @@ retry-clean-interconnection: ## Retry & Clean interconnection
 	@$(DOCKER_COMP) exec signal_logement_phpfpm sh ./scripts/retry-and-clean-interconnections.sh
 
 ## Quality
-test: ## Run all tests — use VERBOSE=1 to display notices and deprecations
-	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "$(PHPUNIT) $(FILE) --stop-on-failure --testdox -d memory_limit=-1 $(PHPUNIT_EXTRA)"
+test: ## Run all tests in parallel (TEST_PROCESSES=4, <=1 for sequential PHPUnit) or a single file with FILE=... — use VERBOSE=1 for notices/deprecations
+	@if [ -n "$(FILE)" ] || [ "$(TEST_PROCESSES)" -le 1 ]; then \
+		$(DOCKER_COMP) exec -e XDEBUG_MODE=off signal_logement_phpfpm sh -c "rm -rf var/cache/test && php -d memory_limit=-1 -d opcache.enable_cli=1 $(PHPUNIT) $(FILE) --stop-on-failure --testdox $(PHPUNIT_EXTRA)"; \
+	else \
+		$(MAKE) .ensure-db-test-parallel && \
+		$(DOCKER_COMP) exec -e XDEBUG_MODE=off signal_logement_phpfpm sh -c "rm -rf var/cache/test && php bin/console cache:warmup --env=test --no-debug && php -d memory_limit=-1 -d opcache.enable_cli=1 $(PARATEST) --processes=$(TEST_PROCESSES) --passthru-php='-d memory_limit=-1 -d opcache.enable_cli=1' --stop-on-failure $(PHPUNIT_EXTRA)"; \
+	fi
 
-test-all: ## Run all tests
-	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "$(PHPUNIT) $(FILE) --testdox -d memory_limit=-1"
+test-all: ## Run all tests in parallel (TEST_PROCESSES=4, <=1 for sequential PHPUnit) without stopping on failure
+	@if [ -n "$(FILE)" ] || [ "$(TEST_PROCESSES)" -le 1 ]; then \
+		$(DOCKER_COMP) exec -e XDEBUG_MODE=off signal_logement_phpfpm sh -c "rm -rf var/cache/test && php -d memory_limit=-1 -d opcache.enable_cli=1 $(PHPUNIT) $(FILE) --testdox"; \
+	else \
+		$(MAKE) .ensure-db-test-parallel && \
+		$(DOCKER_COMP) exec -e XDEBUG_MODE=off signal_logement_phpfpm sh -c "rm -rf var/cache/test && php bin/console cache:warmup --env=test --no-debug && php -d memory_limit=-1 -d opcache.enable_cli=1 $(PARATEST) --processes=$(TEST_PROCESSES) --passthru-php='-d memory_limit=-1 -d opcache.enable_cli=1'"; \
+	fi
 
-test-coverage: ## Generate phpunit coverage report in html
-	@$(DOCKER_COMP) exec signal_logement_phpfpm sh -c "XDEBUG_MODE=coverage $(PHPUNIT) --coverage-html coverage -d memory_limit=-1"
+test-coverage: ## Generate PHPUnit coverage report in HTML (TEST_PROCESSES=4)
+	@$(MAKE) .ensure-db-test-parallel
+	@$(DOCKER_COMP) exec -e XDEBUG_MODE=coverage signal_logement_phpfpm sh -c "rm -rf var/cache/test && php bin/console cache:warmup --env=test --no-debug && php -d memory_limit=-1 -d opcache.enable_cli=1 $(PARATEST) --processes=$(TEST_PROCESSES) --passthru-php='-d memory_limit=-1 -d opcache.enable_cli=1' --coverage-html coverage"
 
 test-e2e: ## Run E2E tests — use FILE=statistiques (or FILE=tests/statistiques.spec.ts) to run a specific test file
 	@cd tests/e2e/ ; $(NPX) playwright test $(FILE)
@@ -318,10 +341,10 @@ playwright-install: ## Open Playwright
 	@cd tests/e2e/ ; $(NPX) playwright install
 
 stan: ## Run PHPStan
-	@$(DOCKER_COMP) exec -it signal_logement_phpfpm composer stan $(FILE) 
+	@$(DOCKER_COMP) exec -it -e XDEBUG_MODE=off signal_logement_phpfpm sh -c '([ -f var/cache/test/App_KernelTestDebugContainer.xml ] || php bin/console cache:warmup --env=test) && composer stan $(FILE)'
 
 dead-code: ## Run PHPStan dead-code detector
-	@$(DOCKER_COMP) exec -it signal_logement_phpfpm composer dead-code $(FILE)
+	@$(DOCKER_COMP) exec -it -e XDEBUG_MODE=off signal_logement_phpfpm sh -c '([ -f var/cache/test/App_KernelTestDebugContainer.xml ] || php bin/console cache:warmup --env=test) && composer dead-code $(FILE)'
 
 cs-check: ## Check source code with PHP-CS-Fixer
 	@$(DOCKER_COMP) exec -it signal_logement_phpfpm composer cs-check

@@ -74,6 +74,6 @@ class ArreteControllerTest extends WebTestCase
         $response = $client->getResponse();
         $contentType = $response->headers->get('Content-Type');
         $this->assertStringContainsString('text/html', $contentType);
-        $this->assertStringContainsString('Access Denied. The user doesn\'t have ROLE_ADMIN_TERRITORY.', (string) $response->getContent());
+        $this->assertStringContainsString('Accès refusé', (string) $response->getContent());
     }
 }
